@@ -8,6 +8,10 @@ import {
   performanceReportSchema,
   selfevalReportSchema,
 } from "#shared/console/coaching/report.js";
+import {
+  activityFieldsSchema,
+  submissionSectionsSchema,
+} from "#shared/inquiry/contract.js";
 import { areaSchema } from "#shared/selfeval/contract.js";
 
 export type PremiumReportView = z.output<typeof premiumReportViewSchema>;
@@ -49,11 +53,18 @@ export const premiumReportViewSchema = z.discriminatedUnion("service", [
     finalSavedAt: value,
     final: performanceReportSchema.shape.design,
   }),
-  inquiryReportSchema.extend({
+  // 결과는 확정 저장 내용(fields)과 최종 본문(sections)이다.
+  inquiryReportSchema.omit({ evaluation: true }).extend({
     ...cover,
     gradeLabel: value,
     topicTitle: value,
     completedAt: value,
+    final: z
+      .object({
+        fields: activityFieldsSchema.nullable(),
+        sections: submissionSectionsSchema.nullable(),
+      })
+      .nullable(),
   }),
   // 자기평가서의 표지는 문서 안에 있다. 뒤의 셋은 파일 이름(과목, 활동명, 영역 순서)이다.
   selfevalReportSchema.extend({

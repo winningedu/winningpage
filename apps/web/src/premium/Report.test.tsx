@@ -98,19 +98,26 @@ const growth = (patch: object = {}) => ({
   ...patch,
 });
 
-const EVALUATION = {
-  id: "e1",
-  revision: 1,
-  createdAt: "2026-03-04T03:00:00Z",
-  total: 91,
-  label: "ready_with_minor_edits",
-  items: [],
-  coreErrors: [],
-  fixFirst: [],
-  mustFix: [],
-  checklist: [],
-  sources: [],
-  placeholders: {},
+const FINAL = {
+  fields: {
+    topic: "효소 반응 탐구",
+    concept: "효소",
+    method: "온도를 바꿔 쟀다",
+    result: "속도가 늘었다",
+    limitation: "표본이 적다",
+    numbers: [],
+    sources: [],
+  },
+  sections: {
+    I: "확정한 동기 글",
+    II: "",
+    III: "",
+    IV: "",
+    V: "",
+    VI: "",
+    VII: "",
+    VIII: "",
+  },
 };
 
 let view: unknown;
@@ -290,7 +297,7 @@ describe("프리미엄 리포트 화면", () => {
       topicTitle: "효소 반응 탐구",
       completedAt: "2026-03-04T03:00:00Z",
       design: makeDesign(),
-      evaluation: EVALUATION,
+      final: FINAL,
     };
     renderScreen("/premium/my/reports/inquiry/i1");
     const save = async () =>
@@ -303,8 +310,22 @@ describe("프리미엄 리포트 화면", () => {
       "심화탐구_보고서_효소 반응 탐구",
       expect.anything(),
     );
-    expect(cover()).toHaveTextContent("IN-DEPTH RESEARCH EVALUATION REPORT");
-    expect(cover()).not.toHaveTextContent(/확정 저장|최종 본문/);
+    expect(cover()).toHaveTextContent("IN-DEPTH RESEARCH REPORT");
+    expect(cover()).not.toHaveTextContent(/평가 리포트|평가표|핵심 오류/);
+    // 표지의 차례는 인쇄되는 칸의 제목과 같다.
+    const panel = screen.getByRole("tabpanel");
+    expect(
+      within(cover())
+        .getAllByTestId("cover-area")
+        .map((area) => area.textContent?.slice(2)),
+    ).toEqual(
+      within(panel)
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent),
+    );
+    expect(within(panel).getByText("온도를 바꿔 쟀다")).toBeVisible();
+    expect(within(panel).getByText("확정한 동기 글")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "전체 복사" })).toBeNull();
     expect(coverText()).toContain("효소 반응 탐구");
     expect(coverText()).toContain("학년고등학교 2학년");
     expect(coverText()).toContain("확정일2026. 03. 04");

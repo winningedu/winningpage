@@ -209,6 +209,70 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+function seedInquiry() {
+  Object.assign(db.tables, {
+    inquiry_sessions: [
+      {
+        ...session(I1, "completed"),
+        grade_label: "고2",
+        selected_topic_id: "t1",
+        design_report_id: "d1",
+        latest_evaluation_id: null,
+        plan_item_id: null,
+      },
+    ],
+    inquiry_topics: [
+      {
+        id: "t1",
+        profile_id: STUDENT_1,
+        link_kind: "followup",
+        linkage_type: "direct",
+        fit: "off",
+        detail: {
+          title: "탐구 제목",
+          subtitle: "부제",
+          question: "질문",
+          hypothesis1: "가설1",
+          hypothesis2: "가설2",
+          verifiability: "",
+          concepts: [],
+          methodSteps: [],
+          sourceCandidates: [],
+          reason: "",
+          careerLink: "",
+          nextDirection: "",
+          path: { from: "배양 실험", via: "후속", to: "질문" },
+          fitReason: null,
+          followUpQuestions: [],
+        },
+      },
+    ],
+    inquiry_assets: [],
+    inquiry_reports: [
+      {
+        id: "d1",
+        profile_id: STUDENT_1,
+        report_type: "design",
+        topic_id: "t1",
+        submission_id: null,
+        created_at: "2026-03-01T00:00:00Z",
+        sections: {
+          verifiability: "검증 가능",
+          sections: [],
+          sourceTable: [],
+          searchPlan: [],
+          interpretQuestions: {
+            same: "a",
+            different: "b",
+            insufficient: "c",
+          },
+          scope: { minimum: [], optional: [] },
+        },
+      },
+    ],
+  });
+}
+
 async function get(userId: string, query: Record<string, string>) {
   state.userId = userId;
   const res = await app.request(
@@ -282,67 +346,7 @@ describe("GET /api/premium/report 학생", () => {
   });
 
   test("심화탐구는 그 세션의 설계 리포트를 받는다", async () => {
-    Object.assign(db.tables, {
-      inquiry_sessions: [
-        {
-          ...session(I1, "completed"),
-          grade_label: "고2",
-          selected_topic_id: "t1",
-          design_report_id: "d1",
-          latest_evaluation_id: null,
-          plan_item_id: null,
-        },
-      ],
-      inquiry_topics: [
-        {
-          id: "t1",
-          profile_id: STUDENT_1,
-          link_kind: "followup",
-          linkage_type: "direct",
-          fit: "off",
-          detail: {
-            title: "탐구 제목",
-            subtitle: "부제",
-            question: "질문",
-            hypothesis1: "가설1",
-            hypothesis2: "가설2",
-            verifiability: "",
-            concepts: [],
-            methodSteps: [],
-            sourceCandidates: [],
-            reason: "",
-            careerLink: "",
-            nextDirection: "",
-            path: { from: "배양 실험", via: "후속", to: "질문" },
-            fitReason: null,
-            followUpQuestions: [],
-          },
-        },
-      ],
-      inquiry_assets: [],
-      inquiry_reports: [
-        {
-          id: "d1",
-          profile_id: STUDENT_1,
-          report_type: "design",
-          topic_id: "t1",
-          submission_id: null,
-          created_at: "2026-03-01T00:00:00Z",
-          sections: {
-            verifiability: "검증 가능",
-            sections: [],
-            sourceTable: [],
-            searchPlan: [],
-            interpretQuestions: {
-              same: "a",
-              different: "b",
-              insufficient: "c",
-            },
-            scope: { minimum: [], optional: [] },
-          },
-        },
-      ],
-    });
+    seedInquiry();
 
     expect(
       await opened(STUDENT_1, { service: "inquiry", id: I1 }),
@@ -353,7 +357,7 @@ describe("GET /api/premium/report 학생", () => {
       topicTitle: "탐구 제목",
       completedAt: "2026-03-02T00:00:00Z",
       design: { overview: { topicTitle: "탐구 제목" } },
-      evaluation: null,
+      final: null,
     });
   });
 
@@ -502,6 +506,104 @@ describe("GET /api/premium/report 수행평가의 결과 리포트", () => {
       expect(text).not.toContain(EVALUATION_TEXT);
       expect(text).not.toContain("87");
       expect(text).not.toContain("2026-03-02T09:00:00Z");
+    },
+  );
+});
+
+describe("GET /api/premium/report 심화탐구의 결과 리포트", () => {
+  const EVALUATION_TEXT = "평가에만 있는 글";
+  const FIELDS = {
+    topic: "탐구 제목",
+    concept: "삼투",
+    method: "농도를 바꿔 쟀다",
+    result: "속도가 늘었다",
+    limitation: "표본이 적다",
+    numbers: ["3회 쟀다"],
+    sources: ["교과서"],
+  };
+  const SUBMITTED = {
+    I: "동기 글",
+    II: "가설 글",
+    III: "방법 글",
+    IV: "결과 글",
+    V: "",
+    VI: "한계 글",
+    VII: "",
+    VIII: "교과서",
+  };
+
+  beforeEach(() => {
+    seedInquiry();
+    const inquiryReport = (id: string, report_type: string) => ({
+      id,
+      profile_id: STUDENT_1,
+      report_type,
+      topic_id: "t1",
+      submission_id: null,
+      created_at: "2026-03-02T00:00:00Z",
+    });
+    Object.assign(db.tables.inquiry_sessions?.[0] as object, {
+      latest_evaluation_id: "ev1",
+      final_report_id: "f1",
+    });
+    db.tables.inquiry_reports = [
+      ...(db.tables.inquiry_reports ?? []),
+      {
+        ...inquiryReport("ev1", "evaluation"),
+        submission_id: "sub1",
+        score: 87.5,
+        label: "ready_with_minor_edits",
+        sections: {
+          total: 87.5,
+          label: "ready_with_minor_edits",
+          items: [{ comment: EVALUATION_TEXT }],
+          coreErrors: [{ detail: EVALUATION_TEXT }],
+        },
+      },
+      {
+        ...inquiryReport("f1", "final"),
+        sections: { ...FIELDS, score: 87.5 },
+      },
+    ];
+    db.tables.inquiry_submissions = [
+      {
+        id: "sub1",
+        session_id: I1,
+        profile_id: STUDENT_1,
+        revision: 1,
+        sections: SUBMITTED,
+        char_counts: {},
+        is_draft: false,
+        updated_at: "2026-03-02T00:00:00Z",
+      },
+    ];
+  });
+
+  test.each([
+    ["학생", STUDENT_1, { service: "inquiry", id: I1 }],
+    ["학부모", "parent-1", asParent("inquiry", I1)],
+  ])(
+    "%s은 설계, 확정 저장 내용, 최종 본문을 받고 평가 값은 응답에 없다",
+    async (_, userId, query) => {
+      const r = await get(userId, query);
+
+      expect(r.status).toBe(200);
+      expect(r.body.final).toEqual({ fields: FIELDS, sections: SUBMITTED });
+      expect(r.body.design.overview.topicTitle).toBe("탐구 제목");
+      expect(Object.keys(r.body).sort()).toEqual([
+        "completedAt",
+        "design",
+        "final",
+        "gradeLabel",
+        "service",
+        "studentName",
+        "title",
+        "topicTitle",
+      ]);
+      const text = JSON.stringify(r.body);
+      expect(text).not.toContain(EVALUATION_TEXT);
+      expect(text).not.toContain("87.5");
+      expect(text).not.toContain("ready_with_minor_edits");
     },
   );
 });

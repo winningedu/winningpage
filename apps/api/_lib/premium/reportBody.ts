@@ -1,13 +1,27 @@
-// 프리미엄 리포트의 본문. 성장설계, 자기평가, 심화탐구는 콘솔과 같은 조립을 쓴다.
-// 수행평가는 평가 리포트를 읽지 않고 설계 리포트와 최종 제출본만 조립한다.
+// 프리미엄 리포트의 본문. 성장설계와 자기평가는 콘솔과 같은 조립을 쓴다.
+// 수행평가와 심화탐구는 평가 리포트를 읽지 않고 설계 리포트와 최종본만 조립한다.
 // 부르는 쪽이 그 사람이 볼 수 있는 리포트인지 먼저 본다.
 
 import type { Tables } from "@winning/core/db/database.types.js";
 import { isRecord } from "@winning/shared/common/isRecord.js";
-import { performanceReportSchema } from "@winning/shared/console/coaching/report.js";
+import {
+  inquiryReportSchema,
+  performanceReportSchema,
+} from "@winning/shared/console/coaching/report.js";
+import { activityFieldsSchema } from "@winning/shared/inquiry/contract.js";
 import type { PremiumReportViewService } from "@winning/shared/premium/reportView.js";
-import { loadServiceReport } from "#api/_lib/console/serviceReport.js";
+import {
+  loadInquiryDesign,
+  loadServiceReport,
+} from "#api/_lib/console/serviceReport.js";
 import { mustRead } from "#api/_lib/db/must.js";
+import {
+  loadDraftSubmission,
+  loadLatestSubmission,
+  loadReport,
+  loadSession,
+} from "#api/_lib/inquiry/db.js";
+import { toSubmissionView } from "#api/_lib/inquiry/views.js";
 import type { Db } from "#api/_lib/types.js";
 
 /** 저장 값은 개인정보일 수 있어 어긋난 경로만 남긴다. */
@@ -57,6 +71,40 @@ async function performanceBody(db: Db, sessionId: string) {
   };
 }
 
+// 확정 저장 내용과 최종 본문은 학생 보관함 상세(inquiry/reports)와 같은 곳에서 읽는다.
+async function inquiryBody(db: Db, studentId: string, sessionId: string) {
+  const row = await loadSession(db, studentId, sessionId);
+  if (!row) return null;
+  const [design, finalReport, submission] = await Promise.all([
+    loadInquiryDesign(db, studentId, row),
+    row.final_report_id ? loadReport(db, studentId, row.final_report_id) : null,
+    // 최종 본문은 확정한 세션에만 있다.
+    row.status === "completed"
+      ? loadDraftSubmission(db, studentId, row.id).then(
+          (draft) => draft ?? loadLatestSubmission(db, studentId, row.id),
+        )
+      : null,
+  ]);
+  const designView = inquiryReportSchema.shape.design.safeParse(design);
+  const fields = activityFieldsSchema
+    .nullable()
+    .safeParse(finalReport?.sections ?? null);
+  if (!designView.success || !fields.success) {
+    logInvalid("inquiry", (designView.error ?? fields.error)?.issues ?? []);
+    return null;
+  }
+  const sections = submission ? toSubmissionView(submission).sections : null;
+  const final =
+    fields.data || sections ? { fields: fields.data, sections } : null;
+  if (!designView.data && !final) return null;
+  return {
+    service: "inquiry" as const,
+    title: "심화탐구 리포트",
+    design: designView.data,
+    final,
+  };
+}
+
 export async function loadPremiumReportBody(
   db: Db,
   service: PremiumReportViewService,
@@ -65,5 +113,6 @@ export async function loadPremiumReportBody(
   options: { parent: boolean },
 ) {
   if (service === "performance") return performanceBody(db, id);
+  if (service === "inquiry") return inquiryBody(db, studentId, id);
   return loadServiceReport(db, service, studentId, id, undefined, options);
 }

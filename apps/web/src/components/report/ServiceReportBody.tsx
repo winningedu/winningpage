@@ -11,6 +11,9 @@ import type { PremiumReportView } from "@winning/shared/premium/reportView.js";
 import GrowthDesignReportBody from "@/components/growth/report/ReportBody";
 import DesignBody from "@/components/inquiry/design/DesignBody";
 import EvaluationBody from "@/components/inquiry/evaluate/EvaluationBody";
+import FinalBodySection from "@/components/inquiry/reports/FinalBodySection";
+import FinalFieldsTable from "@/components/inquiry/reports/FinalFieldsTable";
+import ReportSection from "@/components/inquiry/reports/ReportSection";
 import PerformanceReportSurface from "@/components/performance/report/PerformanceReportSurface";
 import SectionedReportView, {
   getVisibleSections,
@@ -20,6 +23,7 @@ import {
   ScoreCard,
 } from "@/components/performance/step5/EvaluationReportModal";
 import SelfevalReportDocument from "@/components/selfeval/report/SelfevalReportDocument";
+import { submissionBodyEntries } from "@/lib/inquiry/copyText";
 
 interface ServiceReportBodyProps {
   data:
@@ -60,6 +64,21 @@ export default function ServiceReportBody({
     case "inquiry":
       if (half === "design") {
         return data.design && <DesignBody design={data.design} compact />;
+      }
+      if ("final" in data) {
+        if (!data.final) return null;
+        const { fields, sections } = data.final;
+        const entries = sections ? submissionBodyEntries(sections) : [];
+        return (
+          <div className="flex flex-col gap-6">
+            {fields && (
+              <ReportSection id="report-final-fields" title="확정 저장 내용">
+                <FinalFieldsTable fields={fields} />
+              </ReportSection>
+            )}
+            {entries.length > 0 && <FinalBodySection entries={entries} />}
+          </div>
+        );
       }
       return (
         data.evaluation && (

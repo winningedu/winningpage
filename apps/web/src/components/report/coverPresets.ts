@@ -11,7 +11,7 @@ export type ReportCoverKind =
   | "inquiryDesign"
   | "inquiryFinal"
   | "inquiryRecord"
-  | "inquiryEvaluation"
+  | "inquiryResult"
   | "selfeval"
   | "selfevalReport";
 
@@ -136,22 +136,16 @@ export const REPORT_COVER_PRESETS: Record<ReportCoverKind, ReportCoverPreset> =
       areas: ["설계 리포트", "평가 리포트", "확정 저장 내용"],
       disclaimer: `본 리포트는 출발 활동과 학생이 작성한 보고서를 바탕으로 하여 ${site.brandName} 심화탐구 결과에 대하여 작성한 내용입니다.`,
     },
-    inquiryEvaluation: {
+    inquiryResult: {
       serviceLabel: "심화탐구",
-      englishLabel: "IN-DEPTH RESEARCH EVALUATION REPORT",
+      englishLabel: "IN-DEPTH RESEARCH REPORT",
       areasHeading: "REPORT CONTENTS",
       subtitle: [
-        "작성한 보고서를 평가표와 핵심 오류로 살펴",
-        "먼저 고칠 것과 설계 대비 이행을 정리합니다.",
+        "설계한 탐구를 끝까지 수행해 확정 저장한",
+        "학생이 직접 완성한 심화탐구 보고서.",
       ],
-      areas: [
-        "평가표",
-        "핵심 오류",
-        "먼저 고칠 것",
-        "설계 대비 이행표",
-        "출처 확인",
-      ],
-      disclaimer: `본 리포트는 출발 활동과 학생이 작성한 보고서를 바탕으로 하여 ${site.brandName} 심화탐구 평가 결과에 대하여 작성한 내용입니다.`,
+      areas: ["확정 저장 내용", "최종 본문"],
+      disclaimer: `본 리포트는 출발 활동과 학생이 작성한 보고서를 바탕으로 하여 ${site.brandName} 심화탐구 결과에 대하여 작성한 내용입니다.`,
     },
     selfeval: {
       serviceLabel: "자기평가",

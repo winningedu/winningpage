@@ -1,6 +1,7 @@
 // 프리미엄 리포트 화면의 PDF. 파일 이름과 인쇄에만 보이는 표지는 서비스마다 학생 화면과 같다.
 // 학생 화면은 수행평가 리포트 창, 성장설계 리포트, 자기평가서 리포트, 심화탐구 설계 화면이다. 자기평가서는 문서 안에 표지가 있다.
-// 심화탐구의 결과 탭은 평가 리포트만 담아 전용 표지를 쓴다.
+// 결과 탭은 학생 화면의 최종본(수행평가는 최종 제출본 창, 심화탐구는 보관함 상세)과 같은 이름과 날짜를 쓴다.
+// 심화탐구의 결과 표지는 차례에 인쇄되는 칸만 적는다.
 
 import { formatGradeLabel } from "@winning/core/report/formatGradeLabel.js";
 import { browserTimeZone } from "@winning/core/time/zone.js";
@@ -102,10 +103,10 @@ export function ReportPrintCover({ data, half }: PrintProps) {
     }
     case "inquiry": {
       const design = half === "design";
-      const fallback = design ? "심화탐구 설계 리포트" : "심화탐구 평가 리포트";
+      const fallback = design ? "심화탐구 설계 리포트" : "최종 심화탐구 리포트";
       return (
         <ReportCoverPage
-          kind={design ? "inquiryDesign" : "inquiryEvaluation"}
+          kind={design ? "inquiryDesign" : "inquiryResult"}
           title={data.topicTitle?.trim() || `${site.brandName}\n${fallback}`}
           infoItems={[
             name,
