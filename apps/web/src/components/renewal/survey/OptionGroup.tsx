@@ -3,17 +3,12 @@ import radioUnchecked from "@/assets/renewal/radio-unchecked.svg";
 
 /**
  * OptionGroup
- * Figma: hsokTD6OilcNEXyCR24sn4 / 1889:13222 ("설문조사 선택한 상태")
  *
  * variant='chip' → 내용 기준 hug 폭 칩을 flex-wrap 나열 (Q1·Q2·Q8하위·Q13·Q14·Q16·Q17·Q18)
  *                  단 <640 에서는 전폭 리스트로 폴백한다 (칩 2개가 한 줄에 못 들어가는 폭).
  * variant='row'  → 전폭(w-full) 리스트 행 (Q3·Q4·Q5·Q8·Q10·Q12·Q3-C)
  *
- * 행/칩 공통 규격 (시안 실측):
- *   min-h 68 (4.25rem) / bg #FFFFFF / border 1px #D9D9D9 / radius 20 (1.25rem)
- *   padding 14·20 (0.875rem·1.25rem) / 아이콘 24 ↔ 라벨 gap 24 (1.5rem) / 행간 gap 12 (0.75rem)
- *   높이는 min-h — 375px 뷰포트에서 최장 라벨이 3줄이 되어도 넘치지 않는다.
- *   라벨 line-height 는 시안 원값(20px, 비율 1.0)을 승계하지 않고 1.4 를 쓴다 (SPEC 3.1-6 예외).
+ * 높이는 min-h 2.75rem 이라 최장 라벨이 여러 줄이 되면 늘어난다.
  *
  * 상태 (SPEC-fd-ver3-v2 §9-A1):
  *   selected      bg #E9F4FF / border #013262 / 라벨 #013262
@@ -144,7 +139,7 @@ export default function OptionGroup({
               aria-checked={active}
               disabled={isDisabled}
               onClick={() => handleSelect(optionValue)}
-              className={`flex min-h-17 items-center gap-6 rounded-perf-modal border px-5 py-3.5 text-left transition-[background-color,border-color,color] duration-150 focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              className={`flex min-h-11 items-center gap-3 rounded-perf-modal border px-4 py-2 text-left transition-[background-color,border-color,color] duration-150 focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 variant === "row" ? "w-full" : "w-full md:w-auto"
               } ${
                 active
@@ -161,7 +156,7 @@ export default function OptionGroup({
                 className="size-6 shrink-0"
               />
               <span
-                className={`break-keep text-xl font-normal leading-[1.4] ${
+                className={`break-keep text-app-card-title font-normal ${
                   active ? "text-primary" : "text-ink"
                 }`}
               >
