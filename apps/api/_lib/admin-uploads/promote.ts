@@ -13,6 +13,10 @@ import {
   uploadExpired,
   validateUpload,
 } from "#api/_lib/admin-uploads/tmp.js";
+import {
+  collectMatches,
+  replaceMatches,
+} from "#api/_lib/admin-uploads/walkValues.js";
 import { RouteParamError } from "#api/_lib/hono/routeParam.js";
 
 type SectionUploads = Pick<
@@ -33,35 +37,6 @@ export class UploadExpiredError extends Error {
 const TEMP_URL =
   /https?:\/\/[^\s"'<>/]+\/storage\/v1\/object\/sign\/admin-uploads-tmp\/([^\s"'<>()[\],?#/]+)(?:\?[^\s"'<>()[\],#]*)?/g;
 
-function collectNames(value: unknown, names: Set<string>): void {
-  if (typeof value === "string") {
-    for (const match of value.matchAll(TEMP_URL)) names.add(match[1] as string);
-  } else if (Array.isArray(value)) {
-    for (const item of value) collectNames(item, names);
-  } else if (value && typeof value === "object") {
-    for (const item of Object.values(value)) collectNames(item, names);
-  }
-}
-
-function replaceUrls(value: unknown, urls: Map<string, string>): unknown {
-  if (typeof value === "string") {
-    return value.replace(
-      TEMP_URL,
-      (whole, name: string) => urls.get(name) ?? whole,
-    );
-  }
-  if (Array.isArray(value)) return value.map((item) => replaceUrls(item, urls));
-  if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [
-        key,
-        replaceUrls(item, urls),
-      ]),
-    );
-  }
-  return value;
-}
-
 /**
  * payload 안(배열, 객체, BlockNote JSON 포함)의 임시 읽기 URL 을 모두 찾아 파일을 banners 로 옮기고
  * 공개 URL 로 바꾼 새 payload 를 돌려준다. 임시 URL 이 없으면 스토리지를 부르지 않는다.
@@ -73,8 +48,9 @@ export async function promoteTempUploads<T>(
   entry: SectionUploads,
   payload: T,
 ): Promise<T> {
-  const names = new Set<string>();
-  collectNames(payload, names);
+  const names = new Set(
+    collectMatches(payload, TEMP_URL).map((match) => match[1] as string),
+  );
   if (names.size === 0) return payload;
 
   // 하나라도 규칙에 안 맞으면 아무것도 옮기기 전에 거절한다.
@@ -121,7 +97,11 @@ export async function promoteTempUploads<T>(
       admin.storage.from(PUBLIC_BUCKET).getPublicUrl(dest).data.publicUrl,
     );
   }
-  return replaceUrls(payload, urls) as T;
+  return replaceMatches(
+    payload,
+    TEMP_URL,
+    (whole, name) => urls.get(name) ?? whole,
+  ) as T;
 }
 
 /** 라우트용 묶음: 만료면 409 UPLOAD_EXPIRED 를 던지고, 아니면 바뀐 payload 를 돌려준다. 쓰기 쿼리 전에 불러 만료 때 DB 를 건드리지 않는다. */
