@@ -142,15 +142,15 @@ const REQUIRED_KEYS: Array<keyof BasicInfoFormValues> = [
 const INFO_ITEMS = [
   {
     label: "교과군 · 과목",
-    body: "과목별 평가 기준과 교육과정 학습 목표를 확인해, 탐구가 어느 단원과 연결되는지 정합니다.",
+    body: "과목별 평가 기준과 교육과정 학습 목표를 확인해, 탐구가 어느 단원과 연결되는지 정해요.",
   },
   {
     label: "이전에 한 주제",
-    body: "겹치지 않으면서 연계되는 심화 주제를 설계합니다. 학생부는 한 편이 아니라 흐름으로 읽힙니다.",
+    body: "겹치지 않으면서 연계되는 심화 주제를 설계해요. 탐구는 한 편이 아니라 흐름으로 읽혀요.",
   },
   {
     label: "희망 진로",
-    body: "교과와 진로가 동시에 맞닿는 지점을 찾는 것이 이 서비스의 출발점입니다.",
+    body: "교과와 진로가 동시에 맞닿는 지점을 찾는 것이 이 서비스의 출발점이에요.",
   },
 ];
 
@@ -214,14 +214,14 @@ export default function BasicInfoForm({
     setField("subjectGroup", value);
 
     if (!value) {
-      setSubjectAnnouncement("교과군을 선택하면 과목을 고를 수 있습니다.");
+      setSubjectAnnouncement("교과군을 선택하면 과목을 고를 수 있어요.");
     } else if (willReset) {
       setSubjectAnnouncement(
-        `과목 옵션이 ${nextOptions.length}개로 갱신되었습니다. 선택했던 과목은 새 옵션에 없어 초기화되었습니다.`,
+        `과목 옵션이 ${nextOptions.length}개로 갱신되었어요. 선택했던 과목은 새 옵션에 없어 초기화되었어요.`,
       );
     } else {
       setSubjectAnnouncement(
-        `과목 옵션이 ${nextOptions.length}개로 갱신되었습니다.`,
+        `과목 옵션이 ${nextOptions.length}개로 갱신되었어요.`,
       );
     }
   }
@@ -293,7 +293,7 @@ export default function BasicInfoForm({
           onChange={(value) => setField("subject", value)}
           options={subjectOptions}
           placeholder={
-            values.subjectGroup ? "과목 선택" : "교과군을 먼저 선택하세요"
+            values.subjectGroup ? "과목 선택" : "교과군을 먼저 선택해 주세요"
           }
           disabled={!values.subjectGroup}
         />
