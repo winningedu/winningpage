@@ -1,3 +1,4 @@
+import { STUDENT_RECORD_NAME_MESSAGE } from "@winning/shared/common/studentRecord.js";
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
@@ -316,6 +317,25 @@ describe("QnaWrite 첨부", () => {
 
     expect(
       await screen.findByText("jpg, png, pdf 파일만 올릴 수 있어요."),
+    ).toBeInTheDocument();
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+
+  test("생활기록부 이름의 파일은 올리지 않고 안내한다", async () => {
+    renderWrite();
+    const input = await screen.findByLabelText("첨부 파일 (선택)");
+    expect(input).toHaveAccessibleDescription(
+      /생활기록부 원문은 받지 않아요\./,
+    );
+
+    fireEvent.change(input, {
+      target: {
+        files: [new File(["png"], "생활 기록부.png", { type: "image/png" })],
+      },
+    });
+
+    expect(
+      await screen.findByText(STUDENT_RECORD_NAME_MESSAGE),
     ).toBeInTheDocument();
     expect(mocks.post).not.toHaveBeenCalled();
   });

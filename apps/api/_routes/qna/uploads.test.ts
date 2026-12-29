@@ -80,6 +80,7 @@ describe("POST /api/qna/upload-url", () => {
     ["허용하지 않는 형식", { ...FILE, mimeType: "image/gif" }, "qna_file_type"],
     ["확장자가 형식과 다름", { ...FILE, fileName: "a.png" }, "qna_file_type"],
     ["30MB 초과", { ...FILE, byteSize: 31457281 }, "qna_file_too_large"],
+    ["생활기록부 이름", { ...FILE, fileName: "생기부.jpg" }, "qna_record_book"],
   ])("%s 이면 400 이고 URL 을 만들지 않는다", async (_name, body, code) => {
     const fake = setup();
     const res = await post(body);
