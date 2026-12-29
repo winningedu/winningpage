@@ -35,7 +35,7 @@ export function reportPdfFileName({ data, half }: PrintProps): string {
       return buildPerformanceReportFileName({
         topicTitle: data.topicTitle,
         studentName: data.studentName,
-        reportName: PERFORMANCE_REPORT_NAMES[half].fileLabel,
+        reportName: performanceNames(half).fileLabel,
       });
     case "selfeval":
       return buildSelfevalPdfFileName(archiveName(data));
@@ -46,6 +46,10 @@ export function reportPdfFileName({ data, half }: PrintProps): string {
       );
   }
 }
+
+// 수행평가의 결과는 최종 제출본이다.
+const performanceNames = (half: ReportHalf) =>
+  PERFORMANCE_REPORT_NAMES[half === "design" ? "design" : "final"];
 
 const date = (iso: string | null) => formatCoverDate(iso, browserTimeZone());
 
@@ -67,10 +71,10 @@ export function ReportPrintCover({ data, half }: PrintProps) {
       );
     }
     case "performance": {
-      const { title } = PERFORMANCE_REPORT_NAMES[half];
+      const { title } = performanceNames(half);
       const topic = data.topicTitle?.trim();
       const savedAt =
-        half === "design" ? data.designSavedAt : data.evaluationSavedAt;
+        half === "design" ? data.designSavedAt : data.finalSavedAt;
       return (
         <>
           <div className="hidden print:block">

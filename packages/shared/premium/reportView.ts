@@ -1,4 +1,5 @@
-// GET /api/premium/report 계약. 선생님용 리포트 계약의 네 모양에 표지에 쓰는 학생 이름만 더한다.
+// GET /api/premium/report 계약. 선생님용 리포트 계약의 네 모양에 표지에 쓰는 값을 더한다.
+// 수행평가와 심화탐구는 평가 리포트를 빼고 결과 리포트로 최종본(final)을 싣는다.
 
 import { z } from "zod";
 import {
@@ -39,12 +40,14 @@ const cover = { studentName: value };
 
 export const premiumReportViewSchema = z.discriminatedUnion("service", [
   growthReportSchema.extend({ ...cover, gradeLabel: value, issuedAt: value }),
-  performanceReportSchema.extend({
+  // 평가 리포트는 싣지 않는다. 결과는 최종 제출본이다.
+  performanceReportSchema.omit({ evaluation: true }).extend({
     ...cover,
     gradeLabel: value,
     topicTitle: value,
     designSavedAt: value,
-    evaluationSavedAt: value,
+    finalSavedAt: value,
+    final: performanceReportSchema.shape.design,
   }),
   inquiryReportSchema.extend({
     ...cover,

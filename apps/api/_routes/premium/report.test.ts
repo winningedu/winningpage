@@ -265,9 +265,9 @@ describe("GET /api/premium/report 학생", () => {
         gradeLabel: "고1",
         topicTitle: "광합성 속도 탐구",
         designSavedAt: "2026-03-01T09:00:00Z",
-        evaluationSavedAt: null,
+        finalSavedAt: null,
         design: { sections: DESIGN_SECTIONS },
-        evaluation: null,
+        final: null,
       },
     );
     expect(await opened(STUDENT_1, { service: "selfeval", id: E2 })).toEqual({
@@ -437,6 +437,71 @@ describe("GET /api/premium/report 아직 만들어지지 않은 자기평가 리
       expect(r.status).toBe(404);
       expect(r.body.code).toBe("PREMIUM_REPORT_NOT_BUILT");
       expect(db.tables).toEqual(before);
+    },
+  );
+});
+
+describe("GET /api/premium/report 수행평가의 결과 리포트", () => {
+  const FINAL_SECTIONS = [{ id: "s1", label: "본론", text: "최종 제출 글" }];
+  const EVALUATION_TEXT = "평가에만 있는 글";
+
+  beforeEach(() => {
+    db.tables.performance_reports = [
+      ...(db.tables.performance_reports ?? []),
+      {
+        session_id: P1,
+        report_type: "evaluation",
+        created_at: "2026-03-02T00:00:00Z",
+        updated_at: "2026-03-02T09:00:00Z",
+        score: 87,
+        summary: EVALUATION_TEXT,
+        sections: {
+          score: 87,
+          summary: EVALUATION_TEXT,
+          sections: [{ id: "e1", label: "평가표", text: EVALUATION_TEXT }],
+        },
+      },
+      {
+        session_id: P1,
+        report_type: "final_submission",
+        created_at: "2026-03-03T00:00:00Z",
+        updated_at: "2026-03-03T09:00:00Z",
+        score: null,
+        summary: null,
+        sections: { sections: FINAL_SECTIONS },
+      },
+    ];
+  });
+
+  test.each([
+    ["학생", STUDENT_1, { service: "performance", id: P1 }],
+    ["학부모", "parent-1", asParent("performance", P1)],
+  ])(
+    "%s은 설계와 최종 제출본을 받고 평가 값은 응답에 없다",
+    async (_, userId, query) => {
+      const r = await get(userId, query);
+
+      expect(r.status).toBe(200);
+      expect(r.body).toMatchObject({
+        design: { sections: DESIGN_SECTIONS },
+        final: { sections: FINAL_SECTIONS },
+        finalSavedAt: "2026-03-03T09:00:00Z",
+      });
+      expect(Object.keys(r.body).sort()).toEqual([
+        "design",
+        "designSavedAt",
+        "final",
+        "finalSavedAt",
+        "gradeLabel",
+        "service",
+        "studentName",
+        "title",
+        "topicTitle",
+      ]);
+      const text = JSON.stringify(r.body);
+      expect(text).not.toContain(EVALUATION_TEXT);
+      expect(text).not.toContain("87");
+      expect(text).not.toContain("2026-03-02T09:00:00Z");
     },
   );
 });
