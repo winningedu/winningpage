@@ -41,11 +41,13 @@ import {
   computeSummary,
   findOpenReportId,
   loadUploads,
+  markOriginalLeft,
   updateProcessing,
 } from "#api/_lib/growth/intake/collectDb.js";
 import { uploadQuotaLeft } from "#api/_lib/growth/intake/collectSummary.js";
 import {
   ALLOWED_UPLOAD_MIME,
+  originalLeftError,
   uploadObjectPath,
   validateUploadRequest,
 } from "#api/_lib/growth/intake/extraction.js";
@@ -266,6 +268,8 @@ async function extract(
     targetId: row.id,
     profileId: userId,
   });
+  // 행에 적힌 실패 사유. 원본을 지우지 못하면 이 뒤에 표시를 붙인다.
+  let rowError: string | null = null;
   try {
     if (!path || row.grade_label == null || row.semester == null) {
       throw new Error(`growth_uploads 행이 올바르지 않습니다: ${row.id}`);
@@ -278,6 +282,7 @@ async function extract(
       trace,
     );
     if (extraction.kind === "parsed") {
+      if (!extraction.parse.ok) rowError = extraction.parse.reason;
       return await applyOutcome(
         db,
         userId,
@@ -294,6 +299,7 @@ async function extract(
     }
     const [status, code, reason, message] =
       EXTRACTION_FAILURES[extraction.kind];
+    rowError = reason;
     await updateProcessing(db, userId, row.id, {
       extraction_status: "failed",
       extraction_error: reason,
@@ -302,9 +308,10 @@ async function extract(
     return new ProblemError(status, message, code);
   } catch (e) {
     // 예외로 끝나도 processing 에 갇히지 않게 실패로 돌려 둔다(기록 실패는 무시).
+    rowError = "내부 오류";
     await updateProcessing(db, userId, row.id, {
       extraction_status: "failed",
-      extraction_error: "내부 오류",
+      extraction_error: rowError,
       updated_at: new Date().toISOString(),
     }).catch(() => undefined);
     throw e;
@@ -315,8 +322,15 @@ async function extract(
       const { error: removeError } = await db.storage
         .from(BUCKET)
         .remove([path]);
-      if (removeError)
+      if (removeError) {
         console.error("growth/collect 원본 삭제 실패:", removeError);
+        await markOriginalLeft(
+          db,
+          userId,
+          row.id,
+          originalLeftError(rowError),
+        ).catch((e) => console.error("growth/collect 원본 남음 표시 실패:", e));
+      }
     }
   }
 }

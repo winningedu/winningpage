@@ -66,6 +66,16 @@ export const ALLOWED_UPLOAD_MIME: Record<string, string> = {
 /** 생활기록부로 막힌 업로드 행의 extraction_error. */
 export const RECORD_BOOK_ERROR = "생활기록부 감지";
 
+/**
+ * 원본을 지우지 못한 행의 extraction_error 끝에 붙인다. 닫힌 행은 상태를 되돌리면 학생이 막히므로
+ * 이 표시로 growth-archive 크론이 다시 지울 행을 찾는다.
+ */
+export const ORIGINAL_LEFT = "원본 삭제 실패";
+
+export function originalLeftError(reason: string | null): string {
+  return reason ? `${reason}, ${ORIGINAL_LEFT}` : ORIGINAL_LEFT;
+}
+
 // 가정: 명세에 상한이 없어 10MB 로 둔다.
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 

@@ -93,6 +93,14 @@ vi.mock("#api/_lib/growth/intake/collectDb.js", async () => {
       return true;
     },
     applyOutcome: async () => ({ uploadId: UPLOAD_ID, status: "ok" }),
+    markOriginalLeft: async (
+      _db: unknown,
+      _u: string,
+      _id: string,
+      error: string,
+    ) => {
+      kit.calls.push(`left:${error}`);
+    },
   };
 });
 
@@ -350,6 +358,35 @@ describe("POST /api/growth/collect extract", () => {
     expect(updates[0]).not.toContain("extracted");
     expect(removed).toHaveLength(1);
   });
+
+  test.each([
+    [
+      "추출에 성공한 행",
+      { kind: "parsed", parse: { ok: true, extracted: {} } },
+      "원본 삭제 실패",
+    ],
+    [
+      "생활기록부로 막힌 행",
+      { kind: "recordBook" },
+      "생활기록부 감지, 원본 삭제 실패",
+    ],
+  ])(
+    "%s의 원본을 지우지 못하면 크론이 다시 지우게 표시하고 응답은 그대로다",
+    async (_name, extraction, mark) => {
+      kit.claim = claimed;
+      kit.extraction = extraction;
+      kit.admin = Object.assign(fakeDb(), {
+        storage: {
+          from: () => ({ remove: async () => ({ error: { message: "x" } }) }),
+        },
+      });
+      const r = await callRoute(route, { method: "POST", body });
+      expect(r.status).toBe(extraction.kind === "parsed" ? 200 : 422);
+      expect(kit.calls.filter((c) => c.startsWith("left:"))).toEqual([
+        `left:${mark}`,
+      ]);
+    },
+  );
 
   test("모델이 실패하면 502 로 응답하고 업로드 행에는 사유를 기록한다", async () => {
     kit.claim = claimed;
