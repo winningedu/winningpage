@@ -63,6 +63,9 @@ export const ALLOWED_UPLOAD_MIME: Record<string, string> = {
     "docx",
 };
 
+/** 생활기록부로 막힌 업로드 행의 extraction_error. */
+export const RECORD_BOOK_ERROR = "생활기록부 감지";
+
 // 가정: 명세에 상한이 없어 10MB 로 둔다.
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
@@ -225,7 +228,7 @@ export function parseExtractionResponse(raw: string): ExtractionParse {
   }
   const obj = parsed as Record<string, unknown>;
   if (obj.recordBook === true) {
-    return { ok: false, reason: "생활기록부 감지", recordBook: true };
+    return { ok: false, reason: RECORD_BOOK_ERROR, recordBook: true };
   }
   if (obj.recordBook !== false) {
     return { ok: false, reason: "recordBook 형식 오류" };

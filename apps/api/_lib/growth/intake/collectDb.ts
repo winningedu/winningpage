@@ -41,7 +41,9 @@ export async function loadUploads(db: Db, userId: string) {
   return must(
     await db
       .from("growth_uploads")
-      .select("id, grade_label, semester, extraction_status, file_name")
+      .select(
+        "id, grade_label, semester, extraction_status, file_name, extraction_error",
+      )
       .eq("profile_id", userId),
     "growth_uploads 조회 실패",
   ) as CollectUploadRow[];

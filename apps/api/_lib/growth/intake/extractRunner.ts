@@ -7,6 +7,7 @@ import {
   EXTRACTION_MAX_OUTPUT_TOKENS,
   EXTRACTION_RESPONSE_SCHEMA,
   parseExtractionResponse,
+  RECORD_BOOK_ERROR,
   textFromUpload,
 } from "#api/_lib/growth/intake/extraction.js";
 import {
@@ -135,7 +136,7 @@ export const EXTRACTION_FAILURES = {
   recordBook: [
     422,
     "RECORD_BOOK_DETECTED",
-    "생활기록부 감지",
+    RECORD_BOOK_ERROR,
     "생활기록부로 보여서 올릴 수 없어요. 파일은 지웠고 내용은 저장하지 않았어요. 직접 쓴 활동 자료를 올려 주세요.",
   ],
   missing: [
