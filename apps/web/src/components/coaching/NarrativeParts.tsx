@@ -3,12 +3,18 @@
 
 import type { Coaching } from "@winning/shared/console/coaching.js";
 
-type CoachingPlanProps = Pick<
+type CoachingNarrativeProps = Pick<
   Coaching["text"],
   "strengths" | "weaknesses" | "careerPlan" | "studyMethods"
 >;
 
-export function Bullets({ title, items }: { title: string; items: string[] }) {
+export function CoachingBullets({
+  title,
+  items,
+}: {
+  title: string;
+  items: string[];
+}) {
   if (items.length === 0) return null;
   return (
     <div className="flex flex-col gap-2">
@@ -27,24 +33,25 @@ export function Bullets({ title, items }: { title: string; items: string[] }) {
   );
 }
 
-export function CoachingPlan({
+export function CoachingNarrative({
   strengths,
   weaknesses,
   careerPlan,
   studyMethods,
-}: CoachingPlanProps) {
+}: CoachingNarrativeProps) {
+  const hasStrengthsOrWeaknesses = strengths.length + weaknesses.length > 0;
   return (
     <>
-      {strengths.length + weaknesses.length > 0 && (
+      {hasStrengthsOrWeaknesses && (
         <div className="grid gap-4 md:grid-cols-2">
           {strengths.length > 0 && (
             <div className="rounded-xl bg-surface-info p-5">
-              <Bullets title="강점" items={strengths} />
+              <CoachingBullets title="강점" items={strengths} />
             </div>
           )}
           {weaknesses.length > 0 && (
             <div className="rounded-xl bg-surface-muted p-5">
-              <Bullets title="보완" items={weaknesses} />
+              <CoachingBullets title="보완" items={weaknesses} />
             </div>
           )}
         </div>
@@ -68,7 +75,7 @@ export function CoachingPlan({
           </ul>
         </div>
       )}
-      <Bullets title="학습방법" items={studyMethods} />
+      <CoachingBullets title="학습방법" items={studyMethods} />
     </>
   );
 }

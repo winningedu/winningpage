@@ -6,7 +6,7 @@ import {
   CompetencyList,
   SummaryCallout,
 } from "@/components/coaching/DiagnosisParts";
-import { CoachingPlan } from "@/components/coaching/NarrativeParts";
+import { CoachingNarrative } from "@/components/coaching/NarrativeParts";
 import ServiceCards from "@/components/coaching/ServiceCards";
 import OverviewSheetView from "@/components/premium-overview/OverviewSheetView";
 import { usePremiumOverview } from "@/premium/api";
@@ -31,7 +31,7 @@ function MemberCoaching({ coaching }: { coaching: OverviewCoaching }) {
           <CompetencyList competencies={coaching.competencies} />
           <AxisPanel axes={coaching.axes} highlights={coaching.highlights} />
         </div>
-        <CoachingPlan
+        <CoachingNarrative
           strengths={coaching.strengths}
           weaknesses={coaching.weaknesses}
           careerPlan={coaching.careerPlan}

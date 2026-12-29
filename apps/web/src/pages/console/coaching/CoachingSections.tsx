@@ -1,7 +1,10 @@
 // W9 문구 칸: 상담 포인트, 강점과 보완, 향후 진로계획, 학습방법, 목표관리 상담 의견.
 // 서버가 만든 문장을 그대로 그린다. 비어 있는 칸은 그리지 않는다.
 
-import { Bullets, CoachingPlan } from "@/components/coaching/NarrativeParts";
+import {
+  CoachingBullets,
+  CoachingNarrative,
+} from "@/components/coaching/NarrativeParts";
 import type { Coaching } from "@/pages/console/coaching/types";
 
 /** 종합 진단 상담 포인트, 강점과 보완, 향후 진로계획, 학습방법과 고지 문장. */
@@ -16,13 +19,13 @@ export function Narrative({ data }: { data: Coaching }) {
     <>
       {points.length > 0 && (
         <div className="flex flex-col gap-2">
-          <Bullets title="종합 진단 상담 포인트" items={points} />
+          <CoachingBullets title="종합 진단 상담 포인트" items={points} />
           <p className="text-app-caption text-ink-sub">
             점수는 서비스 내부 기준이며 대학 평가, 합격 예측이 아닙니다
           </p>
         </div>
       )}
-      <CoachingPlan
+      <CoachingNarrative
         strengths={text.strengths}
         weaknesses={text.weaknesses}
         careerPlan={text.careerPlan}
@@ -70,7 +73,10 @@ export function GoalOpinionCard({ data }: { data: Coaching }) {
               </div>
             ))}
           </dl>
-          <Bullets title="상담 질문" items={opinion.details.questions} />
+          <CoachingBullets
+            title="상담 질문"
+            items={opinion.details.questions}
+          />
         </>
       )}
     </section>
