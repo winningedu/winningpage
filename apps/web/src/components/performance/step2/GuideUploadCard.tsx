@@ -221,7 +221,8 @@ export default function GuideUploadCard({
     setError(null);
   }
 
-  const visibleError = submitError || error;
+  // 선택 오류는 제출 때 비우므로, 남아 있으면 제출 오류보다 새것이다.
+  const visibleError = error || submitError;
 
   // `aria-live` 영역은 **항상 마운트돼 있어야** 변경이 읽힌다(나중에 삽입되는 노드는
   // 브라우저·스크린리더 조합에 따라 초기 내용으로 취급돼 조용히 지나간다). 그래서
@@ -286,7 +287,10 @@ export default function GuideUploadCard({
             기다리는 시간이고, 그동안 아무 표시가 없으면 "파일을 골랐는데 버튼만 죽은"
             화면이 된다. `PrimaryButton`이 `loading`에 스피너와 `aria-busy`를 함께 건다. */}
         <PrimaryButton
-          onClick={() => onSubmit?.(photos.map((photo) => photo.file))}
+          onClick={() => {
+            setError(null);
+            onSubmit?.(photos.map((photo) => photo.file));
+          }}
           disabled={photos.length === 0 || locked}
           loading={locked}
         >

@@ -61,3 +61,32 @@ describe("GuideUploadCard 생활기록부", () => {
     ).toBeDisabled();
   });
 });
+
+describe("GuideUploadCard 오류 순서", () => {
+  test("앞선 제출 오류가 남아 있어도 새 선택 오류를 보이고, 다시 제출하면 걷는다", async () => {
+    const onSubmit = vi.fn();
+    const { container, rerender } = render(
+      <GuideUploadCard onSubmit={onSubmit} submitError="분석 실패" />,
+    );
+    const pick = (name: string) =>
+      fireEvent.change(fileInput(container), {
+        target: {
+          files: [new File(["%PDF-1.4"], name, { type: "application/pdf" })],
+        },
+      });
+
+    pick("안내.pdf");
+    pick("생기부.pdf");
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        STUDENT_RECORD_NAME_MESSAGE,
+      ),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "분석 시작하기" }));
+    rerender(
+      <GuideUploadCard onSubmit={onSubmit} submitError="새 분석 실패" />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent("새 분석 실패");
+  });
+});
