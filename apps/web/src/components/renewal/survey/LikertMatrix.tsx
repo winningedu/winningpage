@@ -144,7 +144,7 @@ export default function LikertMatrix({
           {scale.map((label) => (
             <span
               key={label}
-              // QA 행 113 — 매트릭스가 작아 보인다는 고객 피드백으로 척도 라벨을 16px 로 둔다.
+              // QA 행 113: 매트릭스가 작아 보인다는 고객 피드백으로 척도 라벨을 16px 로 둔다.
               className="break-keep px-1 text-center text-base font-medium leading-5 text-ink"
             >
               {label}
@@ -167,7 +167,7 @@ export default function LikertMatrix({
                 className={`grid h-10 items-center rounded-lg transition-colors duration-700 ${rowHighlightClass(row.key)}`}
                 style={{ gridTemplateColumns: GRID_TEMPLATE }}
               >
-                {/* QA 행 113 — 위 척도 라벨과 동일 사유로 16px 이다. */}
+                {/* QA 행 113: 위 척도 라벨과 동일 사유로 16px 이다. */}
                 <p className="break-keep pr-8 text-base font-normal leading-5 text-ink">
                   {row.text}
                 </p>

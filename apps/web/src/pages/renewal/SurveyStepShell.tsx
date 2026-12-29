@@ -383,7 +383,7 @@ export default function SurveyStepShell() {
       {/* 상단 패딩 56px(3.5rem)은 이 section이 소유한다 — <main>은 pt-16으로 헤더만 비운다. */}
       <section className="w-full pt-14 pb-16 sm:pb-20 lg:pb-30">
         <div className="mx-auto w-full max-w-content px-5 sm:px-8">
-          {/* 컬럼 스택 gap 2.5rem — 타이틀 블록 / 카드 스택 / 하단 배너가 형제로 이 갭을 공유한다. */}
+          {/* 컬럼 스택 gap 2.5rem: 타이틀 블록 / 카드 스택 / 하단 배너가 형제로 이 갭을 공유한다. */}
           <div className="mx-auto flex w-full max-w-content flex-col items-start gap-10">
             <div className="flex w-full max-w-149 flex-col items-start gap-3 text-ink">
               <h1 className="break-keep text-app-title font-bold tracking-[-0.02em]">
