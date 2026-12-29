@@ -15,10 +15,16 @@
   --container-perf-content: 82.5rem;
   --container-perf-bubble: 35rem;
 
-  /* 공유 타입 스케일 토큰(2026-09-06 결정) — 수행평가·목표관리 두 앱이 함께 쓸 기준.
-     이번 슬라이스는 정의 + 수행평가 채팅 적용까지만이고, 목표관리 쪽 적용은 다음
-     카테고리 몫이다. `--text-app-*--line-height`는 Tailwind v4 짝 변수 관례로,
-     `text-app-*` 유틸리티 하나에 font-size+line-height를 함께 묶는다. */
+  /* 공유 타입 스케일 토큰(2026-09-06 결정). 모든 이용 화면(여섯 서비스, 학습진단 설문
+     포함)의 기준이다. 어느 토큰을 어디에 쓰는가:
+       title       화면 제목
+       section     문항, 구역 제목
+       card-title  보기와 입력 칸 글자
+       body        본문, 설명
+       label       안내 글자, 분류 이름
+     학습진단 설문의 조작 칸(보기, 입력, 고르기) 높이는 2.75rem, 모서리는 0.5rem(rounded-lg) 이다.
+     `--text-app-*--line-height`는 Tailwind v4 짝 변수 관례로, `text-app-*` 유틸리티
+     하나에 font-size+line-height를 함께 묶는다. */
   --text-app-title: 1.75rem;
   --text-app-title--line-height: 1.4;
   --text-app-section: 1.25rem;

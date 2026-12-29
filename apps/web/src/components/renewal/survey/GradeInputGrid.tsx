@@ -1,12 +1,7 @@
 /**
  * GradeInputGrid
- * Figma: hsokTD6OilcNEXyCR24sn4 / 1889:9045 (Q6 2세트 / Q7 1세트)
  *
- * 시안 실측:
- *   입력 박스 100×68 (6.25rem × 4.25rem) / radius 8 (0.5rem)
- *   필드 ↔ 필드 gap 16 (1rem) / 라벨 ↔ 박스 gap 4 (0.25rem)
- *   그룹 라벨 ↔ 필드행 gap 8 (0.5rem) / 세트 ↔ 세트 gap 20 (1.25rem)
- *   필드 라벨 16px Medium #808080 / 값·플레이스홀더 20px Regular
+ * 입력 칸 높이는 2.75rem, 글자는 이용 화면 기준(text-app-card-title)이다.
  *
  * 폭은 리커트와 함께 카드 콘텐츠 폭 992(62rem) 기준으로 통일한다 (SPEC §9-A6).
  * wide(1184) 이상은 100px 고정 트랙 auto-fill grid라 세트가 달라도 컬럼이 정렬된다.
@@ -156,7 +151,7 @@ export default function GradeInputGrid({
                 (b) 남는 폭이 트랙으로 흡수되지 않아 그리드 우측에 34~38px 사공간이 생겼다.
                 1fr 트랙 + 명시 열 수면 트랙 폭이 640→109.5 / 768→89 / 1024→110.6 으로 89~111px 대역에 머물고
                 라벨 최장값 `1학년 1학기`(16px 실측 73.56px)도 truncate 없이 들어간다.
-                wide(1184) 이상은 시안 규격(100px 고정 트랙)으로 복귀한다. */}
+                wide(1184) 이상은 100px 고정 트랙으로 복귀한다. */}
             <div className="grid w-full grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 wide:grid-cols-[repeat(auto-fill,6.25rem)]">
               {group.fields.map((field) => {
                 const raw = values[field.key] ?? "";
@@ -171,7 +166,7 @@ export default function GradeInputGrid({
                   <div key={field.key} className="flex min-w-0 flex-col gap-1">
                     <label
                       htmlFor={inputId}
-                      className="block truncate text-base font-medium leading-5 text-[#808080]"
+                      className="block truncate text-base font-medium leading-5 text-ink-sub"
                     >
                       {field.label}
                     </label>
@@ -188,7 +183,7 @@ export default function GradeInputGrid({
                       }
                       aria-invalid={outOfRange || undefined}
                       aria-required={field.required || undefined}
-                      className={`h-17 w-full min-w-0 rounded-lg border bg-white text-center text-xl font-normal leading-5 text-ink-title transition-[border-color,box-shadow] duration-150 placeholder:text-line focus:outline-solid focus:outline-2 focus:outline-accent/30 ${
+                      className={`h-11 w-full min-w-0 rounded-lg border bg-white text-center text-app-card-title font-normal text-ink-title transition-[border-color,box-shadow] duration-150 placeholder:text-line focus:outline-solid focus:outline-2 focus:outline-accent/30 ${
                         outOfRange
                           ? "border-[#D92D20]"
                           : "border-line hover:border-[#B0B0B0] focus:border-primary"
@@ -214,7 +209,7 @@ export default function GradeInputGrid({
                     {...visibility}
                   >
                     <div className="h-5" />
-                    <div className="h-17 w-full min-w-0 rounded-lg border border-[#EDEDED] bg-[#F5F5F5]" />
+                    <div className="h-11 w-full min-w-0 rounded-lg border border-[#EDEDED] bg-[#F5F5F5]" />
                   </div>
                 );
               })}

@@ -6,8 +6,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 // 플레이스홀더는 Figma 시안 `1889:10708`(survey-10656.md §2.6)의 필드 표시값 원문이다
 // (`건국대학교` / `경영학과` / `학생부종합` / `KU자기추천`). 안내문이 아니라 예시 값이며,
 // 시안에서 4개 값 텍스트 모두 `#D7D7D7`(플레이스홀더 컬러)로 그려져 있어 미선택 상태를 나타낸다.
-// 이전 문구(`대학을 선택해 주세요` 등)는 시안 근거가 없는 자체 작문이었고, 필드 가용폭 138px 에
-// 실측 166~245px 라 잘리고 있었다. 시안 값은 최장 약 110px 로 절단이 발생하지 않는다.
+// 이전 문구(`대학을 선택해 주세요` 등)는 시안 근거가 없는 자체 작문이었고 필드 안에서 잘렸다.
 //
 // 비활성 상태 전용 문구는 시안에 없다 — 필드 모두 자기 예시 값을 그대로 표시한다
 // (활성/비활성은 disabled 동작·스타일로만 구분한다).
@@ -158,9 +157,8 @@ export default function CascadingSelect({
   // 1164 − 64 − 120 = 980 ≥ 972 가 되므로 여기서 4열을 켠다.
   // 1184 미만은 sm(640) 부터의 2×2 를 유지한다 — 3열은 4번째 필드만 홀로 남아 계단식 순서가 깨진다.
   // 2열 트랙에는 상한 22rem(352) 을 건다. 순수 1fr 이면 1024 에서 필드 하나가 427px 까지 벌어져
-  // (시안 228 대비 1.87배) `건국대학교` 같은 짧은 값 하나에 과대한 폭이 배정되고 문항 밀도가 무너진다.
-  // 640(235) · 768(299) 은 상한 미만이라 현행 폭 그대로다. 최장 표시값 `KU자기추천`(20px 약 110px)은
-  // 235px 필드의 가용 텍스트 폭 147px 안에 들어가 절단이 없다. <640 은 1열 세로 4단 (§9-A5).
+  // `건국대학교` 같은 짧은 값 하나에 과대한 폭이 배정되고 문항 밀도가 무너진다.
+  // 640(235), 768(299) 은 상한 미만이라 현행 폭 그대로다. <640 은 1열 세로 4단 (§9-A5).
   return (
     <div
       ref={containerRef}
@@ -289,7 +287,7 @@ export default function CascadingSelect({
                     }
                     closeCombobox(index);
                   }}
-                  className={`h-17 w-full rounded-perf-modal border py-5 pl-5 pr-12 text-left text-xl font-normal leading-5 transition-[background-color,border-color,color] duration-150 placeholder:text-line focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent/30 ${buttonToneClassName}`}
+                  className={`h-11 w-full rounded-lg border py-2 pl-5 pr-12 text-left text-app-card-title font-normal transition-[background-color,border-color,color] duration-150 placeholder:text-line focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent/30 ${buttonToneClassName}`}
                 />
                 {/* chevron: lucide-react ChevronDown 24 유지 (§7 C-7 — 별도 SVG 추출 안 함) */}
                 <ChevronDown
@@ -311,7 +309,7 @@ export default function CascadingSelect({
                 aria-haspopup="listbox"
                 aria-expanded={isOpen}
                 onClick={() => enabled && setOpenIndex(isOpen ? null : index)}
-                className={`flex h-17 w-full items-center justify-between gap-6 rounded-perf-modal border px-5 text-left text-xl font-normal leading-5 transition-[background-color,border-color,color] duration-150 focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent/30 ${buttonToneClassName}`}
+                className={`flex h-11 w-full items-center justify-between gap-6 rounded-lg border px-5 text-left text-app-card-title font-normal transition-[background-color,border-color,color] duration-150 focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent/30 ${buttonToneClassName}`}
               >
                 <span className="truncate">
                   {selected || level.placeholder}
@@ -346,7 +344,7 @@ export default function CascadingSelect({
                   {(() => {
                     if (level.loading)
                       return (
-                        <p className="px-4 py-3 text-base text-[#808080]">
+                        <p className="px-4 py-3 text-app-card-title text-ink-sub">
                           불러오는 중입니다…
                         </p>
                       );
@@ -355,14 +353,14 @@ export default function CascadingSelect({
                       // 없으면(하위 단계) 상위 선택을 바꾸면 자연히 재조회되므로 안내만 남긴다.
                       return (
                         <div className="flex flex-col gap-2 px-4 py-3">
-                          <p className="text-base text-[#C23B3B]">
+                          <p className="text-app-card-title text-[#C23B3B]">
                             목록을 불러오지 못했습니다.
                           </p>
                           {level.onRetry && (
                             <button
                               type="button"
                               onClick={() => level.onRetry?.()}
-                              className="inline-flex min-h-11 w-fit items-center rounded-xl border border-primary px-4 py-2 text-base font-medium text-primary transition hover:bg-[#F1F8FF] focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent/30"
+                              className="inline-flex min-h-11 w-fit items-center rounded-xl border border-primary px-4 py-2 text-app-card-title font-medium text-primary transition hover:bg-[#F1F8FF] focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent/30"
                             >
                               다시 시도
                             </button>
@@ -373,13 +371,13 @@ export default function CascadingSelect({
                     if (searchable) {
                       if (options.length === 0)
                         return (
-                          <p className="px-4 py-3 text-base text-[#808080]">
+                          <p className="px-4 py-3 text-app-card-title text-ink-sub">
                             선택 가능한 옵션이 없습니다.
                           </p>
                         );
                       if (filteredOptions.length === 0)
                         return (
-                          <p className="px-4 py-3 text-base text-[#808080]">
+                          <p className="px-4 py-3 text-app-card-title text-ink-sub">
                             일치하는 {level.label ?? "항목"}이 없어요.
                           </p>
                         );
@@ -401,7 +399,7 @@ export default function CascadingSelect({
                             onMouseEnter={() =>
                               setActiveOptionIndex(optionIndex)
                             }
-                            className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left text-base transition hover:bg-[#F1F8FF] ${
+                            className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left text-app-card-title transition hover:bg-[#F1F8FF] ${
                               isSelected || isActive
                                 ? "bg-[#F1F8FF] font-medium text-primary"
                                 : "text-ink"
@@ -421,7 +419,7 @@ export default function CascadingSelect({
 
                     if (options.length === 0)
                       return (
-                        <p className="px-4 py-3 text-base text-[#808080]">
+                        <p className="px-4 py-3 text-app-card-title text-ink-sub">
                           선택 가능한 옵션이 없습니다.
                         </p>
                       );
@@ -434,7 +432,7 @@ export default function CascadingSelect({
                           role="option"
                           aria-selected={isSelected}
                           onClick={() => handleSelect(index, option)}
-                          className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left text-base transition hover:bg-[#F1F8FF] ${
+                          className={`flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left text-app-card-title transition hover:bg-[#F1F8FF] ${
                             isSelected
                               ? "bg-[#F1F8FF] font-medium text-primary"
                               : "text-ink"

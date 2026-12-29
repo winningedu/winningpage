@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, test, vi } from "vitest";
 import CascadingSelect from "@/components/renewal/survey/CascadingSelect";
@@ -248,5 +248,36 @@ describe("CascadingSelect 기존 드롭다운(전형 유형·세부 전형)", ()
     expect(admissionTypeButton).toBeEnabled();
     fireEvent.click(admissionTypeButton);
     expect(screen.getByRole("option", { name: "교과" })).toBeInTheDocument();
+  });
+});
+
+describe("CascadingSelect 크기", () => {
+  test("검색 칸과 고르기 버튼은 2.75rem 높이의 16px 이다", () => {
+    cleanup();
+    render(<CascadingSelect levels={LEVELS} value={{}} />);
+    const search = screen.getByRole("combobox", { name: "대학 선택" });
+    const dropdown = screen.getByText("종합").closest("button");
+    for (const control of [search, dropdown]) {
+      expect(control).toHaveClass("h-11", "text-app-card-title");
+      expect(control).toHaveClass("rounded-lg");
+      expect(control).not.toHaveClass("text-xl");
+    }
+    expect(search).toHaveClass("py-2");
+  });
+
+  test("목록의 후보와 안내는 16px 이고 안내는 진한 회색이다", () => {
+    cleanup();
+    render(<CascadingSelect levels={LEVELS} value={{}} />);
+    const search = screen.getByRole("combobox", { name: "대학 선택" });
+    fireEvent.focus(search);
+    expect(screen.getByRole("option", { name: "건국대" })).toHaveClass(
+      "text-app-card-title",
+      "min-h-11",
+    );
+    fireEvent.change(search, { target: { value: "없는대학" } });
+    expect(screen.getByText(/일치하는/)).toHaveClass(
+      "text-app-card-title",
+      "text-ink-sub",
+    );
   });
 });
