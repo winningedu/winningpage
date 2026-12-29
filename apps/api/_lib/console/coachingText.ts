@@ -63,6 +63,8 @@ export interface TextFacts {
   growthKeywords: string[];
   /** 같은 등급제일 때 학습진단 평균 내신과 목표관리 입력 내신. */
   gradeCheck: { diagnosis: number; goalInput: number } | null;
+  /** 학생과 계약 학부모에게 보일 문구면 true. 선생님에게 하는 말을 학생에게 하는 말로 쓴다. */
+  forMember?: boolean;
 }
 
 export interface GoalOpinion {
@@ -872,8 +874,9 @@ export function strengths(f: TextFacts): string[] {
   if (dx) {
     const best = highestArea(dx.areas);
     if (best && best.score >= 80) {
+      const tail = f.forMember ? "" : "으로 상담의 출발점";
       out.push(
-        `${best.name} ${best.score}점(${best.state}), 학습진단에서 가장 높은 영역으로 상담의 출발점`,
+        `${best.name} ${best.score}점(${best.state}), 학습진단에서 가장 높은 영역${tail}`,
       );
     }
   }
@@ -885,7 +888,13 @@ export function strengths(f: TextFacts): string[] {
       `성장설계 키워드(${f.growthKeywords.slice(0, 2).join(", ")})가 정리되어 있음`,
     );
   }
-  if (out.length === 0) out.push("아직 뚜렷한 강점 근거가 쌓이지 않았습니다.");
+  if (out.length === 0) {
+    out.push(
+      f.forMember
+        ? "서비스를 이용한 기록이 쌓이면 강점이 보여요."
+        : "아직 뚜렷한 강점 근거가 쌓이지 않았습니다.",
+    );
+  }
   return out.slice(0, 3);
 }
 

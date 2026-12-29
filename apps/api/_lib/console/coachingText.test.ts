@@ -1179,3 +1179,20 @@ describe("v3 student (diagnosisView only, no v2 areas)", () => {
     expect(tasks?.[1]).toContain(String(COPY_TEXT.AREA_P1_EXEC_ACT4));
   });
 });
+
+describe("회원 문구 (학생, 계약 학부모)", () => {
+  test("강점: 최고 영역 문장에 상담 말을 빼고, 빈 안내는 학생에게 하는 말이다", () => {
+    const f = facts({ type: F1, forMember: true });
+    expect(strengths(f)[0]).toBe(
+      "수행 대응 80점(양호), 학습진단에서 가장 높은 영역",
+    );
+    const empty = {
+      ...f,
+      growthKeywords: [],
+      metrics: { ...f.metrics, diagnosis: null },
+    };
+    expect(strengths(empty)).toEqual([
+      "서비스를 이용한 기록이 쌓이면 강점이 보여요.",
+    ]);
+  });
+});
