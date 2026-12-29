@@ -23,7 +23,7 @@ interface ProgressRecord {
 }
 
 /** 완료된 리포트 한 건. createdAt 은 학부모 열람 구간을 만드는 데만 쓴다. */
-interface CompletedReport extends PremiumReport {
+interface CompletedReport extends Omit<PremiumReport, "stage"> {
   createdAt: string;
 }
 

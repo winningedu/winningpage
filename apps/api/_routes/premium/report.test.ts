@@ -14,6 +14,7 @@ const state = vi.hoisted(() => ({
   userId: "",
   db: null as unknown,
   tables: [] as string[],
+  selects: [] as { table: string; columns: string }[],
 }));
 
 vi.mock("#api/_lib/httpAuth.js", () => ({
@@ -196,11 +197,18 @@ beforeEach(() => {
   });
   const fake = createFakeSupabase(db);
   state.tables = [];
+  state.selects = [];
   state.db = {
     ...fake,
     from: (table: string) => {
       state.tables.push(table);
-      return fake.from(table);
+      const query = fake.from(table);
+      const select = query.select.bind(query);
+      query.select = (columns = "*") => {
+        state.selects.push({ table, columns });
+        return select(columns);
+      };
+      return query;
     },
   };
 });
@@ -294,11 +302,17 @@ const asParent = (service: string, id: string) => ({
 });
 
 // 목록 판정은 읽지 않고 리포트 본문을 조립할 때만 읽는 표.
-const BODY_TABLES = [
-  "performance_reports",
-  "selfeval_report_views",
-  "activity_records",
-  "inquiry_reports",
+const BODY_TABLES = ["selfeval_report_views", "activity_records"];
+// 목록 판정도 설계 저장 시각을 읽는 표. 본문 열은 리포트를 조립할 때만 읽는다.
+const REPORT_TABLES = ["performance_reports", "inquiry_reports"];
+
+const bodyReads = () => [
+  ...state.tables.filter((t) => BODY_TABLES.includes(t)),
+  ...state.selects.filter(
+    ({ table, columns }) =>
+      REPORT_TABLES.includes(table) &&
+      (columns === "*" || columns.includes("sections")),
+  ),
 ];
 
 describe("GET /api/premium/report 학생", () => {
@@ -387,7 +401,7 @@ describe("GET /api/premium/report 학생", () => {
       code: "NOT_FOUND",
       detail: "자료를 찾을 수 없어요.",
     });
-    expect(state.tables.filter((t) => BODY_TABLES.includes(t))).toEqual([]);
+    expect(bodyReads()).toEqual([]);
   });
 
   test("다른 학생의 studentId 를 넣으면 404 다", async () => {
@@ -659,7 +673,7 @@ describe("GET /api/premium/report 학부모", () => {
 
     expect(r.status).toBe(404);
     expect(r.body.code).toBe("NOT_FOUND");
-    expect(state.tables.filter((t) => BODY_TABLES.includes(t))).toEqual([]);
+    expect(bodyReads()).toEqual([]);
   });
 });
 

@@ -11,7 +11,10 @@ export const premiumReportSchema = z.object({
   service: serviceKeySchema,
   /** 결과 화면 주소에 넣는 값. 목표관리는 화면이 id 없이 연다. */
   id: z.string().nullable(),
+  /** 설계 리포트만 있으면 설계 저장 시각이다. */
   completedAt: z.string(),
+  /** design 은 설계 리포트까지만 있는 세션, result 는 완료한 리포트다. */
+  stage: z.enum(["design", "result"]),
 });
 
 export const premiumMyServicesSchema = z.object({
@@ -23,6 +26,6 @@ export const premiumMyServicesSchema = z.object({
   renewalRequested: z.boolean().optional(),
   // 선택 동의가 없는 계약 학부모의 응답에는 아래 두 칸이 아예 없다.
   progress: z.record(serviceKeySchema, serviceProgressSchema).optional(),
-  /** 완료한 리포트, 최신순. 표의 결과리포트 칸, 리포트 수, 이력이 이 목록 하나를 쓴다. */
+  /** 완료한 리포트와 설계만 있는 리포트, 최신순. 표의 결과리포트 칸, 리포트 수, 이력이 이 목록 하나를 쓴다. */
   reports: z.array(premiumReportSchema).optional(),
 });

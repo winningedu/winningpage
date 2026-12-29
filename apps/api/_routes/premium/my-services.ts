@@ -38,7 +38,7 @@ async function hasPendingRenewal(db: Db, studentId: string) {
   return rows.length > 0;
 }
 
-/** 상태와 완료 리포트. 선택 동의가 없는 학부모면 빈 객체라 응답에 항목이 생기지 않는다. */
+/** 상태와 리포트. 선택 동의가 없는 학부모면 빈 객체라 응답에 항목이 생기지 않는다. */
 async function loadRecords(db: Db, studentId: string, parentId: string | null) {
   const now = new Date().toISOString();
   const canViewSince = async (from: string) =>
@@ -52,10 +52,11 @@ async function loadRecords(db: Db, studentId: string, parentId: string | null) {
   ]);
   return {
     ...(progress && { progress: progress.get(studentId) }),
-    reports: visible.map(({ service, id, completedAt }) => ({
+    reports: visible.map(({ service, id, completedAt, stage }) => ({
       service,
       id,
       completedAt,
+      stage,
     })),
   };
 }

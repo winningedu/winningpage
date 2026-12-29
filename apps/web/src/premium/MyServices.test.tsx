@@ -44,6 +44,7 @@ const report = (service: string, id: string | null) => ({
   service,
   id,
   completedAt: "2026-03-01T00:00:00Z",
+  stage: "result",
 });
 
 const data = (patch: object = {}) => ({
@@ -410,6 +411,7 @@ describe("리포트 이력(MY-005)", () => {
     service,
     id,
     completedAt,
+    stage: "result",
   });
 
   const originalTz = process.env.TZ;
