@@ -536,3 +536,23 @@ describe("자녀 고르기의 주소", () => {
     expect(address()).toHaveTextContent("POP ?studentId=other");
   });
 });
+
+describe("설계 리포트만 있는 서비스", () => {
+  beforeEach(() => {
+    mine = data({
+      reports: [
+        { ...report("performance", "p2"), stage: "design" },
+        { ...report("inquiry", "i1"), stage: "design" },
+        report("diagnosis", "d1"),
+      ],
+    });
+  });
+
+  it("결과리포트 수에는 세지 않고 표의 보기는 설계 리포트를 연다", async () => {
+    renderScreen();
+    expect(
+      (await row("심화탐구")).getByRole("link", { name: "보기" }),
+    ).toHaveAttribute("href", "/premium/my/reports/inquiry/i1");
+    expect(screen.getByText("1 / 6")).toBeVisible();
+  });
+});

@@ -192,8 +192,14 @@ function Summary({
           <div className={CARD_CLASS}>
             <dt className="text-sm text-[#4b5565]">결과리포트</dt>
             <dd className="font-bold">
-              {new Set(reports.map(({ service }) => service)).size} /{" "}
-              {SERVICE_NAMES.length}
+              {
+                new Set(
+                  reports
+                    .filter(({ stage }) => stage === "result")
+                    .map(({ service }) => service),
+                ).size
+              }{" "}
+              / {SERVICE_NAMES.length}
             </dd>
           </div>
         )}
