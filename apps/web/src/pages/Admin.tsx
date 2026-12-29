@@ -455,7 +455,6 @@ const MENU_GROUPS: { title: string; items: AdminMenuItem[] }[] = [
         label: "위닝 수행 자료 DB",
         section: "위닝 DB",
       },
-      { key: "winningSetukDb", label: "위닝 세특 DB", section: "위닝 DB" },
       {
         key: "winningDeepReportDb",
         label: "위닝 심화보고서 DB",
