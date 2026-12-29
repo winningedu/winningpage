@@ -18,6 +18,8 @@ describe("hasStudentRecordName", () => {
     "생기\u200B부.pdf",
     "학생부종합전형 안내.pdf",
     "학생부 스캔.pdf",
+    "학생부 스크린샷.png",
+    "학생부 스샷.png",
     "학생부 문서.pdf",
   ])("%s 는 막는다", (name) => {
     expect(hasStudentRecordName(name)).toBe(true);
