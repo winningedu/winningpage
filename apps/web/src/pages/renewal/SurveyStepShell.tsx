@@ -385,13 +385,13 @@ export default function SurveyStepShell() {
         <div className="mx-auto w-full max-w-content px-5 sm:px-8">
           {/* 컬럼 스택 gap 60 — 타이틀 블록 / 카드 스택 / 하단 배너가 형제로 이 갭을 공유한다. */}
           <div className="mx-auto flex w-full max-w-content flex-col items-start gap-perf-inset">
-            <div className="flex w-full max-w-perf-bubble flex-col items-start gap-5 text-ink">
-              <h1 className="break-keep text-[1.75rem] font-bold leading-[1.4] tracking-[-0.02em] sm:text-[2.25rem] lg:text-[2.75rem]">
+            <div className="flex w-full max-w-149 flex-col items-start gap-3 text-ink">
+              <h1 className="break-keep text-app-title font-bold tracking-[-0.02em]">
                 학습진단으로
                 <br />
                 나에게 딱 맞는 서비스를 추천받아요
               </h1>
-              <p className="break-keep text-lg font-normal leading-[1.3] sm:text-2xl">
+              <p className="break-keep text-app-body font-normal">
                 {/* 기능요구명세서 row 3: 21개 문항 */}
                 21개 문항을 답하면 가장 먼저 필요한 서비스를 추천해 드려요
               </p>
