@@ -324,4 +324,19 @@ describe("프리미엄 홈의 도우미 줄", () => {
     expect(card("미정")?.querySelector("a, button")).toBeNull();
     expect(card("미정")).toHaveTextContent("준비 중이에요");
   });
+
+  it("컨설턴트도 카드가 있으면 누를 수 있고 컨설턴트 안내는 없다", async () => {
+    state.status = "console";
+    state.rows.program_categories = [helper("나의대학찾기")];
+    renderHome();
+    await helperHeading();
+
+    expect(card("나의대학찾기")?.querySelector("a")).toHaveAttribute(
+      "href",
+      "https://example.com",
+    );
+    expect(card("나의대학찾기")).not.toHaveTextContent(
+      "컨설턴트 관리에서 이용해요",
+    );
+  });
 });
