@@ -369,6 +369,28 @@ describe("analyze-guide 생활기록부", () => {
     );
   });
 
+  test.each([
+    [
+      "모델 호출이 실패하면",
+      502,
+      () => vision.callVision.mockRejectedValue(new Error("SAFETY")),
+    ],
+    ["빈 응답이면", 422, () => vision.callVision.mockResolvedValue("  ")],
+  ])("%s 원본을 바로 지운다", async (_name, status, arrange) => {
+    const db = recordDb();
+    arrange();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const res = await analyze();
+
+    expect(res.status).toBe(status);
+    expect(db.removed).toEqual([IDS.map((id) => `me/${SESSION_ID}/${id}.jpg`)]);
+    for (const row of db.rows()) {
+      expect(row).toMatchObject({ ocr_status: "failed", storage_path: null });
+      expect(row.deleted_at).not.toBeNull();
+    }
+  });
+
   test("생활기록부를 말하기만 하는 안내문은 지금처럼 저장한다", async () => {
     const db = recordDb();
     const text =

@@ -83,14 +83,13 @@
 //      동일), 그 안에서 vision 호출에 **45초 AbortController**를 걸어 플랫폼이 함수를
 //      죽이기 전에 반드시 실패 처리(첨부 failed + 502)를 마치게 한다.
 //
-// ── 원본 이미지를 지우지 않는다 (§8.8 ~~Q52~~ 부결)
-//    외부의 `deleteImage`(`:23-32`, 호출 `:120`)는 **이식하지 않는다.** 보관 정본은 90일이고
-//    삭제는 `apps/api/performance/cleanup-attachments.js` + Vercel Cron 일 1회의 몫이다.
-//    그래서 응답의 `attachments[].deleted`는 이 엔드포인트에서 항상 false다 — 그 값은
-//    "이 API가 지웠는가"가 아니라 **행의 `deleted_at` 유무**를 그대로 비춘 것이고, 아직
-//    살아 있지 않은 첨부는 아래에서 404로 먼저 걸러진다.
-//    예외는 위 실측 재검증에서 **위반이 확인된 객체**뿐이다 — 상한을 넘긴 파일을 90일간
-//    보관할 이유가 없고, mentor-apply.js가 같은 상황에서 remove한다.
+// ── 원본 이미지를 지우는 때 (§8.8 ~~Q52~~ 부결)
+//    분석에 성공한 원본은 90일 보관이고 삭제는 `apps/api/performance/cleanup-attachments.js`
+//    + Vercel Cron 일 1회의 몫이다. 그래서 200 응답의 `attachments[].deleted`는 항상 false다
+//    (**행의 `deleted_at` 유무**를 그대로 비춘 값이고, 원본이 없는 첨부는 아래에서 404로 먼저
+//    걸러진다).
+//    바로 지우는 경우는 넷이다. 실측 재검증 위반, 모델 호출 실패, 빈 응답, 생활기록부 판단.
+//    화면은 다시 시도할 때 새로 올리므로 실패한 원본을 남길 이유가 없다.
 //
 // ── 회차는 차감하지 않는다 (§9.2 결정)
 //    차감 지점은 주제 추천 최초 성공 1곳뿐이다. 외부는 장당 1회씩 소모해 3장 업로드 =
@@ -565,6 +564,8 @@ export const analyzeGuide = userFactory
           "performance/analyze-guide vision 호출 실패:",
           modelError,
         );
+        // 개인정보 안전 차단도 여기로 온다. 화면은 다시 올려 재시도하므로 원본을 남기지 않는다.
+        await removeObjects(supabaseAdmin, verified.measured);
         await markAttachmentsFailed(supabaseAdmin, analyzedIds);
         // 무차감이다(§9.2) — 애초에 이 엔드포인트는 차감하지 않는다.
         return fail(
@@ -585,6 +586,7 @@ export const analyzeGuide = userFactory
 
       if (!guideText) {
         // 호출은 성공했는데 내용이 비었다 — 재시도로 풀릴 문제가 아니므로 422다.
+        await removeObjects(supabaseAdmin, verified.measured);
         await markAttachmentsFailed(supabaseAdmin, analyzedIds);
         return fail(
           c,
@@ -652,7 +654,7 @@ export const analyzeGuide = userFactory
       return c.json({
         guide,
         // `deleted`는 행의 `deleted_at`을 비춘 값이다. 위에서 원본 생존을 이미 확인했으므로
-        // 여기서는 전부 false다 — **이 API는 원본을 지우지 않는다**(§8.8, 파일 상단 주석).
+        // 여기서는 전부 false다. 성공한 분석의 원본은 지우지 않는다(파일 상단 주석).
         attachments: analyzedIds.map((attachmentId) => ({
           attachmentId,
           deleted: false,
@@ -785,7 +787,7 @@ async function sumSessionBytes(
 }
 
 /**
- * 상한·형식을 위반한 객체를 지우고 **장부도 함께 닫는다**(`deleted_at` + `storage_path=null`).
+ * 상한이나 형식을 위반했거나 분석에 실패한 객체를 지우고 **장부도 함께 닫는다**(`deleted_at` + `storage_path=null`).
  *
  * 객체만 지우고 행을 그대로 두면 90일 cron이 없는 객체를 계속 다시 집고,
  * `analyze-guide`도 그 행을 "원본이 살아 있다"고 읽어 다운로드에서 다시 실패한다 —
@@ -860,9 +862,7 @@ async function discardRecordBook(
 /**
  * 분석에 실패한 첨부를 `ocr_status='failed'`로 닫는다.
  *
- * **정상 경로에서는 원본 파일을 건드리지 않는다** — 실패는 재시도 여지가 있고, 보관
- * 정책상 삭제 권한은 90일 cron에만 있다(§8.8). 상한 위반 객체만 예외적으로 위
- * `removeObjects`가 지운다(mentor-apply.js와 같은 처리). 이 갱신이 또 실패해도
+ * 원본 삭제는 여기서 하지 않고 지울 경로가 위 `removeObjects`를 따로 부른다. 이 갱신이 또 실패해도
  * 사용자에게 돌려줄 응답을 바꾸지 않는다(이미 결정된 실패다). 로그만 남긴다.
  */
 async function markAttachmentsFailed(
