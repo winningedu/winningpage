@@ -140,6 +140,9 @@ const CARD_CLASS =
 const GRID_CLASS = "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
 const TITLE_CLASS = "break-keep text-lg font-bold text-[#0f1e4a]";
 
+const TEXT_CLASS = "break-keep text-[0.8125rem] leading-relaxed text-[#4b5565]";
+const ART_CLASS = "h-24 w-28 shrink-0";
+
 function CardBody({ card, closed }: CardBodyProps) {
   return (
     <>
@@ -152,7 +155,7 @@ function CardBody({ card, closed }: CardBodyProps) {
             </span>
           )}
         </h3>
-        <p className="break-keep text-[0.8125rem] leading-relaxed text-[#4b5565]">
+        <p className={TEXT_CLASS}>
           {card.lines[0]}
           <br />
           {card.lines[1]}
@@ -161,7 +164,7 @@ function CardBody({ card, closed }: CardBodyProps) {
           <p className="text-xs font-semibold text-[#2847e0]">{closed}</p>
         )}
       </div>
-      <img src={card.art} alt="" className="h-24 w-28 shrink-0" />
+      <img src={card.art} alt="" className={ART_CLASS} />
     </>
   );
 }
@@ -188,7 +191,21 @@ function HelperRow() {
         {cards.map((card) => (
           <li key={card.id}>
             <div className={CARD_CLASS}>
-              <h3 className={TITLE_CLASS}>{card.name}</h3>
+              <div className="flex min-w-0 flex-col gap-2">
+                <h3 className={TITLE_CLASS}>{card.name}</h3>
+                {card.description && (
+                  <p className={`whitespace-pre-line ${TEXT_CLASS}`}>
+                    {card.description}
+                  </p>
+                )}
+              </div>
+              {card.icon_image_url && (
+                <img
+                  src={card.icon_image_url}
+                  alt=""
+                  className={`object-contain ${ART_CLASS}`}
+                />
+              )}
             </div>
           </li>
         ))}

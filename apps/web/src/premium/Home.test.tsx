@@ -258,4 +258,24 @@ describe("프리미엄 홈의 도우미 줄", () => {
       expect(screen.getAllByRole("list")).toHaveLength(4);
     },
   );
+
+  it("칸에 이름, 설명의 줄바꿈, 장식 그림을 보이고 그림이 없으면 자리도 없다", async () => {
+    state.rows.program_categories = [
+      helper("그림 있음", {
+        description: "첫 줄\n둘째 줄",
+        icon_image_url: "https://img.example.com/a.png",
+      }),
+      helper("그림 없음"),
+    ];
+    renderHome();
+    await helperHeading();
+
+    const description = card("그림 있음")?.querySelector("p");
+    expect(description?.textContent).toBe("첫 줄\n둘째 줄");
+    expect(description).toHaveClass("whitespace-pre-line");
+    const image = card("그림 있음")?.querySelector("img");
+    expect(image).toHaveAttribute("src", "https://img.example.com/a.png");
+    expect(image).toHaveAttribute("alt", "");
+    expect(card("그림 없음")?.querySelector("img")).toBeNull();
+  });
 });
