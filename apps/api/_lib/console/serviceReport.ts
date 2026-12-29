@@ -90,6 +90,35 @@ const TITLE: Record<ServiceKey, string> = {
   inquiry: "심화탐구 리포트",
 };
 
+/** 세션의 설계 리포트. 주제, 학년, 리포트 중 하나라도 없으면 null 이다. */
+export async function loadInquiryDesign(
+  admin: Db,
+  studentId: string,
+  row: NonNullable<Awaited<ReturnType<typeof loadSession>>>,
+) {
+  const [assets, topicRow, planItem, designRow] = await Promise.all([
+    loadAssetViews(admin, studentId, row.id),
+    row.selected_topic_id
+      ? loadTopic(admin, studentId, row.selected_topic_id)
+      : null,
+    row.plan_item_id ? loadPlanItem(admin, studentId, row.plan_item_id) : null,
+    row.design_report_id
+      ? loadReport(admin, studentId, row.design_report_id)
+      : null,
+  ]);
+  const topic = topicRow ? toTopicView(topicRow) : null;
+  const grade = asGradeLabel(row.grade_label);
+  return designRow && topic && grade
+    ? toDesignView(designRow, {
+        topic,
+        primaryAsset: primaryAssetOf(assets),
+        reliability: primaryReliability(assets),
+        planItemTitle: planItem?.title ?? null,
+        stageLabel: stageLabel(stageOf(grade)),
+      })
+    : null;
+}
+
 /**
  * 리포트가 있는 가장 최근 심화탐구 세션의 설계 리포트와 평가 리포트. 학생 보관함 상세(inquiry/reports)와 같은 도우미로 조립한다.
  * 세션이나 주제가 없으면 null 이다.
@@ -121,38 +150,16 @@ async function loadInquiryReports(
   const row = await loadSession(admin, studentId, newest.id);
   if (!row) return null;
 
-  const [assets, topicRow, planItem, designRow, evaluationRow] =
-    await Promise.all([
-      loadAssetViews(admin, studentId, row.id),
-      row.selected_topic_id
-        ? loadTopic(admin, studentId, row.selected_topic_id)
-        : null,
-      row.plan_item_id
-        ? loadPlanItem(admin, studentId, row.plan_item_id)
-        : null,
-      row.design_report_id
-        ? loadReport(admin, studentId, row.design_report_id)
-        : null,
-      row.latest_evaluation_id
-        ? loadReport(admin, studentId, row.latest_evaluation_id)
-        : null,
-    ]);
+  const [design, evaluationRow] = await Promise.all([
+    loadInquiryDesign(admin, studentId, row),
+    row.latest_evaluation_id
+      ? loadReport(admin, studentId, row.latest_evaluation_id)
+      : null,
+  ]);
   const evaluated = evaluationRow?.submission_id
     ? await loadSubmission(admin, studentId, evaluationRow.submission_id)
     : null;
 
-  const topic = topicRow ? toTopicView(topicRow) : null;
-  const grade = asGradeLabel(row.grade_label);
-  const design =
-    designRow && topic && grade
-      ? toDesignView(designRow, {
-          topic,
-          primaryAsset: primaryAssetOf(assets),
-          reliability: primaryReliability(assets),
-          planItemTitle: planItem?.title ?? null,
-          stageLabel: stageLabel(stageOf(grade)),
-        })
-      : null;
   const evaluation =
     evaluationRow && evaluated
       ? toEvaluationView(evaluationRow, evaluated.revision)

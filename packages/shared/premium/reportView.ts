@@ -1,4 +1,5 @@
-// GET /api/premium/report 계약. 선생님용 리포트 계약의 네 모양에 표지에 쓰는 학생 이름만 더한다.
+// GET /api/premium/report 계약. 선생님용 리포트 계약의 네 모양에 표지에 쓰는 값을 더한다.
+// 수행평가와 심화탐구는 평가 리포트를 빼고 결과 리포트로 최종본(final)을 싣는다.
 
 import { z } from "zod";
 import {
@@ -7,6 +8,10 @@ import {
   performanceReportSchema,
   selfevalReportSchema,
 } from "#shared/console/coaching/report.js";
+import {
+  activityFieldsSchema,
+  submissionSectionsSchema,
+} from "#shared/inquiry/contract.js";
 import { areaSchema } from "#shared/selfeval/contract.js";
 
 export type PremiumReportView = z.output<typeof premiumReportViewSchema>;
@@ -39,18 +44,27 @@ const cover = { studentName: value };
 
 export const premiumReportViewSchema = z.discriminatedUnion("service", [
   growthReportSchema.extend({ ...cover, gradeLabel: value, issuedAt: value }),
-  performanceReportSchema.extend({
+  // 평가 리포트는 싣지 않는다. 결과는 최종 제출본이다.
+  performanceReportSchema.omit({ evaluation: true }).extend({
     ...cover,
     gradeLabel: value,
     topicTitle: value,
     designSavedAt: value,
-    evaluationSavedAt: value,
+    finalSavedAt: value,
+    final: performanceReportSchema.shape.design,
   }),
-  inquiryReportSchema.extend({
+  // 결과는 확정 저장 내용(fields)과 최종 본문(sections)이다.
+  inquiryReportSchema.omit({ evaluation: true }).extend({
     ...cover,
     gradeLabel: value,
     topicTitle: value,
     completedAt: value,
+    final: z
+      .object({
+        fields: activityFieldsSchema.nullable(),
+        sections: submissionSectionsSchema.nullable(),
+      })
+      .nullable(),
   }),
   // 자기평가서의 표지는 문서 안에 있다. 뒤의 셋은 파일 이름(과목, 활동명, 영역 순서)이다.
   selfevalReportSchema.extend({

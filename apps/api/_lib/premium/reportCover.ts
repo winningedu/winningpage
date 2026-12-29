@@ -76,7 +76,7 @@ async function performanceCover(db: Db, studentId: string, id: string) {
     gradeLabel: session?.grade_label ?? null,
     topicTitle: topic?.title ?? null,
     designSavedAt: savedAt("design"),
-    evaluationSavedAt: savedAt("evaluation"),
+    finalSavedAt: savedAt("final_submission"),
   };
 }
 

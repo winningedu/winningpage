@@ -1,7 +1,7 @@
 // GET /api/premium/report?service=&id=&studentId=
 //
 // MY서비스의 "보기"가 여는 저장 리포트 하나. MY서비스가 그 사람에게 보여 주는 목록에 있는 (service, id) 만 본문을 읽는다.
-// 학부모의 성장설계는 성적 민감 섹션을 뺀 본문이다.
+// 학부모의 성장설계는 성적 민감 섹션을 뺀 본문이다. 수행평가와 심화탐구의 평가 리포트는 누구에게도 주지 않는다.
 // 목록에 없으면 남의 것인지, 끝나지 않은 것인지, 볼 수 없는 기간의 것인지 알려 주지 않고 같은 404 다.
 
 import {
@@ -10,7 +10,6 @@ import {
   type premiumReportViewSchema,
 } from "@winning/shared/premium/reportView.js";
 import type { z } from "zod";
-import { loadServiceReport } from "#api/_lib/console/serviceReport.js";
 import { mustRead } from "#api/_lib/db/must.js";
 import { userFactory } from "#api/_lib/hono/factory.js";
 import {
@@ -22,6 +21,7 @@ import { user } from "#api/_lib/hono/user.js";
 import { validate } from "#api/_lib/hono/validate.js";
 import { premiumMember, readViewedStudent } from "#api/_lib/premium/access.js";
 import { assertParentMayView } from "#api/_lib/premium/parentMaterials.js";
+import { loadPremiumReportBody } from "#api/_lib/premium/reportBody.js";
 import { loadReportCover } from "#api/_lib/premium/reportCover.js";
 import { loadViewableReports } from "#api/_lib/premium/viewableReports.js";
 
@@ -53,7 +53,7 @@ export const report = userFactory
         throw notFound("자료");
       }
       const [view, cover, profile] = await Promise.all([
-        loadServiceReport(db, service, studentId, id, undefined, {
+        loadPremiumReportBody(db, service, studentId, id, {
           parent: parentId !== null,
         }),
         loadReportCover(db, service, studentId, id),

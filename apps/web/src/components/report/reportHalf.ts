@@ -5,12 +5,20 @@ import type {
   ReportView,
 } from "@winning/shared/console/coaching/report.js";
 import type { ServiceKey } from "@winning/shared/console/coaching.js";
+import type { PremiumReportView } from "@winning/shared/premium/reportView.js";
 
-/** 설계와 결과 두 쪽이 있는 서비스면 어느 쪽이 있는지. 나머지 서비스는 null. */
-export function reportHalves(data: ReportView | null | undefined) {
-  return data?.service === "performance" || data?.service === "inquiry"
-    ? { design: data.design !== null, result: data.evaluation !== null }
-    : null;
+/**
+ * 설계와 결과 두 쪽이 있는 서비스면 어느 쪽이 있는지. 나머지 서비스는 null.
+ * 결과는 콘솔에서는 평가 리포트, 프리미엄에서는 최종본이다.
+ */
+export function reportHalves(
+  data: ReportView | PremiumReportView | null | undefined,
+) {
+  if (data?.service !== "performance" && data?.service !== "inquiry") {
+    return null;
+  }
+  const result = "final" in data ? data.final : data.evaluation;
+  return { design: data.design !== null, result: result !== null };
 }
 
 /** 고른 쪽이 있으면 그것, 아니면 결과가 먼저다. */

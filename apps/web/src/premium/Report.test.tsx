@@ -72,14 +72,12 @@ const performance = (patch: object = {}) => ({
   gradeLabel: "고1",
   topicTitle: "광합성 속도 탐구",
   designSavedAt: "2026-03-01T03:00:00Z",
-  evaluationSavedAt: "2026-03-05T03:00:00Z",
+  finalSavedAt: "2026-03-05T03:00:00Z",
   design: {
     sections: [{ id: "a", label: "주제", text: "설계한 광합성 탐구" }],
   },
-  evaluation: {
-    score: 80,
-    summary: "결과 종합 의견",
-    sections: [{ id: "b", label: "보완할 점", text: "근거를 더 쓰세요" }],
+  final: {
+    sections: [{ id: "b", label: "본론", text: "최종 제출한 글" }],
   },
   ...patch,
 });
@@ -100,19 +98,26 @@ const growth = (patch: object = {}) => ({
   ...patch,
 });
 
-const EVALUATION = {
-  id: "e1",
-  revision: 1,
-  createdAt: "2026-03-04T03:00:00Z",
-  total: 91,
-  label: "ready_with_minor_edits",
-  items: [],
-  coreErrors: [],
-  fixFirst: [],
-  mustFix: [],
-  checklist: [],
-  sources: [],
-  placeholders: {},
+const FINAL = {
+  fields: {
+    topic: "효소 반응 탐구",
+    concept: "효소",
+    method: "온도를 바꿔 쟀다",
+    result: "속도가 늘었다",
+    limitation: "표본이 적다",
+    numbers: [],
+    sources: [],
+  },
+  sections: {
+    I: "확정한 동기 글",
+    II: "",
+    III: "",
+    IV: "",
+    V: "",
+    VI: "",
+    VII: "",
+    VIII: "",
+  },
 };
 
 let view: unknown;
@@ -161,7 +166,7 @@ describe("프리미엄 리포트 화면", () => {
   it("MY서비스로 돌아가는 링크, 제목, PDF 저장과 결과 리포트만 보인다", async () => {
     renderScreen("/premium/my/reports/performance/p1");
 
-    expect(await screen.findByText("결과 종합 의견")).toBeVisible();
+    expect(await screen.findByText("최종 제출한 글")).toBeVisible();
     expect(
       screen.getByRole("heading", { level: 1, name: "수행평가 리포트" }),
     ).toBeVisible();
@@ -188,12 +193,12 @@ describe("프리미엄 리포트 화면", () => {
     expect(
       within(screen.getByRole("tabpanel")).getByText("설계한 광합성 탐구"),
     ).toBeVisible();
-    expect(screen.queryByText("결과 종합 의견")).toBeNull();
+    expect(screen.queryByText("최종 제출한 글")).toBeNull();
   });
 
   it("PDF 저장은 지금 고른 탭의 리포트를 표지와 함께 인쇄한다", async () => {
     renderScreen("/premium/my/reports/performance/p1");
-    await screen.findByText("결과 종합 의견");
+    await screen.findByText("최종 제출한 글");
 
     fireEvent.click(screen.getByRole("button", { name: "PDF 저장" }));
     fireEvent.click(screen.getByRole("tab", { name: "설계 리포트" }));
@@ -203,16 +208,17 @@ describe("프리미엄 리포트 화면", () => {
     const [resultName, result] = printed(0);
     const [designName, design] = printed(1);
     expect([resultName, designName]).toEqual([
-      "광합성 속도 탐구_김하나_평가리포트",
+      "광합성 속도 탐구_김하나_최종제출본",
       "광합성 속도 탐구_김하나_구성설계리포트",
     ]);
-    expect(result).toContain("평가 리포트");
+    expect(result).toContain("최종 제출본");
+    expect(result).not.toContain("평가 리포트");
     expect(result).toContain("김하나");
-    expect(result).toContain("결과 종합 의견");
+    expect(result).toContain("최종 제출한 글");
     expect(result).not.toContain("설계한 광합성 탐구");
     expect(design).toContain("통합 설계 리포트");
     expect(design).toContain("설계한 광합성 탐구");
-    expect(design).not.toContain("결과 종합 의견");
+    expect(design).not.toContain("최종 제출한 글");
   });
 
   it("성장설계의 PDF 파일 이름은 학생 화면과 같은 규칙이다", async () => {
@@ -256,7 +262,7 @@ describe("프리미엄 리포트 화면", () => {
 
   it("수행평가 표지는 주제, 학년과 고른 리포트의 저장일을 쓴다", async () => {
     renderScreen("/premium/my/reports/performance/p1");
-    await screen.findByText("결과 종합 의견");
+    await screen.findByText("최종 제출한 글");
 
     expect(coverText()).toContain("광합성 속도 탐구");
     expect(coverText()).toContain("학생명김하나");
@@ -264,7 +270,7 @@ describe("프리미엄 리포트 화면", () => {
     expect(coverText()).toContain("저장일2026. 03. 05");
     // 학생의 리포트 창처럼 머리글에도 제목과 주제가 있다.
     expect(
-      screen.getByRole("heading", { level: 2, name: "평가 리포트" })
+      screen.getByRole("heading", { level: 2, name: "최종 제출본" })
         .nextElementSibling,
     ).toHaveTextContent("광합성 속도 탐구");
 
@@ -291,7 +297,7 @@ describe("프리미엄 리포트 화면", () => {
       topicTitle: "효소 반응 탐구",
       completedAt: "2026-03-04T03:00:00Z",
       design: makeDesign(),
-      evaluation: EVALUATION,
+      final: FINAL,
     };
     renderScreen("/premium/my/reports/inquiry/i1");
     const save = async () =>
@@ -304,8 +310,22 @@ describe("프리미엄 리포트 화면", () => {
       "심화탐구_보고서_효소 반응 탐구",
       expect.anything(),
     );
-    expect(cover()).toHaveTextContent("IN-DEPTH RESEARCH EVALUATION REPORT");
-    expect(cover()).not.toHaveTextContent(/확정 저장|최종 본문/);
+    expect(cover()).toHaveTextContent("IN-DEPTH RESEARCH REPORT");
+    expect(cover()).not.toHaveTextContent(/평가 리포트|평가표|핵심 오류/);
+    // 표지의 차례는 인쇄되는 칸의 제목과 같다.
+    const panel = screen.getByRole("tabpanel");
+    expect(
+      within(cover())
+        .getAllByTestId("cover-area")
+        .map((area) => area.textContent?.slice(2)),
+    ).toEqual(
+      within(panel)
+        .getAllByRole("heading", { level: 2 })
+        .map((heading) => heading.textContent),
+    );
+    expect(within(panel).getByText("온도를 바꿔 쟀다")).toBeVisible();
+    expect(within(panel).getByText("확정한 동기 글")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "전체 복사" })).toBeNull();
     expect(coverText()).toContain("효소 반응 탐구");
     expect(coverText()).toContain("학년고등학교 2학년");
     expect(coverText()).toContain("확정일2026. 03. 04");
@@ -324,7 +344,7 @@ describe("프리미엄 리포트 화면", () => {
   });
 
   it("한쪽만 있으면 탭 없이 그것만 보인다", async () => {
-    view = performance({ evaluation: null });
+    view = performance({ final: null });
     renderScreen("/premium/my/reports/performance/p1");
 
     expect(await screen.findByText("설계한 광합성 탐구")).toBeVisible();
