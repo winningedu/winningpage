@@ -23,6 +23,8 @@ const state = vi.hoisted(() => ({
   results: {} as Record<string, () => unknown>,
   dbCreated: 0,
   archived: [] as string[],
+  patches: [] as unknown[],
+  removed: [] as unknown[],
 }));
 
 function chain(name: string) {
@@ -56,10 +58,18 @@ vi.mock("#api/_lib/supabaseAdmin.js", async (importOriginal) => ({
     return {
       from: (table: string) => ({
         select: () => chain(`${table}.select`),
-        update: () => chain(`${table}.update`),
+        update: (patch: unknown) => {
+          state.patches.push(patch);
+          return chain(`${table}.update`);
+        },
       }),
       storage: {
-        from: () => ({ remove: () => chain("storage.remove") }),
+        from: () => ({
+          remove: (paths: unknown) => {
+            state.removed.push(paths);
+            return chain("storage.remove");
+          },
+        }),
       },
     };
   },
@@ -100,6 +110,8 @@ beforeEach(() => {
   state.results = {};
   state.dbCreated = 0;
   state.archived = [];
+  state.patches = [];
+  state.removed = [];
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -184,6 +196,63 @@ describe("growth-archive", () => {
     expect(console.error).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ message: "update failed" }),
+    );
+  });
+});
+
+describe("growth-archive 지우지 못한 원본", () => {
+  const left = (id: string, extraction_error: string) => ({
+    id,
+    profile_id: "p1",
+    mime_type: "application/pdf",
+    extraction_error,
+  });
+  // 첫 조회는 처리 중 고아, 둘째 조회는 원본이 남은 행이다.
+  const leftRows = () => {
+    let reads = 0;
+    state.results["growth_uploads.select"] = () => ({
+      data:
+        reads++ === 0
+          ? []
+          : [
+              left("u1", "원본 삭제 실패"),
+              left("u2", "생활기록부 감지, 원본 삭제 실패"),
+            ],
+      error: null,
+    });
+  };
+
+  test("다시 지우고 표시를 걷어 원래 사유로 되돌린다", async () => {
+    leftRows();
+    expect((await call("/api/cron/growth-archive")).status).toBe(200);
+    expect(state.removed).toEqual([["p1/u1.pdf", "p1/u2.pdf"]]);
+    expect(state.patches.slice(1)).toEqual([
+      { extraction_error: null },
+      { extraction_error: "생활기록부 감지" },
+    ]);
+  });
+
+  test("또 지우지 못하면 표시를 남긴다", async () => {
+    leftRows();
+    state.results["storage.remove"] = () => ({ error: new Error("boom") });
+    expect((await call("/api/cron/growth-archive")).status).toBe(200);
+    // 남은 update 는 회차 보관 하나뿐이다.
+    expect(state.patches).toHaveLength(1);
+  });
+
+  test("처리 중 고아의 원본을 지우지 못하면 다음에 다시 지우게 표시한다", async () => {
+    let reads = 0;
+    state.results["growth_uploads.select"] = () => ({
+      data: reads++ === 0 ? [left("u3", "")] : [],
+      error: null,
+    });
+    state.results["storage.remove"] = () => ({ error: new Error("boom") });
+    await call("/api/cron/growth-archive");
+    expect(state.patches).toContainEqual(
+      expect.objectContaining({
+        extraction_status: "failed",
+        extraction_error: "미처리 만료, 원본 삭제 실패",
+      }),
     );
   });
 });

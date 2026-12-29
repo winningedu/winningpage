@@ -6,6 +6,7 @@ import {
   deriveGradeSystem,
   semesterAverages,
 } from "#api/_lib/growth/gradeSystem.js";
+import { RECORD_BOOK_ERROR } from "#api/_lib/growth/intake/extraction.js";
 import { semesterSubjectsFromNaesin } from "#api/_lib/growth/prefill.js";
 import {
   analysisRange,
@@ -56,7 +57,10 @@ export type UploadRow = Pick<Tables<"growth_uploads">, "id"> & {
 };
 
 /** 파일 목록 표시용으로 파일명까지 받는 업로드 행. */
-export type CollectUploadRow = UploadRow & { file_name: string };
+export type CollectUploadRow = UploadRow & {
+  file_name: string;
+  extraction_error?: string | null;
+};
 
 export interface CollectSummaryInput {
   track: Track;
@@ -283,6 +287,9 @@ export function buildCollectSummary(input: CollectSummaryInput) {
       gradeLabel: u.grade_label,
       semester: u.semester,
       status: u.extraction_status,
+      ...(u.extraction_error?.startsWith(RECORD_BOOK_ERROR) && {
+        reason: "RECORD_BOOK_DETECTED" as const,
+      }),
     })),
     uploadQuotaBySemester: Object.fromEntries(
       semesters.map((r) => [

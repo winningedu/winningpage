@@ -41,7 +41,9 @@ export async function loadUploads(db: Db, userId: string) {
   return must(
     await db
       .from("growth_uploads")
-      .select("id, grade_label, semester, extraction_status, file_name")
+      .select(
+        "id, grade_label, semester, extraction_status, file_name, extraction_error",
+      )
       .eq("profile_id", userId),
     "growth_uploads 조회 실패",
   ) as CollectUploadRow[];
@@ -149,6 +151,23 @@ export async function updateProcessing(
     "growth_uploads 갱신 실패",
   ) as { id: string }[];
   return rows.length > 0;
+}
+
+/** 닫힌 업로드 행에 원본이 남았다고 적는다. */
+export async function markOriginalLeft(
+  db: Db,
+  userId: string,
+  uploadId: string,
+  error: string,
+) {
+  must(
+    await db
+      .from("growth_uploads")
+      .update({ extraction_error: error })
+      .eq("id", uploadId)
+      .eq("profile_id", userId),
+    "growth_uploads 원본 남음 표시 실패",
+  );
 }
 
 /** 미완 회차 조회. 만료 회차는 재사용하지 않는다(만료 보관은 survey GET 과 크론 몫). */

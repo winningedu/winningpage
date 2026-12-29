@@ -2,6 +2,10 @@
 
 import { z } from "zod";
 import { keywordParam } from "#shared/common/keyword.js";
+import {
+  hasStudentRecordName,
+  STUDENT_RECORD_NAME_MESSAGE,
+} from "#shared/common/studentRecord.js";
 import { PREMIUM_GUIDE_ITEM, PREMIUM_ITEMS } from "#shared/premium/items.js";
 
 type Extension = keyof typeof PREMIUM_MIME_BY_EXT;
@@ -37,7 +41,8 @@ const fileNameSchema = z
     /^[^\p{Cc}\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069\p{Cs}/\\]*$/u,
     "파일 이름을 확인해 주세요.",
   )
-  .normalize("NFC");
+  .normalize("NFC")
+  .refine((name) => !hasStudentRecordName(name), STUDENT_RECORD_NAME_MESSAGE);
 
 /** POST / 본문(올리기 완료). 안내문만 회차가 없고, 안내문 항목 값을, 리포트는 항목과 그 종류를 받는다. */
 export const premiumMaterialCreateSchema = z

@@ -1,3 +1,7 @@
+import {
+  hasStudentRecordName,
+  STUDENT_RECORD_NAME_MESSAGE,
+} from "@winning/shared/common/studentRecord.js";
 import type { ChangeEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import OutlineButton from "@/components/auth/OutlineButton";
@@ -86,9 +90,9 @@ const PREPARE_FAILED_MESSAGE =
 // 5장 × 10MB JPEG의 EXIF 판독 + createImageBitmap + canvas 리사이즈 + toBlob은 모바일에서
 // 수 초가 걸린다 — 그동안 눈에 보이는 단서는 버튼 스피너(`loading={locked}`)가 담당하고,
 // 이 문구가 같은 사실을 소리로 전달한다.
-const PROCESSING_STATUS = "사진을 준비하는 중입니다.";
-const SUBMITTING_STATUS = "안내문을 분석하는 중입니다.";
-const attachedStatus = (count: number) => `사진 ${count}장이 첨부되었습니다.`;
+const PROCESSING_STATUS = "사진을 준비하는 중이에요.";
+const SUBMITTING_STATUS = "안내문을 분석하는 중이에요.";
+const attachedStatus = (count: number) => `사진 ${count}장이 첨부됐어요.`;
 
 // §8.8 「고지 문구」 확정 문구 — **한 글자도 바꾸지 말 것.**
 //
@@ -153,6 +157,12 @@ export default function GuideUploadCard({
           break;
         }
 
+        // 전처리는 이름을 바꿀 수 있어 원래 이름을 본다.
+        if (hasStudentRecordName(file.name)) {
+          message = message || STUDENT_RECORD_NAME_MESSAGE;
+          continue;
+        }
+
         // §8.8 「HEIC」 — accept로 이미 걸러지지만, 파일 선택기 필터를 우회했거나
         // OS가 MIME을 안 붙인 경우가 남는다. 지정 문구로 해결 방법을 알려준다.
         if (isHeicFile(file)) {
@@ -211,7 +221,8 @@ export default function GuideUploadCard({
     setError(null);
   }
 
-  const visibleError = submitError || error;
+  // 선택 오류는 제출 때 비우므로, 남아 있으면 제출 오류보다 새것이다.
+  const visibleError = error || submitError;
 
   // `aria-live` 영역은 **항상 마운트돼 있어야** 변경이 읽힌다(나중에 삽입되는 노드는
   // 브라우저·스크린리더 조합에 따라 초기 내용으로 취급돼 조용히 지나간다). 그래서
@@ -227,6 +238,9 @@ export default function GuideUploadCard({
     <InlineCard className="pb-6">
       <p className="text-app-label font-semibold text-ink">{TITLE}</p>
       <p className="mt-2 text-app-label text-ink-sub">{DESCRIPTION}</p>
+      <p className="text-app-label text-ink-sub">
+        생활기록부 원문은 받지 않아요.
+      </p>
 
       <div className="mt-5 flex flex-wrap gap-3">
         {photos.map((photo, index) => (
@@ -273,7 +287,10 @@ export default function GuideUploadCard({
             기다리는 시간이고, 그동안 아무 표시가 없으면 "파일을 골랐는데 버튼만 죽은"
             화면이 된다. `PrimaryButton`이 `loading`에 스피너와 `aria-busy`를 함께 건다. */}
         <PrimaryButton
-          onClick={() => onSubmit?.(photos.map((photo) => photo.file))}
+          onClick={() => {
+            setError(null);
+            onSubmit?.(photos.map((photo) => photo.file));
+          }}
           disabled={photos.length === 0 || locked}
           loading={locked}
         >

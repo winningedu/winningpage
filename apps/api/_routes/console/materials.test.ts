@@ -1,5 +1,6 @@
 // /api/console/materials: 컨설턴트가 담당 학생의 자료를 올리고, 보고, 내려받고, 지운다(MTR-004, RPT-001~007).
 
+import { STUDENT_RECORD_NAME_MESSAGE } from "@winning/shared/common/studentRecord.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createFakeStorage } from "#api/_lib/admin-uploads/storageTestKit.js";
 import {
@@ -140,6 +141,25 @@ describe("올리기", () => {
       }),
     });
   });
+
+  test.each([
+    ["주소 발급", "/upload-url", { fileName: "생기부.pdf" }],
+    ["올리기 완료", "", { ...BODY, fileName: "생기부.pdf" }],
+  ])(
+    "생활기록부 이름은 %s 에서 400 이고 저장소를 부르지 않는다",
+    async (_label, path, body) => {
+      setup();
+      const res = await call(path, { method: "POST", body });
+      expect(res.status).toBe(400);
+      expect(res.body).toMatchObject({
+        errors: [{ path: "fileName", message: STUDENT_RECORD_NAME_MESSAGE }],
+      });
+      expect(storage.calls).toEqual([]);
+      expect(fake.rpcCalls.map((rpc) => rpc.name)).not.toContain(
+        "fn_premium_add_material",
+      );
+    },
+  );
 
   test.each([
     ["학교 관리자(담임이 아닌 선생님)", "school_admin", "프리미엄"],

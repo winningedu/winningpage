@@ -72,6 +72,8 @@ export const collectUploadSchema = z.object({
   gradeLabel: highGradeSchema.nullable(),
   semester: semesterNumberSchema.nullable(),
   status: z.enum(["pending", "processing", "ok", "failed"]),
+  /** 생활기록부로 막힌 행에만 있다. */
+  reason: z.literal("RECORD_BOOK_DETECTED").optional(),
 });
 
 export const collectSummarySchema = z.object({

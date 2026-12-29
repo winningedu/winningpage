@@ -3,11 +3,17 @@
 // (supabase/grants/qna.test.ts 가 대조한다).
 
 import { z } from "zod";
+import { hasStudentRecordName } from "#shared/common/studentRecord.js";
 
 export type QnaMime = (typeof QNA_MIME_TYPES)[number];
 
 export type QnaUploadErrorCode =
   (typeof QNA_UPLOAD_ERROR)[keyof typeof QNA_UPLOAD_ERROR];
+
+type UploadFileError = Extract<
+  QnaUploadErrorCode,
+  "qna_file_type" | "qna_file_too_large" | "qna_record_book"
+>;
 
 export type UploadUrlBody = z.output<typeof uploadUrlBody>;
 
@@ -60,6 +66,7 @@ export const QNA_UPLOAD_ERROR = {
   FILE_CONTENT: "qna_file_content",
   FILE_MISSING: "qna_file_missing",
   FILE_CHECK_UNAVAILABLE: "qna_file_check_unavailable",
+  RECORD_BOOK: "qna_record_book",
 } as const;
 
 /** 형식이 빈 파일은 화면이 확장자로 형식을 채워 보낸다. 허용 형식, 확장자 짝, 크기는 checkUploadFile 로 본다. */
@@ -87,10 +94,9 @@ function isQnaMime(value: string): value is QnaMime {
 }
 
 /** 업로드 신고값 검사. 문제가 없으면 null. */
-export function checkUploadFile(
-  file: UploadUrlBody,
-): QnaUploadErrorCode | null {
+export function checkUploadFile(file: UploadUrlBody): UploadFileError | null {
   if (!isQnaMime(file.mimeType)) return QNA_UPLOAD_ERROR.FILE_TYPE;
+  if (hasStudentRecordName(file.fileName)) return QNA_UPLOAD_ERROR.RECORD_BOOK;
   const dot = file.fileName.lastIndexOf(".");
   const extension = dot < 0 ? "" : file.fileName.slice(dot + 1).toLowerCase();
   if (!EXTENSIONS[file.mimeType].includes(extension)) {

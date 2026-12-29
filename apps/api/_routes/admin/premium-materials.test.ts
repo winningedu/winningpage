@@ -1,5 +1,6 @@
 // /api/admin/premium-materials: 본사가 자료를 올리고, 보고, 내려받고, 지운다(MTR-004, RPT-004~007).
 
+import { STUDENT_RECORD_NAME_MESSAGE } from "@winning/shared/common/studentRecord.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import { createFakeStorage } from "#api/_lib/admin-uploads/storageTestKit.js";
 import {
@@ -632,6 +633,36 @@ describe("올리기 주소", () => {
     expect((await issue()).status).toBe(403);
     expect(storage.calls).toEqual([]);
   });
+
+  test.each([
+    ["주소 발급", "/upload-url", { fileName: "생기부.pdf" }],
+    [
+      "올리기 완료",
+      "",
+      {
+        studentId: "11111111-1111-4111-8111-111111111111",
+        kind: "안내문",
+        item: "학교",
+        roundId: null,
+        fileName: "생기부.pdf",
+        tempName: "44444444-4444-4444-8444-444444444444.admin1.report.pdf",
+      },
+    ],
+  ])(
+    "생활기록부 이름은 %s 에서 400 이고 저장소를 부르지 않는다",
+    async (_label, path, body) => {
+      setup();
+      const res = await call(path, { method: "POST", body });
+      expect(res.status).toBe(400);
+      expect(res.body).toMatchObject({
+        errors: [{ path: "fileName", message: STUDENT_RECORD_NAME_MESSAGE }],
+      });
+      expect(storage.calls).toEqual([]);
+      expect(fake.rpcCalls.map((rpc) => rpc.name)).not.toContain(
+        "fn_premium_add_material",
+      );
+    },
+  );
 
   test("올릴 수 없는 형식의 거절 문장은 해요체다", async () => {
     setup();

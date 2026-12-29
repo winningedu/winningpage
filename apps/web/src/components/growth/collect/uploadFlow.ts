@@ -2,6 +2,10 @@
 // 흐름: collectUploadUrl, Storage 서명 URL 직접 업로드, collectExtract. 바이트는 서버리스를
 // 거치지 않는다(performance/guideUpload.ts 와 같은 선례). 끝나면 호출자가 summary 를 다시 부른다.
 
+import {
+  hasStudentRecordName,
+  STUDENT_RECORD_NAME_MESSAGE,
+} from "@winning/shared/common/studentRecord.js";
 import type { UploadOutcome } from "@/components/growth/types";
 import type {
   ApiResult,
@@ -60,8 +64,9 @@ const TIMEOUT_MESSAGE =
   "추출이 오래 걸리고 있어요. 잠시 뒤 올린 목록을 확인하고 다시 시도해 주세요.";
 
 export function validateUploadFile(
-  file: Pick<File, "type" | "size">,
+  file: Pick<File, "name" | "type" | "size">,
 ): string | null {
+  if (hasStudentRecordName(file.name)) return STUDENT_RECORD_NAME_MESSAGE;
   if (!(ALLOWED_MIME_TYPES as readonly string[]).includes(file.type)) {
     return "PDF, 이미지, TXT, DOCX 파일만 올릴 수 있어요.";
   }

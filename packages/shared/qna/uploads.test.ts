@@ -28,6 +28,12 @@ describe("checkUploadFile", () => {
     expect(file("pdf", "application/pdf")).toBe(QNA_UPLOAD_ERROR.FILE_TYPE);
   });
 
+  test("이름에 생활기록부가 있으면 거절한다(NFD 포함)", () => {
+    expect(file("생기부.pdf".normalize("NFD"), "application/pdf")).toBe(
+      QNA_UPLOAD_ERROR.RECORD_BOOK,
+    );
+  });
+
   test("파일당 30MB(31457280 바이트)까지 받는다", () => {
     expect(QNA_FILE_MAX_BYTES).toBe(31457280);
     expect(file("a.pdf", "application/pdf", QNA_FILE_MAX_BYTES)).toBeNull();

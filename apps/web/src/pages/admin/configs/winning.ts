@@ -159,7 +159,7 @@ export const winningConfigs: Record<string, WinningConfig> = {
       career_field: "",
       title: "",
       content: "",
-      source: "선배 생기부 PDF / 내부 우수사례",
+      source: "",
       source_link: "",
       memo: "",
     },
