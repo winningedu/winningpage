@@ -56,6 +56,11 @@ const ALL_BUCKETS = ["banners", "performance-guides", "mentor-applications"];
 // premium-book/booklet.pdf: 프리미엄 북 원본 PDF. 어드민이 고정 경로에
 // upsert하고 DB엔 WebP 페이지 URL만 저장된다 (PremiumBookAdmin, 명세 §D3b).
 const KEEP = new Set(["banners/premium-book/booklet.pdf"]);
+// 모든 role 의 권한을 걷고 definer 함수로만 닿는 테이블이라 서버 키로도 403 이다.
+// 파일 참조를 담지 않아 스캔에서 뺀다. 여기 없는 테이블의 403 은 그대로 삭제를 막는다.
+// ip_attempts: scope, ip, 시각만 있다.
+// idempotency_keys: 요청 해시와 API 응답 사본뿐이다(원본 행은 다른 테이블에 있다).
+const NO_REF_TABLES = new Set(["ip_attempts", "idempotency_keys"]);
 const DEFAULT_BUCKETS = ["banners"];
 const BUCKETS =
   argValue("--buckets")
@@ -247,6 +252,10 @@ async function collectRefs(pathIndex) {
   const tables = await fetchTableSpecs();
   for (const { name, cols } of tables) {
     if (cols.length === 0) continue; // 문자열 컬럼 없음 — 참조 담을 수 없음
+    if (NO_REF_TABLES.has(name)) {
+      console.log(`- ${name} 스캔 제외(NO_REF_TABLES)`);
+      continue;
+    }
     try {
       for (let offset = 0; ; offset += SCAN_PAGE) {
         const select = cols.map(encodeURIComponent).join(",");
