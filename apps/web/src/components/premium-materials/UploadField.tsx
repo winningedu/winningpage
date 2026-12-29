@@ -1,4 +1,8 @@
 import {
+  hasStudentRecordName,
+  STUDENT_RECORD_NAME_MESSAGE,
+} from "@winning/shared/common/studentRecord.js";
+import {
   PREMIUM_FILE_RULES,
   type premiumMaterialCreateSchema,
 } from "@winning/shared/premium/materials.js";
@@ -24,6 +28,7 @@ interface Props {
 function rejectionOf(kind: CreateInput["kind"], file: File) {
   const { maxBytes, extensions } = PREMIUM_FILE_RULES[kind];
   const ext = file.name.split(".").pop()?.toLowerCase();
+  if (hasStudentRecordName(file.name)) return STUDENT_RECORD_NAME_MESSAGE;
   if (!extensions.some((allowed) => allowed === ext)) {
     return "올릴 수 없는 파일 형식이에요.";
   }

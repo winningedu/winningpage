@@ -1,5 +1,6 @@
 // 본사 지정 상세의 자료함, 회차 만들기, 옵션 등록(MTR-004, RPT-001~007, ADM-009, ADM-011).
 
+import { STUDENT_RECORD_NAME_MESSAGE } from "@winning/shared/common/studentRecord.js";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { PREMIUM_ITEMS } from "@winning/shared/premium/items.js";
@@ -521,6 +522,24 @@ test.each([
     );
     expect(await within(target).findByRole("alert")).toHaveTextContent(reason);
     expect(callsTo("POST", `${MATERIALS}/upload-url`)).toHaveLength(0);
+  },
+);
+
+test.each(["3학년 생기부.pdf", "학교생활기록부.pdf".normalize("NFD")])(
+  "생활기록부 이름 %s 를 고르면 서버를 부르지 않고 사유를 보인다",
+  async (fileName) => {
+    answerUpload();
+    open();
+    const first = await group("1학기 중간고사 결과 상담");
+    choose(
+      within(first).getByLabelText("1학기 중간고사 결과 상담 파일"),
+      sized(fileName, 1),
+    );
+    expect(await within(first).findByRole("alert")).toHaveTextContent(
+      STUDENT_RECORD_NAME_MESSAGE,
+    );
+    expect(callsTo("POST", `${MATERIALS}/upload-url`)).toHaveLength(0);
+    expect(putSignedUpload).not.toHaveBeenCalled();
   },
 );
 
