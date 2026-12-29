@@ -328,6 +328,38 @@ describe("GET /api/premium/my-services 설계 리포트만 있는 세션", () =>
       },
     ]);
   });
+
+  test.each(["draft", "in_progress", "archived"])(
+    "심화탐구는 %s 세션도 설계 리포트가 있으면 설계 저장 시각으로 나온다",
+    async (status) => {
+      db.tables.inquiry_sessions = [
+        {
+          id: "i-design",
+          profile_id: STUDENT_1,
+          status,
+          design_report_id: "design-1",
+          created_at: "2026-03-01T00:00:00Z",
+          updated_at: "2026-03-20T00:00:00Z",
+        },
+      ];
+      db.tables.inquiry_reports = [
+        {
+          id: "design-1",
+          profile_id: STUDENT_1,
+          created_at: "2026-03-04T00:00:00Z",
+        },
+      ];
+
+      const body = await parsed(STUDENT_1);
+
+      expect(body.reports?.[0]).toEqual({
+        service: "inquiry",
+        id: "i-design",
+        completedAt: "2026-03-04T00:00:00Z",
+        stage: "design",
+      });
+    },
+  );
 });
 
 describe("GET /api/premium/children", () => {

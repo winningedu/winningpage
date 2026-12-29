@@ -40,14 +40,55 @@ async function loadPerformanceDesigns(db: Db, studentId: string) {
   });
 }
 
+/** 심화탐구의 설계만 있는 세션. 90일 만료로 archived 가 되어도 받은 설계는 남긴다. */
+async function loadInquiryDesigns(db: Db, studentId: string) {
+  const sessions = await readAll<{
+    id: string;
+    created_at: string;
+    design_report_id: string;
+  }>(db, "inquiry_sessions", "id, created_at, design_report_id", (q) =>
+    q
+      .eq("profile_id", studentId)
+      .in("status", ["draft", "in_progress", "archived"])
+      .not("design_report_id", "is", null),
+  );
+  const saved = await readAll<{ id: string; created_at: string }>(
+    db,
+    "inquiry_reports",
+    "id, created_at",
+    (q) =>
+      q.eq("profile_id", studentId).in(
+        "id",
+        sessions.map((session) => session.design_report_id),
+      ),
+  );
+  return sessions.flatMap((session) => {
+    const design = saved.find((row) => row.id === session.design_report_id);
+    return design
+      ? [
+          {
+            service: "inquiry" as const,
+            id: session.id,
+            createdAt: session.created_at,
+            completedAt: design.created_at,
+          },
+        ]
+      : [];
+  });
+}
+
 async function loadReports(db: Db, studentId: string) {
-  const [completed, designs] = await Promise.all([
+  const [completed, performance, inquiry] = await Promise.all([
     loadCompletedReports(db, studentId),
     loadPerformanceDesigns(db, studentId),
+    loadInquiryDesigns(db, studentId),
   ]);
   return [
     ...completed.map((report) => ({ ...report, stage: "result" as const })),
-    ...designs.map((report) => ({ ...report, stage: "design" as const })),
+    ...[...performance, ...inquiry].map((report) => ({
+      ...report,
+      stage: "design" as const,
+    })),
   ].sort((a, b) => Date.parse(b.completedAt) - Date.parse(a.completedAt));
 }
 
