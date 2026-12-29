@@ -259,6 +259,7 @@ describe("CascadingSelect 크기", () => {
     const dropdown = screen.getByText("종합").closest("button");
     for (const control of [search, dropdown]) {
       expect(control).toHaveClass("h-11", "text-app-card-title");
+      expect(control).toHaveClass("rounded-lg");
       expect(control).not.toHaveClass("text-xl");
     }
     expect(search).toHaveClass("py-2");

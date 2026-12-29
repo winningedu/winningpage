@@ -139,7 +139,7 @@ export default function OptionGroup({
               aria-checked={active}
               disabled={isDisabled}
               onClick={() => handleSelect(optionValue)}
-              className={`flex min-h-11 items-center gap-3 rounded-perf-modal border px-4 py-2 text-left transition-[background-color,border-color,color] duration-150 focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              className={`flex min-h-11 items-center gap-3 rounded-lg border px-4 py-2 text-left transition-[background-color,border-color,color] duration-150 focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 variant === "row" ? "w-full" : "w-full md:w-auto"
               } ${
                 active

@@ -40,7 +40,7 @@ export default function ConditionalTextInput({
   // 세로 padding 은 multiline 에만 남긴다. 1줄 입력은 input 이 박스 2.75rem 을 그대로 채워야
   // (h-full) 누를 수 있는 영역이 44px 이 된다.
   const boxClass = [
-    "flex w-full max-w-248 rounded-perf-modal border bg-white px-5 transition-[border-color,box-shadow] duration-150",
+    "flex w-full max-w-248 rounded-lg border bg-white px-5 transition-[border-color,box-shadow] duration-150",
     multiline ? "h-26.25 items-start py-3.5" : "h-11 items-center",
     error
       ? "border-[#D92D20]"

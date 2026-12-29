@@ -10,6 +10,7 @@ describe("OptionGroup 크기", () => {
     render(<OptionGroup options={["보기 하나"]} value={null} />);
     const option = screen.getByRole("radio", { name: "보기 하나" });
     expect(option).toHaveClass("min-h-11", "gap-3", "px-4", "py-2");
+    expect(option).toHaveClass("rounded-lg");
     expect(option.className).not.toMatch(/(^|\s)h-\d|min-h-17/);
     const text = screen.getByText("보기 하나");
     expect(text).toHaveClass("text-app-card-title");
