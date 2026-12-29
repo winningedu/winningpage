@@ -25,6 +25,9 @@ const kit = vi.hoisted(() => ({
   fake: null as unknown as { storage: unknown },
 }));
 
+const outbound = vi.hoisted(() => ({ fetch: vi.fn() }));
+vi.mock("#api/_lib/outbound.js", () => ({ outboundFetch: outbound.fetch }));
+
 vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
@@ -314,6 +317,42 @@ describe("POST /api/admin/sections/:key", () => {
     expect(r.body).toMatchObject({ question: "q", answer: "a" });
     const insert = kit.db.calls.find((c) => c.op === "insert");
     expect(insert?.values).toEqual({ question: "q", answer: "a" });
+  });
+
+  test("PATCH 의 content_json 에 든 다른 사이트 이미지는 복사하고 이 사이트 URL 을 저장한다", async () => {
+    seedAdmin(kit.state, "edit", "galleries");
+    kit.db.tables.galleries = [{ id: "g1", title: "t" }];
+    outbound.fetch.mockResolvedValue(
+      new Response("png", { headers: { "content-type": "image/png" } }),
+    );
+    const url =
+      "https://abcdefghij0123456789.supabase.co/storage/v1/object/public/banners/column-body/u1-a.png";
+
+    const rowHandler = { app, path: "/api/admin/sections/:key/:id" };
+
+    const r = await callRoute(rowHandler, {
+      method: "PATCH",
+      query: { key: "galleries", id: "g1" },
+      body: {
+        values: { content_json: [{ type: "image", props: { url } }] },
+      },
+    });
+
+    expect(r.status).toBe(200);
+    const update = kit.db.calls.find((c) => c.op === "update");
+    expect(update?.values).toEqual({
+      content_json: [
+        {
+          type: "image",
+          props: {
+            url: "https://storage.test/storage/v1/object/public/banners/column-body/u1-a.png",
+          },
+        },
+      ],
+    });
+    expect(
+      (kit.fake as ReturnType<typeof createFakeStorage>).names("banners"),
+    ).toEqual(["column-body/u1-a.png"]);
   });
 
   describe("임시 업로드", () => {
