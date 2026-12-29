@@ -180,13 +180,27 @@ describe("v3 문항 정의", () => {
     expect(choicesFor("q4", "H12").map((o) => o.ordinal)).toEqual([1, 2, 3, 4]);
   });
 
-  it("제목, 안내문구, 카테고리는 13번 시트 셀과 글자까지 같다", () => {
+  it("제목, 카테고리, 척도 문항이 아닌 안내문구는 13번 시트 셀과 글자까지 같다", () => {
     for (const row of metaRows) {
       const question = SURVEY_V3_QUESTIONS.find((q) => q.id === row.c[0]);
       expect(question?.category).toBe(row.c[2]);
       expect(question?.title).toBe(row.c[3]);
-      expect(question?.helper).toBe(row.c[4] ?? undefined);
+      if (question?.kind !== "likert") {
+        expect(question?.helper).toBe(row.c[4] ?? undefined);
+      }
     }
+  });
+
+  it("척도 문항에는 검증 문항 수를 적은 내부 메모를 안내문구로 두지 않는다", () => {
+    const likert = SURVEY_V3_QUESTIONS.filter((q) => q.kind === "likert");
+    expect(likert.map((q) => q.id)).toEqual(["q9", "q20", "q11", "q23"]);
+    for (const question of likert) expect(question.helper).toBeUndefined();
+    for (const question of SURVEY_V3_QUESTIONS) {
+      expect(question.helper ?? "").not.toContain("신뢰도");
+    }
+    expect(SURVEY_V3_QUESTIONS.find((q) => q.id === "q1")?.helper).toBe(
+      "하나만 선택해 주세요.",
+    );
   });
 });
 

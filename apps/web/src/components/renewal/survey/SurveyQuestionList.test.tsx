@@ -415,3 +415,11 @@ describe("SurveyQuestionList 크기", () => {
     expect(radio?.nextElementSibling?.firstElementChild).toHaveClass("size-6");
   });
 });
+
+describe("SurveyQuestionList 척도 안내문구", () => {
+  it("척도 카드에는 검증 문항이 섞였다는 메모를 보이지 않는다", () => {
+    render(<Harness ids={["q9", "q20", "q11", "q23"]} initial={{ q1: 3 }} />);
+    expect(screen.getAllByRole("heading", { level: 3 })).toHaveLength(4);
+    expect(screen.queryByText(/신뢰도/)).toBeNull();
+  });
+});
