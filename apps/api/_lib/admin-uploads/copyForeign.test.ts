@@ -243,3 +243,78 @@ describe("내려받은 이미지 검사", () => {
     expect(uploads()).toHaveLength(2);
   });
 });
+
+describe("가져오지 못할 때", () => {
+  const content = foreign("column-body/u1-a.png");
+  const unavailable = {
+    name: "ProblemError",
+    status: 503,
+    code: "UPLOAD_FOREIGN_UNAVAILABLE",
+    message:
+      "다른 사이트의 이미지를 가져오지 못했어요. 잠시 뒤 다시 저장해 주세요.",
+  };
+
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  test.each([400, 404])(
+    "원본이 %d 이면 그 URL 만 두고 저장을 계속한다",
+    async (status) => {
+      outbound.fetch.mockImplementation(async (url: string) =>
+        url.endsWith("gone.png") ? new Response("{}", { status }) : image(),
+      );
+      const gone = foreign("admin/gone.png");
+
+      const out = await save({
+        image_urls: [gone, foreign("admin/ok.png")],
+      });
+
+      expect(out).toEqual({ image_urls: [gone, own("admin/ok.png")] });
+      expect(uploads()).toHaveLength(1);
+    },
+  );
+
+  test.each([
+    ["500 응답", async () => new Response("", { status: 500 })],
+    ["403 응답", async () => new Response("", { status: 403 })],
+    [
+      "시간 초과나 리다이렉트",
+      async () => {
+        throw new TypeError("fetch failed");
+      },
+    ],
+    [
+      "본문이 중간에 끊김",
+      async () =>
+        new Response(
+          new ReadableStream({
+            pull(controller) {
+              controller.error(new Error("aborted"));
+            },
+          }),
+          { headers: { "content-type": "image/png" } },
+        ),
+    ],
+  ])("%s 이면 503 으로 저장을 멈춘다", async (_name, respond) => {
+    outbound.fetch.mockImplementation(respond);
+
+    await expect(save({ content })).rejects.toMatchObject(unavailable);
+    expect(uploads()).toHaveLength(0);
+  });
+
+  test("올리기에 실패하고 도착지도 없으면 503", async () => {
+    fake.failures.push({ op: "upload" });
+
+    await expect(save({ content })).rejects.toMatchObject(unavailable);
+  });
+
+  test("이미 복사한 이미지를 다시 저장하면 그대로 끝난 것으로 본다", async () => {
+    await save({ content });
+
+    expect(await save({ content })).toEqual({
+      content: own("column-body/u1-a.png"),
+    });
+    expect(fake.names("banners")).toEqual(["column-body/u1-a.png"]);
+  });
+});
