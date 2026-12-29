@@ -234,6 +234,7 @@ async function loadCoaching(
     used,
     grade,
     viewerZone,
+    true,
   );
   const highlight = (axis: typeof axesResult.strongest) =>
     axis && axis.score !== null ? { name: axis.name, score: axis.score } : null;
@@ -244,6 +245,10 @@ async function loadCoaching(
       type.code === "C1" && text.priorityTask !== null
         ? "최근 학습 기록이 없어 학습이 멈춘 상태입니다. 우선 과제는 최소 목표시간부터 다시 시작하는 것입니다."
         : text.priorityTask,
+    strengths: text.strengths,
+    weaknesses: text.weaknesses,
+    careerPlan: text.careerPlan,
+    studyMethods: text.studyMethods,
     axes: axesResult.axes.map((a) => ({
       key: a.key,
       name: a.name,
