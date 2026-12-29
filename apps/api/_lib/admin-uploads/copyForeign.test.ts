@@ -131,3 +131,115 @@ describe("복사할 폴더", () => {
     expect(outbound.fetch).not.toHaveBeenCalled();
   });
 });
+
+describe("내려받은 이미지 검사", () => {
+  const MB = 1024 * 1024;
+  // column-body 필드 한도는 3MB 다.
+  const content = foreign("column-body/u1-a.png");
+  const tooBig = {
+    name: "RouteParamError",
+    message: "최대 3MB까지 업로드할 수 있습니다.",
+  };
+
+  /** 1MB 조각을 8개까지 내는 본문(한도 없이 읽는 구현도 멈추게 한다). 읽어 간 조각 수와 취소 여부를 남긴다. */
+  function endless(headers: Record<string, string> = {}) {
+    const seen = { pulls: 0, cancelled: false };
+    const body = new ReadableStream<Uint8Array>(
+      {
+        pull(controller) {
+          if (seen.pulls === 8) return controller.close();
+          seen.pulls += 1;
+          controller.enqueue(new Uint8Array(MB));
+        },
+        cancel() {
+          seen.cancelled = true;
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    const response = new Response(body, {
+      headers: { "content-type": "image/png", ...headers },
+    });
+    return { seen, response };
+  }
+
+  test("content-type 의 매개변수는 떼고 비교하고 저장한다", async () => {
+    outbound.fetch.mockResolvedValue(image("png", "Image/PNG; charset=x"));
+
+    await save({ content });
+
+    expect(uploads()[0]?.args[1]).toEqual({
+      contentType: "image/png",
+      upsert: false,
+    });
+  });
+
+  test("확장자와 다른 형식이면 400 이고 올리지 않는다", async () => {
+    outbound.fetch.mockResolvedValue(image("<html>", "text/html"));
+
+    await expect(save({ content })).rejects.toMatchObject({
+      name: "RouteParamError",
+      message: "올릴 수 없는 파일 형식입니다.",
+    });
+    expect(uploads()).toHaveLength(0);
+  });
+
+  test("content-length 가 한도를 넘으면 본문을 읽지 않고 거절한다", async () => {
+    const { seen, response } = endless({ "content-length": `${3 * MB + 1}` });
+    outbound.fetch.mockResolvedValue(response);
+
+    await expect(save({ content })).rejects.toMatchObject(tooBig);
+    expect(seen).toEqual({ pulls: 0, cancelled: true });
+    expect(uploads()).toHaveLength(0);
+  });
+
+  test.each([
+    ["없는", {}],
+    ["작게 속인", { "content-length": "10" }],
+  ])(
+    "content-length 가 %s 본문도 한도에서 읽기를 멈춘다",
+    async (_n, headers) => {
+      const { seen, response } = endless(headers as Record<string, string>);
+      outbound.fetch.mockResolvedValue(response);
+
+      await expect(save({ content })).rejects.toMatchObject(tooBig);
+      expect(seen).toEqual({ pulls: 4, cancelled: true });
+      expect(uploads()).toHaveLength(0);
+    },
+  );
+
+  test("한 장이 어긋나면 정상 이미지도 올리지 않는다", async () => {
+    outbound.fetch.mockImplementation(async (url: string) =>
+      url.endsWith("bad.png") ? image("x", "image/gif") : image(),
+    );
+
+    await expect(
+      save({
+        image_urls: [foreign("admin/ok.png"), foreign("admin/bad.png")],
+      }),
+    ).rejects.toMatchObject({ name: "RouteParamError" });
+    expect(uploads()).toHaveLength(0);
+  });
+
+  test("여러 장은 함께 내려받고 모두 받은 뒤에 올린다", async () => {
+    const order: string[] = [];
+    outbound.fetch.mockImplementation(async (url: string) => {
+      order.push(`start ${url.slice(-5)}`);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      order.push(`end ${url.slice(-5)}, uploads ${uploads().length}`);
+      return image();
+    });
+
+    await save({
+      image_urls: [foreign("admin/a.png"), foreign("admin/b.png")],
+    });
+
+    expect(order).toEqual([
+      "start a.png",
+      "start b.png",
+      "end a.png, uploads 0",
+      "end b.png, uploads 0",
+    ]);
+    expect(uploads()).toHaveLength(2);
+  });
+});
