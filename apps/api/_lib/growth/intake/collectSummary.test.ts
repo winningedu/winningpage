@@ -1,3 +1,4 @@
+import { collectSummarySchema } from "@winning/shared/growth/collect.js";
 // 성장설계 자료 수집 요약 테스트(명세 No.37~51, No.121). 순수 함수만 다룬다.
 import { describe, expect, test } from "vitest";
 import {
@@ -370,6 +371,36 @@ describe("buildCollectSummary", () => {
       ],
     });
     expect(s.uploadsPending).toBe(2);
+  });
+
+  test("생활기록부로 막힌 행에만 사유를 담고, 응답은 계약 스키마를 통과한다", () => {
+    const row = (id: string, extraction_error: string | null) => ({
+      id,
+      file_name: `${id}.pdf`,
+      grade_label: "고1" as const,
+      semester: 1 as const,
+      extraction_status: "failed" as const,
+      extraction_error,
+    });
+    const s = buildCollectSummary({
+      ...base,
+      track: "고2",
+      rows: [],
+      uploads: [
+        row("u1", "생활기록부 감지"),
+        row("u2", "생활기록부 감지, 원본 삭제 실패"),
+        row("u3", "추출된 항목 없음"),
+        row("u4", null),
+      ],
+    });
+    expect(
+      collectSummarySchema.shape.uploads.parse(s.uploads).map((u) => u.reason),
+    ).toEqual([
+      "RECORD_BOOK_DETECTED",
+      "RECORD_BOOK_DETECTED",
+      undefined,
+      undefined,
+    ]);
   });
 
   test("파일 목록과 학기별 남은 업로드 수를 분석 범위 학기만 담는다", () => {

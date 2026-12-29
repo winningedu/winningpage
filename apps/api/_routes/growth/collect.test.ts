@@ -1,6 +1,7 @@
 // POST /api/growth/collect: Hono 라우트를 루트 앱으로 부른다.
 // DB 와 Storage 에 묶인 함수(collectDb, extractRunner)는 가짜로 바꿔 분기와 응답 모양을 본다.
 
+import { STUDENT_RECORD_NAME_MESSAGE } from "@winning/shared/common/studentRecord.js";
 import {
   collectCommitResponseSchema,
   collectSummaryResponseSchema,
@@ -92,6 +93,14 @@ vi.mock("#api/_lib/growth/intake/collectDb.js", async () => {
       return true;
     },
     applyOutcome: async () => ({ uploadId: UPLOAD_ID, status: "ok" }),
+    markOriginalLeft: async (
+      _db: unknown,
+      _u: string,
+      _id: string,
+      error: string,
+    ) => {
+      kit.calls.push(`left:${error}`);
+    },
   };
 });
 
@@ -265,6 +274,19 @@ describe("POST /api/growth/collect upload-url", () => {
     expect(r.body).toMatchObject({ code: "FILE_TOO_LARGE" });
   });
 
+  test("이름에 생활기록부가 있으면 행과 서명 URL 없이 422 RECORD_BOOK_DETECTED", async () => {
+    const r = await callRoute(route, {
+      method: "POST",
+      body: { ...uploadBody, fileName: "2학년 생기부.pdf".normalize("NFD") },
+    });
+    expect(r.status).toBe(422);
+    expect(r.body).toMatchObject({
+      code: "RECORD_BOOK_DETECTED",
+      detail: STUDENT_RECORD_NAME_MESSAGE,
+    });
+    expect(kit.calls).toEqual([]);
+  });
+
   test("서명 URL 발급이 실패하면 방금 행을 지우고 500 이다", async () => {
     kit.admin = fakeDb({ signed: { data: null, error: { message: "boom" } } });
     const r = await callRoute(route, { method: "POST", body: uploadBody });
@@ -307,6 +329,64 @@ describe("POST /api/growth/collect extract", () => {
     expect(r.body).not.toHaveProperty("ok");
     expect(extractResponseSchema.parse(r.body).uploadId).toBe(UPLOAD_ID);
   });
+
+  test("생활기록부면 422 RECORD_BOOK_DETECTED 로 행을 failed 로 닫고 원본을 지운다", async () => {
+    kit.claim = claimed;
+    kit.extraction = { kind: "recordBook" };
+    const removed: string[][] = [];
+    const db = fakeDb();
+    kit.admin = Object.assign(db, {
+      storage: {
+        from: () => ({
+          remove: async (paths: string[]) => {
+            removed.push(paths);
+            return { error: null };
+          },
+        }),
+      },
+    });
+    const r = await callRoute(route, { method: "POST", body });
+    expect(r.status).toBe(422);
+    expect(r.body).toMatchObject({
+      code: "RECORD_BOOK_DETECTED",
+      detail:
+        "생활기록부로 보여서 올릴 수 없어요. 파일은 지웠고 내용은 저장하지 않았어요. 직접 쓴 활동 자료를 올려 주세요.",
+    });
+    const updates = kit.calls.filter((c) => c.startsWith("update:"));
+    expect(updates).toHaveLength(1);
+    expect(updates[0]).toContain('"extraction_status":"failed"');
+    expect(updates[0]).not.toContain("extracted");
+    expect(removed).toHaveLength(1);
+  });
+
+  test.each([
+    [
+      "추출에 성공한 행",
+      { kind: "parsed", parse: { ok: true, extracted: {} } },
+      "원본 삭제 실패",
+    ],
+    [
+      "생활기록부로 막힌 행",
+      { kind: "recordBook" },
+      "생활기록부 감지, 원본 삭제 실패",
+    ],
+  ])(
+    "%s의 원본을 지우지 못하면 크론이 다시 지우게 표시하고 응답은 그대로다",
+    async (_name, extraction, mark) => {
+      kit.claim = claimed;
+      kit.extraction = extraction;
+      kit.admin = Object.assign(fakeDb(), {
+        storage: {
+          from: () => ({ remove: async () => ({ error: { message: "x" } }) }),
+        },
+      });
+      const r = await callRoute(route, { method: "POST", body });
+      expect(r.status).toBe(extraction.kind === "parsed" ? 200 : 422);
+      expect(kit.calls.filter((c) => c.startsWith("left:"))).toEqual([
+        `left:${mark}`,
+      ]);
+    },
+  );
 
   test("모델이 실패하면 502 로 응답하고 업로드 행에는 사유를 기록한다", async () => {
     kit.claim = claimed;

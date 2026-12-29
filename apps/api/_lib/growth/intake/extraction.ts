@@ -2,6 +2,10 @@
 // 순수 함수와 변환만 다루며 네트워크와 Gemini 호출은 호출자가 맡는다.
 
 import { HIGH_GRADES } from "@winning/shared/common/grades.js";
+import {
+  hasStudentRecordName,
+  STUDENT_RECORD_NAME_MESSAGE,
+} from "@winning/shared/common/studentRecord.js";
 import type { collectBody } from "@winning/shared/growth/collect.js";
 import mammoth from "mammoth";
 import type { z } from "zod";
@@ -19,7 +23,11 @@ export type UploadValidation =
   | {
       ok: false;
       reason: string;
-      code: "UNSUPPORTED_MIME" | "FILE_TOO_LARGE" | "INVALID_BODY";
+      code:
+        | "UNSUPPORTED_MIME"
+        | "FILE_TOO_LARGE"
+        | "INVALID_BODY"
+        | "RECORD_BOOK_DETECTED";
     };
 export type ExtractionField = (typeof EXTRACTION_FIELDS)[number];
 export type Extracted = Record<ExtractionField, string | null>;
@@ -55,6 +63,19 @@ export const ALLOWED_UPLOAD_MIME: Record<string, string> = {
     "docx",
 };
 
+/** 생활기록부로 막힌 업로드 행의 extraction_error. */
+export const RECORD_BOOK_ERROR = "생활기록부 감지";
+
+/**
+ * 원본을 지우지 못한 행의 extraction_error 끝에 붙인다. 닫힌 행은 상태를 되돌리면 학생이 막히므로
+ * 이 표시로 growth-archive 크론이 다시 지울 행을 찾는다.
+ */
+export const ORIGINAL_LEFT = "원본 삭제 실패";
+
+export function originalLeftError(reason: string | null): string {
+  return reason ? `${reason}, ${ORIGINAL_LEFT}` : ORIGINAL_LEFT;
+}
+
 // 가정: 명세에 상한이 없어 10MB 로 둔다.
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
@@ -84,6 +105,13 @@ export function validateUploadRequest(raw: unknown): UploadValidation {
     return invalid("파일명 길이 오류");
   // 제어 문자(U+0000~U+001F, U+007F)는 파일명에 허용하지 않는다.
   if (hasControlChar(fileName)) return invalid("파일명에 제어 문자 포함");
+  if (hasStudentRecordName(fileName)) {
+    return {
+      ok: false,
+      reason: STUDENT_RECORD_NAME_MESSAGE,
+      code: "RECORD_BOOK_DETECTED",
+    };
+  }
   if (typeof b.mimeType !== "string") return invalid("mimeType 필요");
   const ext = ALLOWED_UPLOAD_MIME[b.mimeType];
   if (ext === undefined)
@@ -154,13 +182,15 @@ const nullableString = { type: ["string", "null"] } as const;
 // Gemini responseSchema 용 JSON 스키마.
 export const EXTRACTION_RESPONSE_SCHEMA = {
   type: "object",
+  // Gemini 는 스키마에 적은 순서로 낸다. 긴 원문을 옮기다 잘리기 전에 판단이 먼저 나오게 한다.
   properties: {
+    recordBook: { type: "boolean" },
     topic: nullableString,
     concept: nullableString,
     result: nullableString,
     limitation: nullableString,
   },
-  required: [...EXTRACTION_FIELDS],
+  required: ["recordBook", ...EXTRACTION_FIELDS],
   additionalProperties: false,
 } as const;
 
@@ -181,7 +211,10 @@ export function buildExtractionPrompt(input: ExtractionPromptInput): {
     "자료에 없는 내용을 지어내지 않는다.",
     "학생 실명과 학교명은 쓰지 않는다.",
     "원문을 요약하지 말고 항목에 맞게 그대로 옮긴다.",
-    "응답은 위 네 항목을 키로 가진 JSON 객체 하나만 낸다.",
+    "자료가 학교생활기록부의 전체나 일부를 찍거나 캡처하거나 그대로 옮긴 것이면 recordBook 을 true 로 둔다. 여러 장 가운데 하나라도 그러면 true 다.",
+    "안내문이나 보고서가 '세부능력 및 특기사항에 기록될 수 있음'처럼 생활기록부를 말하기만 하면 생활기록부가 아니므로 false 다.",
+    "recordBook 이 true 면 네 항목은 모두 null 로 둔다.",
+    "응답은 위 네 항목과 recordBook 을 키로 가진 JSON 객체 하나만 낸다.",
   ].join("\n");
   const head = `파일명: ${input.fileName}\n학년: ${input.gradeLabel}\n학기: ${input.semester}학기`;
   const user =
@@ -204,6 +237,12 @@ export function parseExtractionResponse(raw: string): ExtractionParse {
     return { ok: false, reason: "객체가 아님" };
   }
   const obj = parsed as Record<string, unknown>;
+  if (obj.recordBook === true) {
+    return { ok: false, reason: RECORD_BOOK_ERROR, recordBook: true };
+  }
+  if (obj.recordBook !== false) {
+    return { ok: false, reason: "recordBook 형식 오류" };
+  }
   const extracted = {} as Extracted;
   for (const f of EXTRACTION_FIELDS) {
     const v = obj[f];
