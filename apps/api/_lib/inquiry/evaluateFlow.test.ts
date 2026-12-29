@@ -378,8 +378,8 @@ describe("validateEvaluation 핵심 오류 가드", () => {
     }
   });
 
-  it("프롬프트 버전은 v2 다", () => {
-    expect(EVALUATION_PROMPT_VERSION).toBe("inquiry-evaluation-v2");
+  it("프롬프트 버전은 v3 다", () => {
+    expect(EVALUATION_PROMPT_VERSION).toBe("inquiry-evaluation-v3");
   });
 });
 

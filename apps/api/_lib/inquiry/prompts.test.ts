@@ -86,6 +86,12 @@ describe("공통 규칙 블록(No.121)", () => {
     for (const p of FORBIDDEN_OUTPUT_PHRASES) expect(COMMON_RULES).toContain(p);
   });
 
+  it("과학 용어는 써도 된다고 알려 준다", () => {
+    expect(COMMON_RULES).toContain(
+      "다만 과학 용어인 조작 변인, 변인 조작, 조작적 정의, 변인을 조작, 조작적으로 정의는 써도 된다.",
+    );
+  });
+
   it("금지 문자와 마크다운 기호가 없다", () => {
     expect(BANNED_CHARS.test(COMMON_RULES)).toBe(false);
     expect(findMarkdown(COMMON_RULES)).toEqual([]);
