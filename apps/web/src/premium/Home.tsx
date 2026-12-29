@@ -1,5 +1,7 @@
 import { Link, Navigate } from "react-router";
 import { useAuth } from "@/context/AuthProvider";
+import { useMatchedTenantIds } from "@/lib/products";
+import { useProgramCategories } from "@/lib/site/hooks";
 import { usePremiumAccess } from "@/premium/api";
 import board from "@/premium/art/board.svg";
 import coaching from "@/premium/art/coaching.svg";
@@ -25,6 +27,15 @@ interface Card {
   /** 컨설턴트도 누를 수 있는 칸. */
   consultantOpen?: true;
   suffix?: string;
+}
+
+interface HelperCardProps {
+  card: {
+    name: string;
+    description: string | null;
+    link: string | null;
+    icon_image_url: string | null;
+  };
 }
 
 interface CardBodyProps {
@@ -135,11 +146,21 @@ const CONSULTANT_CLOSED = "컨설턴트 관리에서 이용해요";
 const CARD_CLASS =
   "flex h-full min-h-32 items-center justify-between gap-3 rounded-[1.25rem] bg-white py-4 pr-4 pl-7 shadow-sm";
 
+const GRID_CLASS = "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
+const TITLE_CLASS = "break-keep text-lg font-bold text-[#0f1e4a]";
+
+const TEXT_CLASS = "break-keep text-[0.8125rem] leading-relaxed text-[#4b5565]";
+const ART_CLASS = "h-24 w-28 shrink-0";
+
+const LINK_CARD_CLASS = `${CARD_CLASS} transition hover:-translate-y-0.5 hover:shadow-md`;
+
+const NOTE_CLASS = "text-xs font-semibold text-[#2847e0]";
+
 function CardBody({ card, closed }: CardBodyProps) {
   return (
     <>
       <div className="flex min-w-0 flex-col gap-2">
-        <h3 className="break-keep text-lg font-bold text-[#0f1e4a]">
+        <h3 className={TITLE_CLASS}>
           {card.title}
           {card.suffix && (
             <span className="text-sm font-medium text-[#5b6478]">
@@ -147,17 +168,93 @@ function CardBody({ card, closed }: CardBodyProps) {
             </span>
           )}
         </h3>
-        <p className="break-keep text-[0.8125rem] leading-relaxed text-[#4b5565]">
+        <p className={TEXT_CLASS}>
           {card.lines[0]}
           <br />
           {card.lines[1]}
         </p>
-        {closed && (
-          <p className="text-xs font-semibold text-[#2847e0]">{closed}</p>
-        )}
+        {closed && <p className={NOTE_CLASS}>{closed}</p>}
       </div>
-      <img src={card.art} alt="" className="h-24 w-28 shrink-0" />
+      <img src={card.art} alt="" className={ART_CLASS} />
     </>
+  );
+}
+
+function HelperCard({ card }: HelperCardProps) {
+  const link = card.link?.trim() ?? "";
+  const external = /^https?:\/\//i.test(link);
+  // "//" 와 "/\" 는 브라우저가 다른 사이트 주소로 읽는다. "/services" 는 목적지가 없는 기본값이다.
+  const internal = /^\/(?![/\\])/.test(link) && link !== "/services";
+  const body = (
+    <>
+      <div className="flex min-w-0 flex-col gap-2">
+        <h3 className={TITLE_CLASS}>{card.name}</h3>
+        {card.description && (
+          <p className={`whitespace-pre-line ${TEXT_CLASS}`}>
+            {card.description}
+          </p>
+        )}
+        {!external && !internal && <p className={NOTE_CLASS}>준비 중이에요</p>}
+      </div>
+      {card.icon_image_url && (
+        <img
+          src={card.icon_image_url}
+          alt=""
+          className={`object-contain ${ART_CLASS}`}
+        />
+      )}
+    </>
+  );
+
+  if (external) {
+    return (
+      <a
+        href={link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={LINK_CARD_CLASS}
+      >
+        {body}
+        <span className="sr-only">(새 창)</span>
+      </a>
+    );
+  }
+  if (internal) {
+    return (
+      <Link to={link} className={LINK_CARD_CLASS}>
+        {body}
+      </Link>
+    );
+  }
+  return <div className={CARD_CLASS}>{body}</div>;
+}
+
+// 관리자가 "핵심 서비스"에 등록한 카드의 줄. 외부 서비스로 가는 메뉴를 관리자가 정한다.
+// 본사이트와 달리 내 기관을 직접 고른 카드만 보인다. 공통 카드와 본사만 고른 카드는 뺀다.
+function HelperRow() {
+  const { ids } = useMatchedTenantIds();
+  const items = useProgramCategories().data?.items ?? [];
+  // tenant_ids 가 있으면 그것만 본다. 없으면 옛 tenant_id 로 판정한다(본사이트와 같다).
+  const cards = items.filter(({ tenant_id, tenant_ids }) =>
+    (tenant_ids ?? (tenant_id ? [tenant_id] : [])).some((id) =>
+      ids.includes(id),
+    ),
+  );
+  if (cards.length === 0) return null;
+
+  return (
+    <section className="mt-5">
+      <h2 className="mb-2.5 text-sm font-semibold text-[#2b3150]">
+        진로와 학습 도우미
+      </h2>
+      <ul className={GRID_CLASS}>
+        {cards.map((card) => (
+          <li key={card.id}>
+            <HelperCard card={card} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -185,7 +282,7 @@ export default function Home() {
             <h2 className="mb-2.5 text-sm font-semibold text-[#2b3150]">
               {row.title}
             </h2>
-            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <ul className={GRID_CLASS}>
               {row.cards.map((card) => {
                 const blocked = isConsultant && !card.consultantOpen;
                 const closed = blocked
@@ -194,10 +291,7 @@ export default function Home() {
                 return (
                   <li key={card.title}>
                     {card.to && !blocked ? (
-                      <Link
-                        to={card.to}
-                        className={`${CARD_CLASS} transition hover:-translate-y-0.5 hover:shadow-md`}
-                      >
+                      <Link to={card.to} className={LINK_CARD_CLASS}>
                         <CardBody card={card} closed={closed} />
                       </Link>
                     ) : (
@@ -211,6 +305,7 @@ export default function Home() {
             </ul>
           </section>
         ))}
+        <HelperRow />
       </div>
     </main>
   );
