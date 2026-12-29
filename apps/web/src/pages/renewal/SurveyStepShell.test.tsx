@@ -896,3 +896,27 @@ describe("SurveyStepShell 본 사이트의 기관 거부", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("SurveyStepShell 제목 크기", () => {
+  it("제목과 설명은 앱 화면 크기이고, 제목 묶음은 말풍선 폭을 빌려 쓰지 않는다", () => {
+    accessMock.mockResolvedValue({ ...denied(null), allowed: true });
+    renderShell();
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(title).toHaveClass("text-app-title", "font-bold");
+    expect(title.className).not.toMatch(/text-\[|leading-/);
+    const description = screen.getByText(/21개 문항을 답하면/);
+    expect(description).toHaveClass("text-app-body");
+    expect(description.className).not.toMatch(/text-(lg|2xl)/);
+    expect(title.parentElement).toHaveClass("max-w-149", "gap-3");
+    expect(title.parentElement).not.toHaveClass("max-w-perf-bubble");
+  });
+
+  it("제목 묶음, 카드 묶음, 아래 영역 사이는 2.5rem 이다", () => {
+    accessMock.mockResolvedValue({ ...denied(null), allowed: true });
+    renderShell();
+    const column = screen.getByRole("heading", { level: 1 }).parentElement
+      ?.parentElement;
+    expect(column).toHaveClass("gap-10");
+    expect(column).not.toHaveClass("gap-perf-inset");
+  });
+});

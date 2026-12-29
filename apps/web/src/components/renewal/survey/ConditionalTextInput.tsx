@@ -1,11 +1,8 @@
 /**
  * ConditionalTextInput
- * Figma: hsokTD6OilcNEXyCR24sn4 / 1889:8753 (목표대학/희망학과 조건부 입력)
- *        + 1889:10886 (Q19 자유 서술 — 멀티라인 992×105, items-start)
  *
  * 1줄 입력과 멀티라인(textarea)을 한 컴포넌트로 처리한다 (`multiline` prop).
- * 시안 실측: 박스 992×105 (62rem × 6.5625rem), bg #FFF, r20, border 1px #D7D7D7,
- *            px20 py14 (1.25rem·0.875rem), 콘텐츠 상단 정렬.
+ * 1줄 입력은 2.75rem 높이, 글자는 이용 화면 기준(text-app-card-title)이다.
  *
  * 상태 (SPEC-fd-ver3-v2 §9-A2):
  *   default border #D7D7D7 / placeholder #D7D7D7
@@ -40,13 +37,11 @@ export default function ConditionalTextInput({
   errorMessage,
 }: ConditionalTextInputProps) {
   const inputId = useId();
-  // 세로 padding 은 multiline 에만 남긴다. 1줄 입력은 input 이 박스 68px 을 그대로 채우고
-  // (h-full) 텍스트는 input 자신의 단일행 수직 중앙정렬로 놓이므로 렌더 결과가 동일하면서
-  // 클릭 가능 영역만 28px → 68px 로 넓어진다. py-3.5 를 남기면 content box 가 40px 이라
-  // h-full 을 줘도 44px 터치 타깃에 미달한다.
+  // 세로 padding 은 multiline 에만 남긴다. 1줄 입력은 input 이 박스 2.75rem 을 그대로 채워야
+  // (h-full) 누를 수 있는 영역이 44px 이 된다.
   const boxClass = [
-    "flex w-full max-w-248 rounded-perf-modal border bg-white px-5 transition-[border-color,box-shadow] duration-150",
-    multiline ? "h-26.25 items-start py-3.5" : "h-17 items-center",
+    "flex w-full max-w-248 rounded-lg border bg-white px-5 transition-[border-color,box-shadow] duration-150",
+    multiline ? "h-26.25 items-start py-3.5" : "h-11 items-center",
     error
       ? "border-[#D92D20]"
       : "border-line hover:border-[#B0B0B0] focus-within:border-primary",
@@ -54,10 +49,10 @@ export default function ConditionalTextInput({
     disabled ? "cursor-not-allowed border-line bg-[#F5F5F5]" : "",
   ].join(" ");
 
-  // h-full: input 기본 높이는 28px 뿐이라 박스 상하가 클릭 불감대였다
-  // (박스에 포커스 위임도 없어 그 영역을 눌러도 커서가 들어가지 않았다 — 44px 터치 타깃 미달).
+  // h-full: input 기본 높이로는 박스 상하가 클릭 불감대가 된다
+  // (박스에 포커스 위임이 없어 그 영역을 눌러도 커서가 들어가지 않는다).
   const fieldClass =
-    "h-full w-full bg-transparent text-xl font-normal leading-[1.4] text-ink-title placeholder:text-line focus:outline-hidden disabled:cursor-not-allowed";
+    "h-full w-full bg-transparent text-app-card-title font-normal text-ink-title placeholder:text-line focus:outline-hidden disabled:cursor-not-allowed";
 
   return (
     <div className="flex w-full flex-col items-start gap-3">
