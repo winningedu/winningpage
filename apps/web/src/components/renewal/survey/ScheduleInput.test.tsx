@@ -64,6 +64,7 @@ describe("ScheduleInput 행 오류", () => {
       expect(input).not.toHaveClass("md:text-sm");
       expect(input).not.toHaveClass("text-base");
       expect(input).not.toHaveClass("h-8");
+      expect(input).toHaveClass("rounded-lg");
     }
   });
 
@@ -75,6 +76,7 @@ describe("ScheduleInput 행 오류", () => {
       "[&_select]:text-app-card-title",
     );
     expect(select.closest("label")).toHaveClass("text-ink-sub");
+    expect(select).toHaveClass("rounded-lg");
   });
 
   it("일정 추가와 삭제 버튼은 2.75rem 높이의 16px 이다", () => {
@@ -82,6 +84,7 @@ describe("ScheduleInput 행 오류", () => {
     for (const name of ["일정 추가", "삭제"]) {
       const button = screen.getByRole("button", { name });
       expect(button).toHaveClass("h-11", "text-app-card-title");
+      expect(button).toHaveClass("rounded-lg");
       expect(button).not.toHaveClass("h-8");
       expect(button).not.toHaveClass("text-sm");
     }

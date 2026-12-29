@@ -287,7 +287,7 @@ export default function CascadingSelect({
                     }
                     closeCombobox(index);
                   }}
-                  className={`h-11 w-full rounded-perf-modal border py-2 pl-5 pr-12 text-left text-app-card-title font-normal transition-[background-color,border-color,color] duration-150 placeholder:text-line focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent/30 ${buttonToneClassName}`}
+                  className={`h-11 w-full rounded-lg border py-2 pl-5 pr-12 text-left text-app-card-title font-normal transition-[background-color,border-color,color] duration-150 placeholder:text-line focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent/30 ${buttonToneClassName}`}
                 />
                 {/* chevron: lucide-react ChevronDown 24 유지 (§7 C-7 — 별도 SVG 추출 안 함) */}
                 <ChevronDown
@@ -309,7 +309,7 @@ export default function CascadingSelect({
                 aria-haspopup="listbox"
                 aria-expanded={isOpen}
                 onClick={() => enabled && setOpenIndex(isOpen ? null : index)}
-                className={`flex h-11 w-full items-center justify-between gap-6 rounded-perf-modal border px-5 text-left text-app-card-title font-normal transition-[background-color,border-color,color] duration-150 focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent/30 ${buttonToneClassName}`}
+                className={`flex h-11 w-full items-center justify-between gap-6 rounded-lg border px-5 text-left text-app-card-title font-normal transition-[background-color,border-color,color] duration-150 focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-accent/30 ${buttonToneClassName}`}
               >
                 <span className="truncate">
                   {selected || level.placeholder}

@@ -24,6 +24,7 @@ describe("NumberField 글자 크기 (QA 2026-11-26 6-2)", () => {
     expect(input).not.toHaveClass("md:text-sm");
     expect(input).not.toHaveClass("text-base");
     expect(input).not.toHaveClass("h-8");
+    expect(input).toHaveClass("rounded-lg");
   });
 });
 
@@ -39,6 +40,7 @@ describe("성적 표 크기", () => {
     );
     for (const input of screen.getAllByRole("textbox")) {
       expect(input).toHaveClass("h-11", "text-app-card-title");
+      expect(input).toHaveClass("rounded-lg");
     }
     const fillers = container.querySelectorAll(
       ".fd-grade-filler > :last-child",
@@ -61,6 +63,7 @@ describe("성적 표 크기", () => {
       />,
     );
     const select = screen.getByRole("combobox", { name: "모의고사" });
+    expect(select).toHaveClass("rounded-lg");
     expect(select.parentElement).toHaveClass(
       "[&_select]:h-11",
       "[&_select]:text-app-card-title",

@@ -11,6 +11,6 @@ describe("ConditionalTextInput 크기", () => {
     const input = screen.getByLabelText("희망 대학");
     expect(input).toHaveClass("text-app-card-title", "text-ink-title");
     expect(input).not.toHaveClass("text-xl");
-    expect(input.parentElement).toHaveClass("h-11");
+    expect(input.parentElement).toHaveClass("h-11", "rounded-lg");
   });
 });

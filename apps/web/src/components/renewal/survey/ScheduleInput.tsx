@@ -52,7 +52,7 @@ const INCOMPLETE_ROW_MESSAGE = (() => {
 const EMPTY_ROW: ScheduleRow = { kind: "", date: "", subject: "" };
 
 const fieldClass =
-  "h-11 rounded-perf-modal border-line bg-white px-5 text-app-card-title text-ink-title md:text-app-card-title";
+  "h-11 rounded-lg border-line bg-white px-5 text-app-card-title text-ink-title md:text-app-card-title";
 
 /**
  * q13 schedule input: up to maxEvents dated events (13 F24) or one of the
