@@ -99,6 +99,7 @@ const emptyItems = () => [
   { item: "수시면접", rounds: [emptyRound(1)] },
   { item: "자기소개서", rounds: [emptyRound(1)] },
   { item: "미술활동보고서", rounds: [emptyRound(1)] },
+  { item: "첨삭 결과", rounds: [emptyRound(1)] },
 ];
 
 describe("GET /summary 학생의 항목별 자료 요약", () => {
@@ -166,7 +167,7 @@ describe("GET /summary 학생의 항목별 자료 요약", () => {
 
 const REGULAR = [1, 2, 3, 4]
   .map((round) => ({ item: "내신결과 상담", round }))
-  .concat({ item: "연간 성장결과", round: 1 });
+  .concat({ item: "연간 성장결과", round: 1 }, { item: "첨삭 결과", round: 1 });
 
 const createRounds = (rounds: unknown = REGULAR) =>
   call("/rounds", { method: "POST", body: { schoolYear: 2031, rounds } });
@@ -177,7 +178,7 @@ const writes = () =>
   );
 
 describe("POST /rounds 정기 회차 만들기 (ADM-011)", () => {
-  test("정기 5개를 넣고 이미 있는 회차는 건너뛴다. 두 번 눌러도 같다", async () => {
+  test("정기 6개를 넣고 이미 있는 회차는 건너뛴다. 두 번 눌러도 같다", async () => {
     setup();
 
     const res = await createRounds();

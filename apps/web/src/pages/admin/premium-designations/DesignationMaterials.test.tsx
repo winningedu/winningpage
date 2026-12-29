@@ -350,7 +350,7 @@ test("첫 요약부터 실패하면 오류 한 줄만 보인다", async () => {
   expect(screen.queryByRole("button", { name: "이전 학년도" })).toBeNull();
 });
 
-test("회차 항목 만들기는 고른 학년도에 정기 5개를 만들고 다시 읽는다", async () => {
+test("회차 항목 만들기는 고른 학년도에 정기 6개를 만들고 다시 읽는다", async () => {
   const ROUNDS = `${BASE}/students/${STUDENT}/rounds`;
   on("POST", ROUNDS, summary(2026, made));
   open();
@@ -370,6 +370,7 @@ test("회차 항목 만들기는 고른 학년도에 정기 5개를 만들고 �
       { item: "내신결과 상담", round: 3 },
       { item: "내신결과 상담", round: 4 },
       { item: "연간 성장결과", round: 1 },
+      { item: "첨삭 결과", round: 1 },
     ],
   });
   await vi.waitFor(() => expect(callsTo("GET", SUMMARY)).toHaveLength(2));
