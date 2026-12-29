@@ -1,4 +1,4 @@
-// 완료한 리포트를 여는 주소. 어느 주소도 서비스 화면의 옆 메뉴가 없다.
+// MY서비스의 리포트를 여는 주소. 어느 주소도 서비스 화면의 옆 메뉴가 없다.
 
 import type { PremiumReport } from "@winning/shared/premium/myServices.js";
 

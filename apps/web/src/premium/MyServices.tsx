@@ -99,7 +99,10 @@ function History({
               key={`${report.service}:${report.id}`}
               className="flex items-center gap-3 py-2"
             >
-              <span className="font-semibold">{NAMES[report.service]}</span>
+              <span className="font-semibold">
+                {NAMES[report.service]}
+                {report.stage === "design" && " 설계리포트"}
+              </span>
               <span className="grow text-sm text-[#4b5565]">
                 {new Date(report.completedAt).toLocaleDateString("ko-KR")}
               </span>

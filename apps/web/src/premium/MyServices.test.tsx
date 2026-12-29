@@ -555,4 +555,14 @@ describe("설계 리포트만 있는 서비스", () => {
     ).toHaveAttribute("href", "/premium/my/reports/inquiry/i1");
     expect(screen.getByText("1 / 6")).toBeVisible();
   });
+
+  it("이력에서 설계만 있는 줄은 설계리포트임이 드러난다", async () => {
+    renderScreen();
+    const items = (await history()).getAllByRole("listitem");
+    expect(items.map((item) => item.firstElementChild?.textContent)).toEqual([
+      "수행평가 설계리포트",
+      "심화탐구 설계리포트",
+      "학습진단",
+    ]);
+  });
 });
