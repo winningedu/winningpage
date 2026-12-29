@@ -405,5 +405,23 @@ describe("analyze-guide 생활기록부", () => {
       "생활기록부를 말하기만 하면 생활기록부가 아닙니다",
     );
     expect(res.body).toMatchObject({ promptVersion: "guide-v2" });
+    expect(vision.callVision.mock.calls[0]?.[2]).toContain(
+      "생활기록부 확인이 먼저입니다. 한 장이라도 학교생활기록부면 안내문으로 정리하지 말고 RECORD_BOOK_DETECTED 한 줄만 출력하세요.",
+    );
+  });
+
+  test("1장이면 사용자 지시는 원문 한 문장 그대로다", async () => {
+    recordDb();
+    vision.callVision.mockReset();
+    vision.callVision.mockResolvedValue("안내문");
+
+    await callRoute(route, {
+      method: "POST",
+      body: { sessionId: SESSION_ID, attachmentIds: [IDS[0]] },
+    });
+
+    expect(vision.callVision.mock.calls[0]?.[2]).toBe(
+      "수행평가 안내문의 모든 정보를 추출해주세요.",
+    );
   });
 });

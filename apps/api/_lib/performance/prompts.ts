@@ -204,6 +204,7 @@ export function buildGuideExtractionUserPrompt(pageCount: number) {
   if (!(pageCount > 1)) return GUIDE_EXTRACTION_USER_PROMPT;
 
   return [
+    `생활기록부 확인이 먼저입니다. 한 장이라도 학교생활기록부면 안내문으로 정리하지 말고 ${GUIDE_RECORD_BOOK_MARKER} 한 줄만 출력하세요.`,
     `아래 사진 ${pageCount}장은 순서대로 이어지는 하나의 수행평가 안내문입니다. 모든 장의 내용을 종합해 한 벌로 정리하세요.`,
     GUIDE_EXTRACTION_USER_PROMPT,
   ].join("\n");
