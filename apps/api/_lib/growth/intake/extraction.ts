@@ -174,8 +174,9 @@ export const EXTRACTION_RESPONSE_SCHEMA = {
     concept: nullableString,
     result: nullableString,
     limitation: nullableString,
+    recordBook: { type: "boolean" },
   },
-  required: [...EXTRACTION_FIELDS],
+  required: [...EXTRACTION_FIELDS, "recordBook"],
   additionalProperties: false,
 } as const;
 
@@ -196,7 +197,9 @@ export function buildExtractionPrompt(input: ExtractionPromptInput): {
     "자료에 없는 내용을 지어내지 않는다.",
     "학생 실명과 학교명은 쓰지 않는다.",
     "원문을 요약하지 말고 항목에 맞게 그대로 옮긴다.",
-    "응답은 위 네 항목을 키로 가진 JSON 객체 하나만 낸다.",
+    "자료가 학교생활기록부의 전체나 일부를 찍거나 캡처하거나 그대로 옮긴 것이면 recordBook 을 true 로 둔다. 여러 장 가운데 하나라도 그러면 true 다.",
+    "안내문이나 보고서가 '세부능력 및 특기사항에 기록될 수 있음'처럼 생활기록부를 말하기만 하면 생활기록부가 아니므로 false 다.",
+    "응답은 위 네 항목과 recordBook 을 키로 가진 JSON 객체 하나만 낸다.",
   ].join("\n");
   const head = `파일명: ${input.fileName}\n학년: ${input.gradeLabel}\n학기: ${input.semester}학기`;
   const user =
@@ -219,6 +222,12 @@ export function parseExtractionResponse(raw: string): ExtractionParse {
     return { ok: false, reason: "객체가 아님" };
   }
   const obj = parsed as Record<string, unknown>;
+  if (obj.recordBook === true) {
+    return { ok: false, reason: "생활기록부 감지", recordBook: true };
+  }
+  if (obj.recordBook !== false) {
+    return { ok: false, reason: "recordBook 형식 오류" };
+  }
   const extracted = {} as Extracted;
   for (const f of EXTRACTION_FIELDS) {
     const v = obj[f];

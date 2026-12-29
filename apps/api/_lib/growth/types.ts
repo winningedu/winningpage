@@ -85,7 +85,7 @@ export type PlanPriority = "required" | "recommended";
 
 export type ExtractionParse =
   | { ok: true; extracted: Extracted }
-  | { ok: false; reason: string };
+  | { ok: false; reason: string; recordBook?: true };
 
 export interface ConsistencyOutcome {
   percent: number | null;

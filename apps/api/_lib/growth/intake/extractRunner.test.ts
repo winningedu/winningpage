@@ -14,6 +14,7 @@ const okJson = JSON.stringify({
   concept: "전도",
   result: "차이를 확인",
   limitation: null,
+  recordBook: false,
 });
 
 function makeDb(bytes: Uint8Array = new TextEncoder().encode("본문")) {

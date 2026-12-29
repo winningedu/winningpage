@@ -104,7 +104,7 @@ describe("validateUploadRequest", () => {
 describe("추출 스키마와 프롬프트", () => {
   const base = { fileName: "a.pdf", gradeLabel: "고2", semester: 1 } as const;
 
-  test("스키마는 네 항목을 string 또는 null 로 요구하고 추가 속성을 막는다", () => {
+  test("스키마는 네 항목과 recordBook 을 요구하고 추가 속성을 막는다", () => {
     expect(EXTRACTION_FIELDS).toEqual([
       "topic",
       "concept",
@@ -114,8 +114,15 @@ describe("추출 스키마와 프롬프트", () => {
     expect(EXTRACTION_RESPONSE_SCHEMA.type).toBe("object");
     expect(Object.keys(EXTRACTION_RESPONSE_SCHEMA.properties)).toEqual([
       ...EXTRACTION_FIELDS,
+      "recordBook",
     ]);
-    expect(EXTRACTION_RESPONSE_SCHEMA.required).toEqual([...EXTRACTION_FIELDS]);
+    expect(EXTRACTION_RESPONSE_SCHEMA.required).toEqual([
+      ...EXTRACTION_FIELDS,
+      "recordBook",
+    ]);
+    expect(EXTRACTION_RESPONSE_SCHEMA.properties.recordBook.type).toBe(
+      "boolean",
+    );
     expect(EXTRACTION_RESPONSE_SCHEMA.additionalProperties).toBe(false);
     expect(EXTRACTION_RESPONSE_SCHEMA.properties.topic.type).toEqual([
       "string",
@@ -131,6 +138,18 @@ describe("추출 스키마와 프롬프트", () => {
     expect(system).toContain("실명");
     expect(system).toContain("학교명");
     expect(system).toContain("요약");
+  });
+
+  test("system 에 생활기록부 판단 규칙이 들어간다", () => {
+    const { system } = buildExtractionPrompt({ ...base, mode: "vision" });
+    expect(system).toContain(
+      "학교생활기록부의 전체나 일부를 찍거나 캡처하거나 그대로 옮긴 것이면 recordBook 을 true 로 둔다.",
+    );
+    expect(system).toContain("여러 장 가운데 하나라도 그러면 true 다.");
+    expect(system).toContain(
+      "생활기록부를 말하기만 하면 생활기록부가 아니므로 false 다.",
+    );
+    expect(system).toContain("세부능력 및 특기사항에 기록될 수 있음");
   });
 
   test("text 모드는 원문을 user 에 넣고 20000자에서 자른다", () => {
@@ -158,12 +177,14 @@ describe("parseExtractionResponse", () => {
     concept: "엽록소",
     result: "속도 증가",
     limitation: "표본 적음",
+    recordBook: false,
   };
+  const { recordBook: _r, ...fields } = full;
 
   test("정상 JSON 은 네 항목을 돌려준다", () => {
     expect(parseExtractionResponse(JSON.stringify(full))).toEqual({
       ok: true,
-      extracted: full,
+      extracted: fields,
     });
   });
 
@@ -171,7 +192,7 @@ describe("parseExtractionResponse", () => {
     const r = parseExtractionResponse(
       JSON.stringify({ ...full, limitation: null }),
     );
-    expect(r).toEqual({ ok: true, extracted: { ...full, limitation: null } });
+    expect(r).toEqual({ ok: true, extracted: { ...fields, limitation: null } });
   });
 
   test('문자열 "null" 은 대소문자와 앞뒤 공백에 관계없이 null 로 다룬다', () => {
@@ -180,7 +201,7 @@ describe("parseExtractionResponse", () => {
     );
     expect(r).toEqual({
       ok: true,
-      extracted: { ...full, topic: null, limitation: null },
+      extracted: { ...fields, topic: null, limitation: null },
     });
   });
 
@@ -190,6 +211,7 @@ describe("parseExtractionResponse", () => {
       concept: "Null",
       result: " NULL ",
       limitation: "null",
+      recordBook: false,
     });
     expect(parseExtractionResponse(raw)).toEqual({
       ok: false,
@@ -203,7 +225,7 @@ describe("parseExtractionResponse", () => {
     );
     expect(r).toEqual({
       ok: true,
-      extracted: { ...full, topic: "null hypothesis test" },
+      extracted: { ...fields, topic: "null hypothesis test" },
     });
   });
 
@@ -229,6 +251,20 @@ describe("parseExtractionResponse", () => {
     expect(parseExtractionResponse(JSON.stringify(allBlank)).ok).toBe(false);
   });
 
+  test("recordBook 이 true 면 네 항목이 채워져 있어도 버린다", () => {
+    expect(
+      parseExtractionResponse(JSON.stringify({ ...full, recordBook: true })),
+    ).toEqual({ ok: false, reason: "생활기록부 감지", recordBook: true });
+  });
+
+  test("recordBook 이 없거나 boolean 이 아니면 실패", () => {
+    expect(parseExtractionResponse(JSON.stringify(fields)).ok).toBe(false);
+    expect(
+      parseExtractionResponse(JSON.stringify({ ...full, recordBook: "true" }))
+        .ok,
+    ).toBe(false);
+  });
+
   test("문자열이 아닌 값이 섞이면 실패", () => {
     expect(
       parseExtractionResponse(JSON.stringify({ ...full, topic: 3 })).ok,
@@ -241,6 +277,7 @@ describe("parseExtractionResponse", () => {
       concept: "   ",
       result: "가".repeat(1500),
       limitation: null,
+      recordBook: false,
     });
     const r = parseExtractionResponse(raw);
     expect(r.ok).toBe(true);
