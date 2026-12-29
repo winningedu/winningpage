@@ -293,4 +293,35 @@ describe("프리미엄 홈의 도우미 줄", () => {
       expect(card("나의대학찾기")).not.toHaveTextContent("준비 중이에요");
     },
   );
+
+  it("/ 로 시작하는 내부 주소는 같은 창에서 연다", async () => {
+    state.rows.program_categories = [
+      helper("내부 메뉴", { link: "/info/column" }),
+    ];
+    renderHome();
+    await helperHeading();
+
+    const anchor = card("내부 메뉴")?.querySelector("a");
+    expect(anchor).toHaveAttribute("href", "/info/column");
+    expect(anchor).not.toHaveAttribute("target");
+    expect(anchor).not.toHaveTextContent("새 창");
+  });
+
+  it.each([
+    null,
+    "",
+    "/services",
+    "javascript:alert(1)",
+    "//example.com",
+    "/\\example.com",
+    "example.com",
+    "mailto:a@example.com",
+  ])("주소가 %j 이면 누를 수 없고 준비 중이에요", async (link) => {
+    state.rows.program_categories = [helper("미정", { link })];
+    renderHome();
+    await helperHeading();
+
+    expect(card("미정")?.querySelector("a, button")).toBeNull();
+    expect(card("미정")).toHaveTextContent("준비 중이에요");
+  });
 });

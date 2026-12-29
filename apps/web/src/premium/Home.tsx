@@ -154,6 +154,8 @@ const ART_CLASS = "h-24 w-28 shrink-0";
 
 const LINK_CARD_CLASS = `${CARD_CLASS} transition hover:-translate-y-0.5 hover:shadow-md`;
 
+const NOTE_CLASS = "text-xs font-semibold text-[#2847e0]";
+
 function CardBody({ card, closed }: CardBodyProps) {
   return (
     <>
@@ -171,9 +173,7 @@ function CardBody({ card, closed }: CardBodyProps) {
           <br />
           {card.lines[1]}
         </p>
-        {closed && (
-          <p className="text-xs font-semibold text-[#2847e0]">{closed}</p>
-        )}
+        {closed && <p className={NOTE_CLASS}>{closed}</p>}
       </div>
       <img src={card.art} alt="" className={ART_CLASS} />
     </>
@@ -182,6 +182,9 @@ function CardBody({ card, closed }: CardBodyProps) {
 
 function HelperCard({ card }: HelperCardProps) {
   const link = card.link ?? "";
+  const external = /^https?:\/\//i.test(link);
+  // "//" 와 "/\" 는 브라우저가 다른 사이트 주소로 읽는다. "/services" 는 목적지가 없는 기본값이다.
+  const internal = /^\/(?![/\\])/.test(link) && link !== "/services";
   const body = (
     <>
       <div className="flex min-w-0 flex-col gap-2">
@@ -191,6 +194,7 @@ function HelperCard({ card }: HelperCardProps) {
             {card.description}
           </p>
         )}
+        {!external && !internal && <p className={NOTE_CLASS}>준비 중이에요</p>}
       </div>
       {card.icon_image_url && (
         <img
@@ -202,7 +206,7 @@ function HelperCard({ card }: HelperCardProps) {
     </>
   );
 
-  if (/^https?:\/\//i.test(link)) {
+  if (external) {
     return (
       <a
         href={link}
@@ -213,6 +217,13 @@ function HelperCard({ card }: HelperCardProps) {
         {body}
         <span className="sr-only">(새 창)</span>
       </a>
+    );
+  }
+  if (internal) {
+    return (
+      <Link to={link} className={LINK_CARD_CLASS}>
+        {body}
+      </Link>
     );
   }
   return <div className={CARD_CLASS}>{body}</div>;
