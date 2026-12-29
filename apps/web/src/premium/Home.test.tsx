@@ -238,4 +238,24 @@ describe("프리미엄 홈의 도우미 줄", () => {
       "내 기관 셋째",
     ]);
   });
+
+  it.each(["카드 없음", "읽는 중", "읽기 실패"])(
+    "%s 이면 줄을 그리지 않고 12칸은 그대로다",
+    async (situation) => {
+      if (situation !== "카드 없음") {
+        state.rows.program_categories = [helper("나의대학찾기")];
+      }
+      if (situation === "읽는 중") {
+        state.held.program_categories = new Promise(() => {});
+      }
+      if (situation === "읽기 실패") state.failing = ["program_categories"];
+      renderHome();
+
+      // 조회가 끝날 틈을 준다.
+      await new Promise((done) => setTimeout(done, 20));
+      expect(screen.queryByRole("heading", { name: HELPER_ROW })).toBeNull();
+      expect(titles()).toHaveLength(12);
+      expect(screen.getAllByRole("list")).toHaveLength(4);
+    },
+  );
 });
