@@ -1,5 +1,6 @@
 import { Link, Navigate } from "react-router";
 import { useAuth } from "@/context/AuthProvider";
+import { useProgramCategories } from "@/lib/site/hooks";
 import { usePremiumAccess } from "@/premium/api";
 import board from "@/premium/art/board.svg";
 import coaching from "@/premium/art/coaching.svg";
@@ -135,11 +136,14 @@ const CONSULTANT_CLOSED = "컨설턴트 관리에서 이용해요";
 const CARD_CLASS =
   "flex h-full min-h-32 items-center justify-between gap-3 rounded-[1.25rem] bg-white py-4 pr-4 pl-7 shadow-sm";
 
+const GRID_CLASS = "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
+const TITLE_CLASS = "break-keep text-lg font-bold text-[#0f1e4a]";
+
 function CardBody({ card, closed }: CardBodyProps) {
   return (
     <>
       <div className="flex min-w-0 flex-col gap-2">
-        <h3 className="break-keep text-lg font-bold text-[#0f1e4a]">
+        <h3 className={TITLE_CLASS}>
           {card.title}
           {card.suffix && (
             <span className="text-sm font-medium text-[#5b6478]">
@@ -158,6 +162,29 @@ function CardBody({ card, closed }: CardBodyProps) {
       </div>
       <img src={card.art} alt="" className="h-24 w-28 shrink-0" />
     </>
+  );
+}
+
+// 관리자가 "핵심 서비스"에 등록한 카드의 줄. 외부 서비스로 가는 메뉴를 관리자가 정한다.
+function HelperRow() {
+  const cards = useProgramCategories().data?.items ?? [];
+  if (cards.length === 0) return null;
+
+  return (
+    <section className="mt-5">
+      <h2 className="mb-2.5 text-sm font-semibold text-[#2b3150]">
+        진로와 학습 도우미
+      </h2>
+      <ul className={GRID_CLASS}>
+        {cards.map((card) => (
+          <li key={card.id}>
+            <div className={CARD_CLASS}>
+              <h3 className={TITLE_CLASS}>{card.name}</h3>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -185,7 +212,7 @@ export default function Home() {
             <h2 className="mb-2.5 text-sm font-semibold text-[#2b3150]">
               {row.title}
             </h2>
-            <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <ul className={GRID_CLASS}>
               {row.cards.map((card) => {
                 const blocked = isConsultant && !card.consultantOpen;
                 const closed = blocked
@@ -211,6 +238,7 @@ export default function Home() {
             </ul>
           </section>
         ))}
+        <HelperRow />
       </div>
     </main>
   );

@@ -2,10 +2,19 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryTestProvider } from "@/lib/site/siteApi.testkit";
 import board from "@/premium/art/board.svg";
 import Home from "@/premium/Home";
 
-const state = vi.hoisted(() => ({ signedIn: true, status: "member" }));
+const state = vi.hoisted(() => ({
+  signedIn: true,
+  status: "member",
+  // 보는 사람의 기관(본인과 승인된 연결 상대).
+  tenantIds: [] as string[],
+  rows: {} as Record<string, unknown[]>,
+  failing: [] as string[],
+  held: {} as Record<string, Promise<void>>,
+}));
 
 vi.mock("@/context/AuthProvider", () => ({
   useAuth: () => ({
@@ -18,16 +27,46 @@ vi.mock("@/premium/api", () => ({
   usePremiumAccess: () => ({ data: { status: state.status } }),
 }));
 
+vi.mock("@/lib/http/client", async (importOriginal) =>
+  (await import("@/lib/site/siteApi.testkit")).siteApiModule(
+    await importOriginal<typeof import("@/lib/http/client")>(),
+    state,
+  ),
+);
+
+vi.mock("@/lib/products", () => ({
+  useMatchedTenantIds: () => ({ ids: state.tenantIds }),
+}));
+
 function renderHome() {
   render(
-    <MemoryRouter>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<p>로그인 화면</p>} />
-      </Routes>
-    </MemoryRouter>,
+    <QueryTestProvider>
+      <MemoryRouter>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/login" element={<p>로그인 화면</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryTestProvider>,
   );
 }
+
+function helper(name: string, fields: Record<string, unknown> = {}) {
+  return {
+    id: name,
+    name,
+    description: null,
+    link: "https://example.com",
+    icon_image_url: null,
+    tenant_id: null,
+    tenant_ids: ["t-a"],
+    ...fields,
+  };
+}
+
+const HELPER_ROW = "진로와 학습 도우미";
+const helperHeading = () =>
+  screen.findByRole("heading", { level: 2, name: HELPER_ROW });
 
 const titles = () =>
   screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
@@ -37,6 +76,10 @@ const card = (title: string) =>
 beforeEach(() => {
   state.signedIn = true;
   state.status = "member";
+  state.tenantIds = ["t-a"];
+  state.rows = {};
+  state.failing = [];
+  state.held = {};
 });
 
 describe("프리미엄 홈", () => {
@@ -146,5 +189,23 @@ describe("프리미엄 홈", () => {
     renderHome();
     expect(screen.getByText("로그인 화면")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 3 })).toBeNull();
+  });
+});
+
+describe("프리미엄 홈의 도우미 줄", () => {
+  it("12칸 아래에 핵심 서비스 카드 줄을 같은 그리드로 놓는다", async () => {
+    state.rows.program_categories = [helper("나의대학찾기")];
+    renderHome();
+
+    const heading = await helperHeading();
+    const headings = screen.getAllByRole("heading", { level: 2 });
+    expect(headings).toHaveLength(5);
+    expect(headings.at(-1)).toBe(heading);
+    expect(titles().at(-1)).toBe("나의대학찾기");
+    expect(screen.getAllByRole("list").at(-1)).toHaveClass(
+      "grid-cols-1",
+      "md:grid-cols-2",
+      "lg:grid-cols-3",
+    );
   });
 });
