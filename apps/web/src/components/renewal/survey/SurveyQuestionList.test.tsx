@@ -389,3 +389,29 @@ describe("SurveyQuestionList 16번 목표 대학", () => {
     expect(screen.getByText("학과 또는 모집단위")).toBeInTheDocument();
   });
 });
+
+describe("SurveyQuestionList 크기", () => {
+  it("문항 카드 사이는 1.5rem 이다", () => {
+    const { container } = render(<Harness ids={["q1", "q2"]} />);
+    expect(container.firstChild).toHaveClass("gap-6");
+    expect(container.firstChild).not.toHaveClass("gap-10");
+  });
+
+  it("척도 문장과 척도 이름은 16px 을 유지하고 라디오와 누르는 높이도 그대로다", () => {
+    render(<Harness ids={["q9"]} initial={{ q1: 3 }} />);
+    const statement = statementsFor("q9", "H")[0];
+    if (!statement) throw new Error("q9 has no statement");
+    const [desktop, mobile] = screen.getAllByText(statement.text);
+    for (const text of [desktop, mobile]) {
+      expect(text).toHaveClass("text-base");
+    }
+    const [scaleHeader, mobileLabel] = screen.getAllByText(
+      LIKERT_LEVELS.at(-1)?.label ?? "",
+    );
+    expect(scaleHeader).toHaveClass("text-base");
+    expect(mobileLabel).toHaveClass("md:text-sm", "text-ink-sub");
+    const radio = screen.getAllByRole("radio")[0];
+    expect(radio?.closest("label")).toHaveClass("py-2", "after:-top-0.5");
+    expect(radio?.nextElementSibling?.firstElementChild).toHaveClass("size-6");
+  });
+});
