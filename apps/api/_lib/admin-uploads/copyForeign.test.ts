@@ -318,3 +318,24 @@ describe("가져오지 못할 때", () => {
     expect(fake.names("banners")).toEqual(["column-body/u1-a.png"]);
   });
 });
+
+describe("URL 경계", () => {
+  const a = foreign("admin/a.png");
+  const b = foreign("admin/b.png");
+  const ownA = own("admin/a.png");
+  const ownB = own("admin/b.png");
+
+  test.each([
+    ["마크다운 괄호", `![](${a})![](${b}?t=1)`, `![](${ownA})![](${ownB})`],
+    ["붙어 있는 URL", `${a}${b}`, `${ownA}${ownB}`],
+    ["쿼리 뒤에 붙은 URL", `${a}?t=1${b}`, `${ownA}${ownB}`],
+    ["CSS url()", `url(${a}), url('${b}')`, `url(${ownA}), url('${ownB}')`],
+    [
+      "문자열로 담긴 JSON",
+      JSON.stringify(JSON.stringify({ a, b })),
+      JSON.stringify(JSON.stringify({ a: ownA, b: ownB })),
+    ],
+  ])("%s", async (_name, content, expected) => {
+    expect(await save({ content })).toEqual({ content: expected });
+  });
+});
