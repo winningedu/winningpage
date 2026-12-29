@@ -37,7 +37,6 @@ import {
   loadTopic,
 } from "#api/_lib/inquiry/db.js";
 import { stageLabel, stageOf } from "#api/_lib/inquiry/stage.js";
-import type { SessionRow } from "#api/_lib/inquiry/types.js";
 import {
   primaryAssetOf,
   primaryReliability,
@@ -95,7 +94,7 @@ const TITLE: Record<ServiceKey, string> = {
 export async function loadInquiryDesign(
   admin: Db,
   studentId: string,
-  row: SessionRow,
+  row: NonNullable<Awaited<ReturnType<typeof loadSession>>>,
 ) {
   const [assets, topicRow, planItem, designRow] = await Promise.all([
     loadAssetViews(admin, studentId, row.id),
