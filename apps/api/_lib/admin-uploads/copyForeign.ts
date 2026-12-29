@@ -3,7 +3,12 @@
 // banners 로 복사하고 URL 을 바꾼다.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { PUBLIC_BUCKET } from "#api/_lib/admin-uploads/tmp.js";
+import {
+  extensionOf,
+  IMAGE_MIME_BY_EXT,
+  isSafePath,
+  PUBLIC_BUCKET,
+} from "#api/_lib/admin-uploads/tmp.js";
 import {
   collectMatches,
   replaceMatches,
@@ -11,11 +16,16 @@ import {
 import { outboundFetch } from "#api/_lib/outbound.js";
 import type { UploadField } from "#api/_lib/types.js";
 
-// 첫 그룹은 경로다. 끊는 글자는 임시 URL 규칙과 같고, 쿼리도 통째로 잡는다.
+// 첫 그룹은 호스트, 둘째는 경로다. 끊는 글자는 임시 URL 규칙과 같고, 쿼리도 통째로 잡는다.
 const FOREIGN_URL =
-  /https:\/\/[a-z0-9]{20}\.supabase\.co\/storage\/v1\/object\/public\/banners\/([^\s"'<>()[\],?#]+)(?:\?[^\s"'<>()[\],#]*)?/g;
+  /https:\/\/([a-z0-9]{20}\.supabase\.co)\/storage\/v1\/object\/public\/banners\/([^\s"'<>()[\],?#]+)(?:\?[^\s"'<>()[\],#]*)?/g;
 
 const withoutQuery = (url: string) => url.split("?")[0] as string;
+
+function isImagePath(path: string) {
+  const ext = extensionOf(path);
+  return isSafePath(path) && ext !== null && ext in IMAGE_MIME_BY_EXT;
+}
 
 /** payload 안의 다른 프로젝트 이미지를 복사하고 URL 을 바꾼 새 payload 를 돌려준다. */
 export async function copyForeignImages<T>(
@@ -26,13 +36,18 @@ export async function copyForeignImages<T>(
   const matches = collectMatches(payload, FOREIGN_URL);
   if (matches.length === 0) return payload;
   const bucket = admin.storage.from(PUBLIC_BUCKET);
+  const ownHost = new URL(bucket.getPublicUrl("").data.publicUrl).host;
   const urls = new Map<string, string>();
-  for (const [whole, path = ""] of matches) {
+  for (const [whole, host, path = ""] of matches) {
+    if (host === ownHost || !isImagePath(path)) continue;
     const url = withoutQuery(whole);
     if (urls.has(url)) continue;
     const slash = path.lastIndexOf("/");
     const folder = path.slice(0, slash);
-    const field = Object.values(uploads).find((f) => f.folder === folder);
+    const fields = Object.values(uploads);
+    const field =
+      fields.find((f) => f.folder === folder) ??
+      fields.find((f) => f.kind === "image");
     if (!field) continue;
     const response = await outboundFetch(url, {
       direct: true,

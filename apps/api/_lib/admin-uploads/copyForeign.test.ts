@@ -60,3 +60,74 @@ describe("다른 사이트 이미지 복사", () => {
     ]);
   });
 });
+
+describe("복사 대상이 아닌 값", () => {
+  const OWN_HOST = "https://zzzzzzzzzz0123456789.supabase.co";
+  const ownSupabase = `${OWN_HOST}/storage/v1/object/public/banners/admin/u1.png`;
+
+  test("이 프로젝트의 이미지는 내려받지 않고 그대로 둔다", async () => {
+    const storage = {
+      from: () => ({
+        getPublicUrl: (path: string) => ({
+          data: {
+            publicUrl: `${OWN_HOST}/storage/v1/object/public/banners/${path}`,
+          },
+        }),
+      }),
+    };
+    const payload = { image_url: ownSupabase };
+
+    const out = await promoteForSave(
+      { storage } as never,
+      SECTIONS.galleries,
+      payload,
+    );
+
+    expect(out).toEqual(payload);
+    expect(outbound.fetch).not.toHaveBeenCalled();
+  });
+
+  test("대상 URL 이 없으면 네트워크도 스토리지도 부르지 않는다", async () => {
+    const payload = { content: own("column-body/a.png"), n: 1 };
+
+    expect(await save(payload)).toBe(payload);
+    expect(outbound.fetch).not.toHaveBeenCalled();
+    expect(fake.calls).toHaveLength(0);
+  });
+
+  test.each([
+    ["문서 파일", foreign("notice-files/u1-a.pdf")],
+    ["확장자 없음", foreign("admin/u1")],
+    ["상위 경로", foreign("admin/../u1.png")],
+    ["빈 구간", foreign("admin//u1.png")],
+    ["안전하지 않은 글자", foreign("admin/%2e%2e/u1.png")],
+    [
+      "20자가 아닌 ref",
+      foreign("admin/u1.png").replace("9.supabase", ".supabase"),
+    ],
+  ])("%s 링크는 그대로 둔다", async (_name, url) => {
+    const payload = { content: `<a href="${url}">x</a>` };
+
+    expect(await save(payload)).toEqual(payload);
+    expect(outbound.fetch).not.toHaveBeenCalled();
+    expect(uploads()).toHaveLength(0);
+  });
+});
+
+describe("복사할 폴더", () => {
+  test("같은 폴더 필드가 없으면 첫 이미지 필드 폴더로 옮긴다", async () => {
+    // galleries 의 업로드 필드 순서는 content(column-body), image_urls(admin) 이다.
+    const out = await save({ content: foreign("faq-body/u1-a.png") });
+
+    expect(out).toEqual({ content: own("column-body/u1-a.png") });
+  });
+
+  test("이미지 업로드 필드가 없는 섹션은 그대로 둔다", async () => {
+    const payload = { content: foreign("admin/u1.png") };
+
+    expect(
+      await promoteForSave(admin(), SECTIONS.columnCategories, payload),
+    ).toEqual(payload);
+    expect(outbound.fetch).not.toHaveBeenCalled();
+  });
+});
