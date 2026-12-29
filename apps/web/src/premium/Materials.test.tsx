@@ -80,14 +80,18 @@ function Location() {
   return <p data-testid="location">{pathname + search}</p>;
 }
 
-function renderScreen(url = "/premium/materials") {
+function renderScreen(
+  url = "/premium/materials",
+  screenElement = <Materials />,
+) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[url]}>
-        <Materials />
+        {screenElement}
+        <Location />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -345,19 +349,8 @@ describe("프리미엄 자료함", () => {
 });
 
 describe("정기 리포트 화면", () => {
-  const renderReports = (url = "/premium/reports") => {
-    const client = new QueryClient({
-      defaultOptions: { queries: { retry: false } },
-    });
-    render(
-      <QueryClientProvider client={client}>
-        <MemoryRouter initialEntries={[url]}>
-          <Materials regularOnly />
-          <Location />
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-  };
+  const renderReports = () =>
+    renderScreen("/premium/reports", <Materials view="regular" />);
 
   it("정기 항목과 학교 안내문만 보이고 옵션 항목과 상담 요청 버튼이 없다", async () => {
     renderReports();
@@ -384,6 +377,53 @@ describe("정기 리포트 화면", () => {
     );
     expect(screen.getByTestId("location")).toHaveTextContent(
       "/premium/reports?studentId=child-2",
+    );
+  });
+});
+
+describe("옵션 서비스 화면", () => {
+  const renderOptions = () =>
+    renderScreen("/premium/options", <Materials view="options" />);
+
+  it("옵션 항목만 보이고 정기 항목, 첨삭 결과, 학교 안내문이 없다", async () => {
+    renderOptions();
+    await section("수시면접");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "옵션 서비스" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole("region").map((r) => r.getAttribute("aria-label")),
+    ).toEqual([
+      "수시카드 리포트",
+      "수시면접",
+      "자기소개서(과기원, 사관학교)",
+      "미술활동보고서",
+    ]);
+  });
+
+  it("신청하지 않은 옵션에서 상담을 요청한다", async () => {
+    mocks.post.mockResolvedValue({ requestId: 1 });
+    renderOptions();
+    const art = await section("미술활동보고서");
+    fireEvent.click(art.getByRole("button", { name: "신청 상담 요청" }));
+    expect(await art.findByRole("status")).toHaveTextContent(
+      "상담 요청을 보냈어요",
+    );
+  });
+
+  it("학부모가 자녀를 바꿔도 옵션 서비스 주소에 남는다", async () => {
+    state.memberType = "parent";
+    renderOptions();
+    await section("수시면접");
+    fireEvent.click(screen.getByRole("link", { name: "둘째" }));
+    await vi.waitFor(() =>
+      expect(mocks.get).toHaveBeenCalledWith(
+        "premium/materials?studentId=child-2",
+        expect.anything(),
+      ),
+    );
+    expect(screen.getByTestId("location")).toHaveTextContent(
+      "/premium/options?studentId=child-2",
     );
   });
 });
