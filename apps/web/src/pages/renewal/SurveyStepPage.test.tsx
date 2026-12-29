@@ -169,3 +169,21 @@ describe("SurveyStepPage v3", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("SurveyStepPage 버튼 크기와 색", () => {
+  it("미응답 진행 버튼은 3rem 높이의 16px 이고 ink-sub 바탕이다", () => {
+    renderStep("1");
+    const cta = screen.getByRole("button", {
+      name: "모든 항목에 응답해주세요",
+    });
+    expect(cta).toHaveClass("h-12", "text-app-card-title", "bg-ink-sub");
+    expect(cta.className).not.toMatch(/text-xl|h-perf-inset|bg-line/);
+    expect(cta).toBeEnabled();
+  });
+
+  it("이전 단계로는 16px 진한 회색이다", () => {
+    renderStep("2");
+    const back = screen.getByRole("button", { name: "이전 단계로" });
+    expect(back).toHaveClass("text-app-card-title", "text-ink-sub");
+  });
+});

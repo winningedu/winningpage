@@ -151,7 +151,7 @@ export default function SurveyStepPage() {
           <button
             type="button"
             onClick={() => navigate(getStepPath(step - 1))}
-            className="rounded-sm text-base font-medium leading-5 text-[#808080] underline underline-offset-4 transition-colors duration-150 hover:text-ink focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="rounded-sm text-app-card-title font-medium text-ink-sub underline underline-offset-4 transition-colors duration-150 hover:text-ink focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             이전 단계로
           </button>
