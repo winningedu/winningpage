@@ -129,7 +129,7 @@ describe("프리미엄 홈과 게시판 라우트", () => {
     const route = matchRoutes(app.routes, "/premium/reports")?.at(-1)?.route;
     expect(route?.element).toMatchObject({
       type: Materials,
-      props: { regularOnly: true },
+      props: { view: "regular" },
     });
   });
 

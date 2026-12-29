@@ -84,7 +84,7 @@ export function toPremiumRoutes(routes: RouteObject[]): RouteObject[] {
       return [
         { path: "/", Component: Home },
         { path: "/premium/materials", Component: Materials },
-        { path: "/premium/reports", element: <Materials regularOnly /> },
+        { path: "/premium/reports", element: <Materials view="regular" /> },
         { path: "/premium/my", Component: MyServices },
         { path: "/premium/my/reports/:service/:id", Component: Report },
         GOAL_REPORT_ROUTE,

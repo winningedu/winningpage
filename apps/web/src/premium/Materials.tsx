@@ -18,17 +18,35 @@ import { Denied, isDenied } from "@/premium/RecordView";
 import ViewerGate from "@/premium/ViewerGate";
 
 interface MaterialsProps {
-  /** 정기 리포트 화면이면 옵션 항목과 자료함에만 두는 항목을 뺀다. */
-  regularOnly?: boolean;
+  /** 없으면 모든 항목을 두는 자료함이다. */
+  view?: "library" | "regular" | "options";
 }
 
 const BASE = "premium/materials";
 
 const CARD_CLASS = "space-y-2 rounded-[1.25rem] bg-white p-5 shadow-sm";
 
-const REGULAR_ITEMS = PREMIUM_ITEMS.filter(
-  (entry) => entry.kind === "정기" && !entry.libraryOnly,
-);
+const VIEWS = {
+  library: {
+    title: "정기 리포트와 옵션 서비스",
+    items: PREMIUM_ITEMS,
+    guides: true,
+  },
+  // 자료함에만 두는 항목은 뺀다.
+  regular: {
+    title: "정기 리포트",
+    items: PREMIUM_ITEMS.filter(
+      (entry) => entry.kind === "정기" && !entry.libraryOnly,
+    ),
+    guides: true,
+  },
+  // 학교 안내문은 정기 리포트 화면에 있다.
+  options: {
+    title: "옵션 서비스",
+    items: PREMIUM_ITEMS.filter((entry) => entry.kind === "옵션"),
+    guides: false,
+  },
+};
 
 function OptionConsult({ item }: { item: string }) {
   const { mutate, isPending, error, isSuccess } = useRequestOptionConsult();
@@ -55,11 +73,11 @@ function OptionConsult({ item }: { item: string }) {
 function Library({
   studentId,
   canRequest,
-  items,
+  view,
 }: {
   studentId: string;
   canRequest: boolean;
-  items: readonly (typeof PREMIUM_ITEMS)[number][];
+  view: keyof typeof VIEWS;
 }) {
   // 비우면 서버가 지금 학년도를 고른다.
   const [schoolYear, setSchoolYear] = useState<number>();
@@ -95,6 +113,7 @@ function Library({
   // 옵션 신청은 지금 학년도의 일이다. 지난 학년도를 볼 때는 버튼을 두지 않는다.
   const isCurrentYear = current.data?.schoolYear === summary.data.schoolYear;
   const list = files.data.items;
+  const { items, guides: showGuides } = VIEWS[view];
   const guides = list.filter((file) => file.kind === "안내문");
   return (
     <div className="space-y-4">
@@ -138,37 +157,38 @@ function Library({
           </section>
         );
       })}
-      <section aria-label="학교 안내문" className={CARD_CLASS}>
-        <h2 className="font-bold text-[#0f1e4a]">학교 안내문</h2>
-        {guides.length === 0 && <p>준비 중</p>}
-        <FileList
-          base={BASE}
-          studentId={studentId}
-          files={guides}
-          canEdit={false}
-        />
-      </section>
+      {showGuides && (
+        <section aria-label="학교 안내문" className={CARD_CLASS}>
+          <h2 className="font-bold text-[#0f1e4a]">학교 안내문</h2>
+          {guides.length === 0 && <p>준비 중</p>}
+          <FileList
+            base={BASE}
+            studentId={studentId}
+            files={guides}
+            canEdit={false}
+          />
+        </section>
+      )}
     </div>
   );
 }
 
-export default function Materials({ regularOnly = false }: MaterialsProps) {
-  const items = regularOnly ? REGULAR_ITEMS : PREMIUM_ITEMS;
+export default function Materials({ view = "library" }: MaterialsProps) {
   return (
     <main className="min-h-screen bg-[#f6f8fb] pt-16">
       <div className="mx-auto max-w-180 space-y-4 px-5 py-10">
         <h1 className="text-xl font-bold text-[#0f1e4a]">
-          {regularOnly ? "정기 리포트" : "정기 리포트와 옵션 서비스"}
+          {VIEWS[view].title}
         </h1>
         <ViewerGate
           own={(userId) => (
-            <Library studentId={userId} items={items} canRequest />
+            <Library studentId={userId} view={view} canRequest />
           )}
           child={(childId) => (
             <Library
               key={childId}
               studentId={childId}
-              items={items}
+              view={view}
               canRequest={false}
             />
           )}
