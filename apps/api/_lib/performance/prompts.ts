@@ -173,6 +173,16 @@ ${CORE_PRINCIPLES}
 불확실한 정보는 절대 임의로 추가하지 마세요.
 `.trim();
 
+/** 첨부가 생활기록부일 때 모델이 내는 한 줄. */
+export const GUIDE_RECORD_BOOK_MARKER = "RECORD_BOOK_DETECTED";
+
+/** `GUIDE_EXTRACTION_SYSTEM` 원문은 그대로 두고 호출할 때 뒤에 붙인다. */
+export const GUIDE_RECORD_BOOK_RULE = `
+[생활기록부 확인: 위 형식보다 먼저 판단]
+첨부가 학교생활기록부의 전체나 일부를 찍거나 캡처하거나 그대로 옮긴 것이면 위 형식을 따르지 말고 ${GUIDE_RECORD_BOOK_MARKER} 한 줄만 출력하세요. 여러 장 가운데 하나라도 그러면 해당합니다.
+안내문이나 보고서가 '세부능력 및 특기사항에 기록될 수 있음'처럼 생활기록부를 말하기만 하면 생활기록부가 아닙니다. 이때는 위 형식대로 추출하세요.
+`.trim();
+
 /**
  * 사용자 프롬프트(이미지 뒤에 붙는 텍스트 파트). 원문 `analyze-assessment-storage.js:117`.
  * 1장일 때는 이 문장 그대로 나간다.
@@ -203,7 +213,7 @@ export function buildGuideExtractionUserPrompt(pageCount: number) {
  * 안내문 추출 프롬프트 버전. 프롬프트 문자열을 손대면 반드시 함께 올린다.
  * 기록 위치는 이 파일 상단 「버전 문자열을 어디에 기록하는가」 참조.
  */
-export const GUIDE_PROMPT_VERSION = "guide-v1";
+export const GUIDE_PROMPT_VERSION = "guide-v2";
 
 // ─────────────────────────────────────────────────────────────────────
 // CROSS_SUBJECT_CONNECTION_GUIDE — 교과 연계 매트릭스 11조

@@ -10,6 +10,7 @@
 //   → 413 { error:{code:'FILE_TOO_LARGE'} }        (실측 재검증 위반)
 //   → 415 { error:{code:'UNSUPPORTED_MIME'} }      (실측 재검증 위반)
 //   → 422 { error:{code:'GUIDE_PARSE_FAILED'} }   (무차감)
+//   422 RECORD_BOOK_DETECTED 도 무차감이고, 원본과 첨부 행을 지운다.
 //   → 429 { error:{code:'ANALYSIS_LIMIT_REACHED'} }
 //   → 502 { error:{code:'VISION_UPSTREAM_FAILED'} } (무차감)
 //
@@ -122,6 +123,8 @@ import {
   buildGuideExtractionUserPrompt,
   GUIDE_EXTRACTION_SYSTEM,
   GUIDE_PROMPT_VERSION,
+  GUIDE_RECORD_BOOK_MARKER,
+  GUIDE_RECORD_BOOK_RULE,
 } from "#api/_lib/performance/prompts.js";
 import {
   hasPaidServiceAccess,
@@ -547,7 +550,7 @@ export const analyzeGuide = userFactory
 
       try {
         text = await callVision(
-          GUIDE_EXTRACTION_SYSTEM,
+          `${GUIDE_EXTRACTION_SYSTEM}\n\n${GUIDE_RECORD_BOOK_RULE}`,
           images,
           buildGuideExtractionUserPrompt(images.length),
           { abortSignal: abortController.signal, telemetry: trace },
@@ -591,6 +594,20 @@ export const analyzeGuide = userFactory
           {
             charged: false,
           },
+        );
+      }
+
+      if (guideText.includes(GUIDE_RECORD_BOOK_MARKER)) {
+        // 아래에서 예외가 나도 catch 가 행을 failed 로 바꾸지 않게 비운다(pending 이어야 24시간 정리가 집는다).
+        const ids = analyzedIds;
+        analyzedIds = null;
+        await discardRecordBook(supabaseAdmin, ids, verified.measured);
+        return fail(
+          c,
+          422,
+          "RECORD_BOOK_DETECTED",
+          "생활기록부로 보여서 올릴 수 없어요. 파일은 지웠고 내용은 저장하지 않았어요. 학교에서 받은 수행평가 안내문을 올려 주세요.",
+          { charged: false },
         );
       }
 
@@ -805,6 +822,38 @@ async function removeObjects(
       "performance/analyze-guide 위반 첨부 장부 마감 실패:",
       closeError,
     );
+  }
+}
+
+/**
+ * 생활기록부로 판단한 첨부를 원본과 행까지 지운다. `upload-url`은 남은 행을 모두 5장과 25MB에 세므로
+ * 행을 지워야 같은 세션에서 다시 올릴 수 있다. 원본을 못 지우면 행을 남기고 `pending`으로 돌려
+ * 24시간 정리(`cleanup-attachments`)가 다시 지우게 한다.
+ */
+async function discardRecordBook(
+  supabaseAdmin: SupabaseAdmin,
+  ids: string[],
+  items: MeasuredItem[],
+) {
+  const { error: removeError } = await supabaseAdmin.storage
+    .from(BUCKET)
+    .remove(items.map((item) => item.path));
+
+  if (removeError) {
+    console.error(
+      "performance/analyze-guide 생활기록부 원본 삭제 실패:",
+      removeError,
+    );
+  }
+
+  const table = supabaseAdmin.from("performance_attachments");
+  const { error } = await (removeError
+    ? table.update({ ocr_status: "pending", ocr_text: null })
+    : table.delete()
+  ).in("id", ids);
+
+  if (error) {
+    console.error("performance/analyze-guide 생활기록부 행 정리 실패:", error);
   }
 }
 
