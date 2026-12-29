@@ -96,9 +96,20 @@ export const FORBIDDEN_OUTPUT_PHRASES: readonly string[] = [
 
 const stripSpaces = (v: string): string => v.replace(/\s+/g, "");
 
+/** 금지 표현의 글자를 품었어도 써도 되는 과학 용어. */
+const ALLOWED_SCIENCE_TERMS: readonly string[] = [
+  "조작 변인",
+  "변인 조작",
+  "조작적 정의",
+];
+
 /** 텍스트에서 발견된 금지 산출 표현(사전 원문, 사전 순서). */
 export function findForbiddenPhrases(text: string): string[] {
-  const compact = stripSpaces(text);
+  // 지운 자리의 앞뒤 글자가 붙어 새 금지 표현이 되지 않게 구분자를 남긴다.
+  const compact = ALLOWED_SCIENCE_TERMS.reduce(
+    (rest, term) => rest.replaceAll(stripSpaces(term), "|"),
+    stripSpaces(text),
+  );
   return FORBIDDEN_OUTPUT_PHRASES.filter((p) =>
     compact.includes(stripSpaces(p)),
   );

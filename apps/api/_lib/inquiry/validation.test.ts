@@ -37,6 +37,30 @@ describe("금지 산출 사전", () => {
     expect(findForbiddenPhrases("자료의 한계를 밝힌다")).toEqual([]);
   });
 
+  it.each([
+    "조작 변인",
+    "조작변인",
+    "변인 조작",
+    "변인조작",
+    "조작적 정의",
+    "조작적정의",
+  ])("과학 용어 %s 는 금지 표현으로 잡지 않는다", (term) => {
+    expect(findForbiddenPhrases(`이 실험의 ${term}를 정한다`)).toEqual([]);
+  });
+
+  it.each([
+    "자료를 조작했다",
+    "결과 조작",
+    "조작이 의심된다",
+    "조작 변인을 정했지만 결과를 조작했다",
+  ])("과학 용어가 아닌 조작은 잡는다: %s", (text) => {
+    expect(findForbiddenPhrases(text)).toEqual(["조작"]);
+  });
+
+  it("과학 용어를 걷어 낸 앞뒤 글자를 붙여 금지 표현을 만들지 않는다", () => {
+    expect(findForbiddenPhrases("표 조작 변인 절")).toEqual([]);
+  });
+
   it("여러 개를 중복 없이 돌려준다", () => {
     const found = findForbiddenPhrases("표절 표절 대필 학생부 등급");
     expect(found).toEqual(["표절", "대필", "학생부 등급"]);
