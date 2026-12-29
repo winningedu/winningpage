@@ -910,4 +910,13 @@ describe("SurveyStepShell 제목 크기", () => {
     expect(title.parentElement).toHaveClass("max-w-149", "gap-3");
     expect(title.parentElement).not.toHaveClass("max-w-perf-bubble");
   });
+
+  it("제목 묶음, 카드 묶음, 아래 영역 사이는 2.5rem 이다", () => {
+    accessMock.mockResolvedValue({ ...denied(null), allowed: true });
+    renderShell();
+    const column = screen.getByRole("heading", { level: 1 }).parentElement
+      ?.parentElement;
+    expect(column).toHaveClass("gap-10");
+    expect(column).not.toHaveClass("gap-perf-inset");
+  });
 });

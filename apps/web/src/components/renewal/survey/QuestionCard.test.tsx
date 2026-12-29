@@ -49,3 +49,16 @@ describe("QuestionCard 크기와 색", () => {
     );
   });
 });
+
+describe("QuestionCard 여백", () => {
+  it("카드 상하 여백은 2rem 이고 좌우 여백은 그대로다", () => {
+    const { container } = renderCard();
+    expect(container.firstChild).toHaveClass(
+      "py-8",
+      "px-6",
+      "sm:px-10",
+      "wide:px-perf-inset",
+    );
+    expect(container.firstChild).not.toHaveClass("sm:py-10");
+  });
+});

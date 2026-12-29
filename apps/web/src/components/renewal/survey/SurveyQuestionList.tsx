@@ -81,7 +81,7 @@ export default function SurveyQuestionList({
   // null until q1 is answered; only q11 and q12 depend on it
   const track = draftTrack(answers);
   return (
-    <div className="flex w-full flex-col items-start gap-10">
+    <div className="flex w-full flex-col items-start gap-6">
       {questionIds.map((id) => {
         const question = SURVEY_V3_QUESTIONS.find((q) => q.id === id);
         if (!question) return null;
