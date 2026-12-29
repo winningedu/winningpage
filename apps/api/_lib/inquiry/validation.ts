@@ -96,15 +96,6 @@ export const FORBIDDEN_OUTPUT_PHRASES: readonly string[] = [
 
 const stripSpaces = (v: string): string => v.replace(/\s+/g, "");
 
-/** 금지 표현의 글자를 품었어도 써도 되는 과학 용어. */
-export const ALLOWED_SCIENCE_TERMS: readonly string[] = [
-  "조작 변인",
-  "변인 조작",
-  "조작적 정의",
-  "변인을 조작",
-  "조작적으로 정의",
-];
-
 // "조작"은 학생이 자료나 결과를 꾸몄다는 꼴만 잡는다. 실험 조건을 바꾼다는 뜻은 막지 않는다.
 const DATA_WORDS = "자료|데이터|수치|측정값|기록|통계|보고서|출처|인용|증거";
 // 뒤에 이 말이 오면 실험 조건 이야기다.
