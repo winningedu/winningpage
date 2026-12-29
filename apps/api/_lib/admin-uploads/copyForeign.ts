@@ -30,8 +30,9 @@ interface ForeignImage {
 }
 
 // 첫 그룹은 호스트, 둘째는 경로다. 끊는 글자는 임시 URL 규칙과 같고, 쿼리도 통째로 잡는다.
+// 경로에는 슬래시가 들어가므로 붙어 있는 다음 URL 앞에서 끊고, 문자열에 담긴 JSON 의 \" 앞에서도 끊는다.
 const FOREIGN_URL =
-  /https:\/\/([a-z0-9]{20}\.supabase\.co)\/storage\/v1\/object\/public\/banners\/([^\s"'<>()[\],?#]+)(?:\?[^\s"'<>()[\],#]*)?/g;
+  /https:\/\/([a-z0-9]{20}\.supabase\.co)\/storage\/v1\/object\/public\/banners\/((?:(?!https?:\/\/)[^\s"'<>()[\],?#\\])+)(?:\?(?:(?!https?:\/\/)[^\s"'<>()[\],#\\])*)?/g;
 
 const withoutQuery = (url: string) => url.split("?")[0] as string;
 
