@@ -1,16 +1,9 @@
 /**
  * QuestionCard
- * Figma: hsokTD6OilcNEXyCR24sn4 / 1889:13222 ("설문조사 선택한 상태")
  *
  * 번호 배지 + 카테고리 라벨 + 질문 타이틀 + 보조문구를 감싸는 카드 셸.
  * 실제 선택 UI(OptionGroup 등)는 children으로 전달한다.
- *
- * 시안 실측 (1889:10745 외):
- *   카드 radius 40 (2.5rem) / padding 상하 40 (2.5rem) 좌우 60 (3.75rem)
- *   번호 배지 40×40 (2.5rem) radius 8 (0.5rem) bg #D7D7D7, 숫자 #808080
- *   배지 ↔ 카테고리 라벨 gap 20 (1.25rem) / 배지행 ↔ 질문 gap 12 (0.75rem)
- *   질문 ↔ 보조문구 gap 0 (1889:8804 h40 → 1889:8805 y40) / 질문블록 ↔ 입력영역 gap 20 (1.25rem)
- *   질문 24px Medium — 시안 line-height 20px는 아티팩트라 정상 행간 1.4를 적용한다.
+ * 글자 크기는 이용 화면 기준(index.css 의 text-app-*)을 따른다.
  *
  * maxSelect가 있는 복수선택 문항은 헤더 우측에 `2 / 3` 카운터를 노출한다
  * (SPEC-fd-ver3-v2 §9-A3 — disabled 만으로는 이유가 전달되지 않는다).
@@ -56,12 +49,12 @@ export default function QuestionCard({
   const counterReached = showCounter && selectedCount >= maxSelect!;
 
   return (
-    // 좌우 padding 60(3.75rem)은 시안 전제(컨테이너 1164 / 카드 콘텐츠 992)가 실제로 확보되는
+    // 좌우 padding 60(3.75rem)은 컨테이너 1164 / 카드 콘텐츠 992 가 실제로 확보되는
     // wide(1184) 부터만 켠다. lg(1024) 에 걸어 두면 1024~1183 에서 콘텐츠 폭을 40px 더 갉아
-    // 리커트 척도 컬럼이 77.0px 까지 눌린다(→ 80.7px). ≥1184 는 60 그대로라 시안 정합 불변.
+    // 리커트 척도 컬럼이 77.0px 까지 눌린다(sm:px-10 이면 80.7px). ≥1184 는 60 그대로다.
     <div
       id={questionId != null ? `q-${questionId}` : undefined}
-      className={`flex w-full scroll-mt-20 flex-col items-start gap-3 rounded-[1.75rem] bg-white px-6 py-8 ring-4 ring-offset-4 transition-shadow duration-700 sm:rounded-[2.5rem] sm:px-10 sm:py-10 wide:px-perf-inset ${
+      className={`flex w-full scroll-mt-20 flex-col items-start gap-3 rounded-[1.75rem] bg-white px-6 py-8 ring-4 ring-offset-4 transition-shadow duration-700 sm:rounded-[2.5rem] sm:px-10 wide:px-perf-inset ${
         highlighted
           ? "ring-[#FDB022] ring-offset-[#FBFAFA]"
           : "ring-transparent ring-offset-transparent"
@@ -72,12 +65,12 @@ export default function QuestionCard({
           <div className="flex w-full items-center justify-between gap-5">
             <div className="flex items-center gap-5">
               {number != null && (
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-line text-xl font-medium leading-5 text-[#808080]">
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-line text-app-card-title font-medium text-ink">
                   {number}
                 </span>
               )}
               {category && (
-                <p className="text-base font-medium leading-5 text-line">
+                <p className="text-app-label font-medium text-ink-sub">
                   {category}
                 </p>
               )}
@@ -86,8 +79,8 @@ export default function QuestionCard({
             {showCounter && (
               <p
                 aria-live="polite"
-                className={`shrink-0 text-sm font-medium leading-5 ${
-                  counterReached ? "text-primary" : "text-[#808080]"
+                className={`shrink-0 text-app-label font-medium ${
+                  counterReached ? "text-primary" : "text-ink-sub"
                 }`}
               >
                 {selectedCount} / {maxSelect}
@@ -96,11 +89,11 @@ export default function QuestionCard({
           </div>
 
           <div className="flex flex-col gap-0">
-            <h3 className="break-keep whitespace-pre-line text-xl font-medium leading-[1.4] text-ink sm:text-2xl">
+            <h3 className="break-keep whitespace-pre-line text-app-section font-medium text-ink">
               {title}
             </h3>
             {helper && (
-              <p className="break-keep text-base font-medium leading-5 text-line">
+              <p className="break-keep text-app-label font-medium text-ink-sub">
                 {helper}
               </p>
             )}

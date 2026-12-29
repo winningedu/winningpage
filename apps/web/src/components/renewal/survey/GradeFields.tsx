@@ -108,7 +108,7 @@ export function NumberField({
         const raw = event.target.value;
         if (raw === "" || rule.pattern.test(raw)) onChange(raw);
       }}
-      className="h-17 w-full max-w-50 rounded-lg border-line bg-white text-center text-xl text-ink-title md:text-xl"
+      className="h-11 w-full max-w-50 rounded-lg border-line bg-white text-center text-app-card-title text-ink-title md:text-app-card-title"
     />
   );
 }
@@ -157,6 +157,7 @@ export function MockGradesField({
     <div className="flex w-full flex-col gap-5">
       <NativeSelect
         aria-label={title}
+        className="[&_select]:h-11 [&_select]:text-app-card-title"
         value={month === undefined ? "" : String(month)}
         onChange={(event) =>
           onChange({
