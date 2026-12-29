@@ -123,7 +123,7 @@ describe("프리미엄 홈", () => {
     ["학습코칭 종합현황표", "/premium/overview"],
     ["MY서비스", "/premium/my"],
     ["정기 리포트", "/premium/reports"],
-    ["옵션 서비스(해당학생)", "/premium/materials"],
+    ["옵션 서비스(해당학생)", "/premium/options"],
     ["게시판", "/info/column"],
   ])("%s 칸은 %s 로 간다", (title, to) => {
     renderHome();

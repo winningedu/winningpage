@@ -332,6 +332,9 @@ describe("컨설턴트의 첫 화면", () => {
 const MENTOR =
   "멘토와 함께 진행하는 서비스입니다. 학교 안내문이 있으면 멘토에게 전달해 주세요. 결과자료는 MY서비스에서 확인할 수 있습니다";
 
+const TOGETHER = "위닝에듀가 함께해요";
+const PHOTO = "위닝에듀 단체 사진";
+
 describe("멘토와 함께하는 3종(MTR-001)", () => {
   it.each([
     "/app/performance",
@@ -355,6 +358,30 @@ describe("멘토와 함께하는 3종(MTR-001)", () => {
     expect(
       screen.getAllByRole("link").map((link) => link.getAttribute("href")),
     ).toEqual(["/premium/materials", "/premium/my"]);
+  });
+
+  it("안내 문장 위에 함께해요 문구와 단체 사진을 차례로 보인다", async () => {
+    mocks.get.mockResolvedValue(verdict("member"));
+    renderAt("/app/performance");
+    const sentence = await screen.findByText(MENTOR);
+    const line = screen.getByText(TOGETHER);
+    const photo = screen.getByRole("img", { name: PHOTO });
+    expect(line.compareDocumentPosition(photo)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(photo.compareDocumentPosition(sentence)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    expect(photo).toHaveAttribute("width", "1280");
+    expect(photo).toHaveAttribute("height", "720");
+  });
+
+  it("다른 안내 화면에는 문구와 사진이 없다", async () => {
+    mocks.get.mockResolvedValue(verdict("not_member"));
+    renderAt("/app/performance");
+    expect(await screen.findByText(LINE)).toBeInTheDocument();
+    expect(screen.queryByText(TOGETHER)).not.toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: PHOTO })).not.toBeInTheDocument();
   });
 
   it.each(["/app/goal", "/app/growth", "/premium/my/reports/performance/s1"])(
