@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
 import { formatGradeLabel } from "@winning/core/report/formatGradeLabel.js";
-import type { ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import GoalPageHeader from "@/components/goal/GoalPageHeader";
 import DesignBody from "@/components/inquiry/design/DesignBody";
@@ -10,8 +9,10 @@ import {
   useInquiryShell,
 } from "@/components/inquiry/InquiryShellContext";
 import { INQUIRY_PATHS } from "@/components/inquiry/inquiryPaths";
+import FinalBodySection from "@/components/inquiry/reports/FinalBodySection";
 import FinalFieldsTable from "@/components/inquiry/reports/FinalFieldsTable";
 import LoadError, { errorCode } from "@/components/inquiry/reports/LoadError";
+import ReportSection from "@/components/inquiry/reports/ReportSection";
 import {
   formatReportDate,
   resumePath,
@@ -48,28 +49,6 @@ function BackLink() {
     >
       보관함으로
     </Link>
-  );
-}
-
-function Section({
-  id,
-  title,
-  children,
-}: {
-  id: string;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      aria-labelledby={id}
-      className="flex flex-col gap-4 rounded-xl border border-border bg-white p-6"
-    >
-      <h2 id={id} className="text-app-card-title font-bold text-ink-strong">
-        {title}
-      </h2>
-      {children}
-    </section>
   );
 }
 
@@ -205,46 +184,27 @@ export default function ReportDetailPage() {
                 : []),
             ]}
           />
-          <Section id="inquiry-detail-design" title="설계 리포트">
+          <ReportSection id="inquiry-detail-design" title="설계 리포트">
             {design && topic ? (
               <DesignBody design={design} topic={topic} compact />
             ) : (
               <Missing text="설계 리포트가 아직 없어요" />
             )}
-          </Section>
-          <Section id="inquiry-detail-evaluation" title="평가 리포트">
+          </ReportSection>
+          <ReportSection id="inquiry-detail-evaluation" title="평가 리포트">
             {evaluation ? (
               <EvaluationBody evaluation={evaluation} compact />
             ) : (
               <Missing text="평가 리포트가 아직 없어요" />
             )}
-          </Section>
+          </ReportSection>
           {final ? (
-            <Section id="inquiry-detail-final" title="확정 저장 내용">
+            <ReportSection id="inquiry-detail-final" title="확정 저장 내용">
               <FinalFieldsTable fields={final} />
-            </Section>
+            </ReportSection>
           ) : null}
           {copyBody !== null ? (
-            <section
-              aria-label="최종 본문"
-              className="flex flex-col gap-4 rounded-xl border border-border bg-white p-6"
-            >
-              <h2 className="text-app-card-title font-bold text-ink-strong">
-                최종 본문
-              </h2>
-              <div className="flex select-text flex-col gap-5">
-                {bodyEntries.map((entry) => (
-                  <div key={entry.id} className="flex flex-col gap-1">
-                    <h3 className="text-app-body font-semibold text-ink-strong">
-                      {entry.heading}
-                    </h3>
-                    <p className="whitespace-pre-wrap text-app-body leading-[1.9] text-ink-strong">
-                      {entry.body}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </section>
+            <FinalBodySection entries={bodyEntries} />
           ) : null}
         </div>
         {copyBody !== null ? (
