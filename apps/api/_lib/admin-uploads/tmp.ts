@@ -32,7 +32,7 @@ export const SIGNED_URL_TTL_SECONDS = 7200;
 /** 필드에 maxBytes 가 없을 때의 한도. 버킷 file_size_limit(데이터 SQL)과 같은 값이다. */
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
-const IMAGE_MIME_BY_EXT: Readonly<Record<string, string>> = {
+export const IMAGE_MIME_BY_EXT: Readonly<Record<string, string>> = {
   png: "image/png",
   jpg: "image/jpeg",
   jpeg: "image/jpeg",
@@ -190,6 +190,12 @@ export async function uploadSectionKey(c: Context): Promise<string> {
 
 const SAFE_PATH = /^[A-Za-z0-9/_.-]+$/;
 
+/** 안전한 글자만, 빈 구간과 . 와 .. 없음, 앞 슬래시 없음. */
+export function isSafePath(path: string): boolean {
+  if (!SAFE_PATH.test(path)) return false;
+  return path.split("/").every((s) => s !== "" && s !== "." && s !== "..");
+}
+
 /**
  * banners 삭제 경로 규칙: 안전한 글자만, 빈 구간과 . 와 .. 없음, 앞 슬래시 없음,
  * 그리고 섹션 업로드 폴더 아래여야 한다.
@@ -198,9 +204,7 @@ export function isDeletablePath(
   path: string,
   folders: readonly string[],
 ): boolean {
-  if (!SAFE_PATH.test(path)) return false;
-  const segments = path.split("/");
-  if (segments.some((s) => s === "" || s === "." || s === "..")) return false;
+  if (!isSafePath(path)) return false;
   return folders.some((folder) => path.startsWith(`${folder}/`));
 }
 
