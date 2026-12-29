@@ -14,6 +14,22 @@ const foreign = (path: string) =>
 const own = (path: string) =>
   `https://storage.test/storage/v1/object/public/banners/${path}`;
 
+/** 올린 이름은 매번 달라서, 본문이 원본 URL 인 파일을 찾아 그 사본의 URL 을 돌려준다. */
+async function copyOf(source: string) {
+  const bucket = fake.storage.from("banners");
+  for (const name of fake.names("banners")) {
+    const { data } = await bucket.download(name);
+    if ((await data?.text()) === source) return own(name);
+  }
+  throw new Error(`no copy of ${source}`);
+}
+
+const UUID =
+  "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}";
+/** 새 이름으로 folder 아래에 올린 사본의 URL. */
+const copyIn = (folder: string) =>
+  expect.stringMatching(new RegExp(`^${own(`${folder}/${UUID}\\.png`)}$`));
+
 const image = (body = "png", contentType = "image/png") =>
   new Response(body, { headers: { "content-type": contentType } });
 
@@ -26,7 +42,7 @@ const uploads = () => fake.calls.filter((c) => c.op === "upload");
 beforeEach(() => {
   fake = createFakeStorage();
   outbound.fetch.mockReset();
-  outbound.fetch.mockImplementation(async () => image());
+  outbound.fetch.mockImplementation(async (url: string) => image(url));
 });
 
 describe("다른 사이트 이미지 복사", () => {
@@ -39,7 +55,8 @@ describe("다른 사이트 이미지 복사", () => {
 
     const out = await save(payload);
 
-    const expected = own("column-body/u1-a.png");
+    const expected = await copyOf(url);
+    expect(expected).toEqual(copyIn("column-body"));
     expect(out).toEqual({
       content_json: [{ type: "image", props: { url: expected } }],
       content: `<img src="${expected}">`,
@@ -53,11 +70,34 @@ describe("다른 사이트 이미지 복사", () => {
         bucket: "banners",
         op: "upload",
         args: [
-          "column-body/u1-a.png",
+          expected.slice(own("").length),
           { contentType: "image/png", upsert: false },
         ],
       },
     ]);
+  });
+
+  test("이름이 같은 서로 다른 원본은 각자의 내용을 가진 두 파일이 된다", async () => {
+    const a = foreign("admission/logos/korea.png");
+    const b = foreign("landing/acceptance/korea.png");
+
+    const out = await save({ image_urls: [a, b] });
+
+    expect(out).toEqual({ image_urls: [await copyOf(a), await copyOf(b)] });
+    expect(fake.names("banners")).toHaveLength(2);
+  });
+
+  test("이 사이트에 같은 이름의 파일이 있어도 다시 쓰거나 덮지 않는다", async () => {
+    fake.put("banners", { name: "admin/korea.png", body: "mine" });
+    const source = foreign("admin/korea.png");
+
+    const out = await save({ image_urls: [source] });
+
+    expect(out).toEqual({ image_urls: [await copyOf(source)] });
+    const { data } = await fake.storage
+      .from("banners")
+      .download("admin/korea.png");
+    expect(await data?.text()).toBe("mine");
   });
 });
 
@@ -119,7 +159,7 @@ describe("복사할 폴더", () => {
     // galleries 의 업로드 필드 순서는 content(column-body), image_urls(admin) 이다.
     const out = await save({ content: foreign("faq-body/u1-a.png") });
 
-    expect(out).toEqual({ content: own("column-body/u1-a.png") });
+    expect(out).toEqual({ content: copyIn("column-body") });
   });
 
   test("이미지 업로드 필드가 없는 섹션은 그대로 둔다", async () => {
@@ -270,7 +310,7 @@ describe("가져오지 못할 때", () => {
         image_urls: [gone, foreign("admin/ok.png")],
       });
 
-      expect(out).toEqual({ image_urls: [gone, own("admin/ok.png")] });
+      expect(out).toEqual({ image_urls: [gone, copyIn("admin")] });
       expect(uploads()).toHaveLength(1);
     },
   );
@@ -303,39 +343,39 @@ describe("가져오지 못할 때", () => {
     expect(uploads()).toHaveLength(0);
   });
 
-  test("올리기에 실패하고 도착지도 없으면 503", async () => {
+  test("올리기에 실패하면 503", async () => {
     fake.failures.push({ op: "upload" });
 
     await expect(save({ content })).rejects.toMatchObject(unavailable);
-  });
-
-  test("이미 복사한 이미지를 다시 저장하면 그대로 끝난 것으로 본다", async () => {
-    await save({ content });
-
-    expect(await save({ content })).toEqual({
-      content: own("column-body/u1-a.png"),
-    });
-    expect(fake.names("banners")).toEqual(["column-body/u1-a.png"]);
   });
 });
 
 describe("URL 경계", () => {
   const a = foreign("admin/a.png");
   const b = foreign("admin/b.png");
-  const ownA = own("admin/a.png");
-  const ownB = own("admin/b.png");
+  type Join = (a: string, b: string) => string;
 
-  test.each([
-    ["마크다운 괄호", `![](${a})![](${b}?t=1)`, `![](${ownA})![](${ownB})`],
-    ["붙어 있는 URL", `${a}${b}`, `${ownA}${ownB}`],
-    ["쿼리 뒤에 붙은 URL", `${a}?t=1${b}`, `${ownA}${ownB}`],
-    ["CSS url()", `url(${a}), url('${b}')`, `url(${ownA}), url('${ownB}')`],
+  test.each<[string, Join, Join]>([
+    [
+      "마크다운 괄호",
+      (x, y) => `![](${x})![](${y}?t=1)`,
+      (x, y) => `![](${x})![](${y})`,
+    ],
+    ["붙어 있는 URL", (x, y) => `${x}${y}`, (x, y) => `${x}${y}`],
+    ["쿼리 뒤에 붙은 URL", (x, y) => `${x}?t=1${y}`, (x, y) => `${x}${y}`],
+    [
+      "CSS url()",
+      (x, y) => `url(${x}), url('${y}')`,
+      (x, y) => `url(${x}), url('${y}')`,
+    ],
     [
       "문자열로 담긴 JSON",
-      JSON.stringify(JSON.stringify({ a, b })),
-      JSON.stringify(JSON.stringify({ a: ownA, b: ownB })),
+      (x, y) => JSON.stringify(JSON.stringify({ x, y })),
+      (x, y) => JSON.stringify(JSON.stringify({ x, y })),
     ],
-  ])("%s", async (_name, content, expected) => {
-    expect(await save({ content })).toEqual({ content: expected });
+  ])("%s", async (_name, written, saved) => {
+    const out = await save({ content: written(a, b) });
+
+    expect(out).toEqual({ content: saved(await copyOf(a), await copyOf(b)) });
   });
 });

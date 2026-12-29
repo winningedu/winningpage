@@ -345,14 +345,16 @@ describe("POST /api/admin/sections/:key", () => {
         {
           type: "image",
           props: {
-            url: "https://storage.test/storage/v1/object/public/banners/column-body/u1-a.png",
+            url: expect.stringMatching(
+              /^https:\/\/storage\.test\/storage\/v1\/object\/public\/banners\/column-body\/[0-9a-f-]{36}\.png$/,
+            ),
           },
         },
       ],
     });
     expect(
       (kit.fake as ReturnType<typeof createFakeStorage>).names("banners"),
-    ).toEqual(["column-body/u1-a.png"]);
+    ).toEqual([expect.stringMatching(/^column-body\/[0-9a-f-]{36}\.png$/)]);
   });
 
   describe("임시 업로드", () => {
