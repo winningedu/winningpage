@@ -48,15 +48,42 @@ describe("ScheduleInput 행 오류", () => {
     ).not.toHaveAttribute("aria-invalid");
   });
 
-  it("날짜와 과목 입력은 데스크톱에서도 text-xl 을 유지한다(QA 2026-11-26 6-2)", () => {
+  it("날짜와 과목 입력은 데스크톱에서도 16px 아래로 작아지지 않는다(QA 2026-11-26 6-2)", () => {
     renderRows([{ kind: "PERF", date: "2026-12-20", subject: "" }]);
     for (const name of [
       `${SCHEDULE_FIELD_LABELS.date} 1`,
       `${SCHEDULE_FIELD_LABELS.subject} 1`,
     ]) {
       const input = screen.getByLabelText(name);
-      expect(input).toHaveClass("md:text-xl");
+      expect(input).toHaveClass(
+        "h-11",
+        "text-app-card-title",
+        "md:text-app-card-title",
+        "text-ink-title",
+      );
       expect(input).not.toHaveClass("md:text-sm");
+      expect(input).not.toHaveClass("text-base");
+      expect(input).not.toHaveClass("h-8");
+    }
+  });
+
+  it("일정 종류 고르기는 안쪽 select 가 2.75rem 높이의 16px 이다", () => {
+    renderRows([{ kind: "PERF", date: "2026-12-20", subject: "" }]);
+    const select = screen.getByLabelText(`${SCHEDULE_FIELD_LABELS.kind} 1`);
+    expect(select.parentElement).toHaveClass(
+      "[&_select]:h-11",
+      "[&_select]:text-app-card-title",
+    );
+    expect(select.closest("label")).toHaveClass("text-ink-sub");
+  });
+
+  it("일정 추가와 삭제 버튼은 2.75rem 높이의 16px 이다", () => {
+    renderRows([{ kind: "PERF", date: "2026-12-20", subject: "" }]);
+    for (const name of ["일정 추가", "삭제"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toHaveClass("h-11", "text-app-card-title");
+      expect(button).not.toHaveClass("h-8");
+      expect(button).not.toHaveClass("text-sm");
     }
   });
 

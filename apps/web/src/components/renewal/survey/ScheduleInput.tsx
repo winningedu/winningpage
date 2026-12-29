@@ -52,7 +52,7 @@ const INCOMPLETE_ROW_MESSAGE = (() => {
 const EMPTY_ROW: ScheduleRow = { kind: "", date: "", subject: "" };
 
 const fieldClass =
-  "h-17 rounded-perf-modal border-line bg-white px-5 text-xl text-ink-title md:text-xl";
+  "h-11 rounded-perf-modal border-line bg-white px-5 text-app-card-title text-ink-title md:text-app-card-title";
 
 /**
  * q13 schedule input: up to maxEvents dated events (13 F24) or one of the
@@ -92,7 +92,7 @@ export default function ScheduleInput({
           >
             <label
               htmlFor={fieldId("kind")}
-              className="flex flex-col gap-1 text-base font-medium text-[#808080]"
+              className="flex flex-col gap-1 text-base font-medium text-ink-sub"
             >
               {SCHEDULE_FIELD_LABELS.kind}
               <NativeSelect
@@ -103,7 +103,7 @@ export default function ScheduleInput({
                 onChange={(event) =>
                   update(index, { kind: event.target.value })
                 }
-                className="w-full sm:w-auto"
+                className="w-full sm:w-auto [&_select]:h-11 [&_select]:text-app-card-title"
               >
                 <NativeSelectOption value="">
                   {SCHEDULE_FIELD_LABELS.kind}
@@ -120,7 +120,7 @@ export default function ScheduleInput({
             </label>
             <label
               htmlFor={fieldId("date")}
-              className="flex flex-col gap-1 text-base font-medium text-[#808080]"
+              className="flex flex-col gap-1 text-base font-medium text-ink-sub"
             >
               {SCHEDULE_FIELD_LABELS.date}
               <Input
@@ -141,7 +141,7 @@ export default function ScheduleInput({
             </label>
             <label
               htmlFor={fieldId("subject")}
-              className="flex flex-1 flex-col gap-1 text-base font-medium text-[#808080]"
+              className="flex flex-1 flex-col gap-1 text-base font-medium text-ink-sub"
             >
               {SCHEDULE_FIELD_LABELS.subject}
               <Input
@@ -159,6 +159,7 @@ export default function ScheduleInput({
               type="button"
               variant="outline"
               onClick={() => onChange(rows.filter((_, i) => i !== index))}
+              className="h-11 text-app-card-title"
             >
               삭제
             </Button>
@@ -180,7 +181,7 @@ export default function ScheduleInput({
         variant="outline"
         disabled={rows.length >= maxEvents}
         onClick={() => onChange([...rows, EMPTY_ROW])}
-        className="self-start"
+        className="h-11 self-start text-app-card-title"
       >
         일정 추가
       </Button>
