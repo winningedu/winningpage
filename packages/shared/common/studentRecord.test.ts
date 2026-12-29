@@ -11,6 +11,14 @@ describe("hasStudentRecordName", () => {
     "홍길동_학생부.docx",
     "생활 기록부 사본.pdf",
     "생 기 부.png",
+    "학교생활세부사항기록부.pdf",
+    "생활_기록부.pdf",
+    "생.기.부.jpg",
+    "학생-부 사본.pdf",
+    "생기\u200B부.pdf",
+    "학생부종합전형 안내.pdf",
+    "학생부 스캔.pdf",
+    "학생부 문서.pdf",
   ])("%s 는 막는다", (name) => {
     expect(hasStudentRecordName(name)).toBe(true);
   });
@@ -21,12 +29,16 @@ describe("hasStudentRecordName", () => {
     expect(hasStudentRecordName(name)).toBe(true);
   });
 
-  test.each(["탐구 보고서.pdf", "수행평가 안내문.jpg", "생활 일기.txt"])(
-    "%s 는 통과한다",
-    (name) => {
-      expect(hasStudentRecordName(name)).toBe(false);
-    },
-  );
+  test.each([
+    "탐구 보고서.pdf",
+    "수행평가 안내문.jpg",
+    "생활 일기.txt",
+    "학생부회장 공약.pdf",
+    "학생부문 수상작.jpg",
+    "학생 부스 운영안.pdf",
+  ])("%s 는 통과한다", (name) => {
+    expect(hasStudentRecordName(name)).toBe(false);
+  });
 
   test("문구는 이름을 바꿔 올리라고 알린다", () => {
     expect(STUDENT_RECORD_NAME_MESSAGE).toBe(
