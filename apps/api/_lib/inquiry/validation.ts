@@ -100,13 +100,15 @@ const stripSpaces = (v: string): string => v.replace(/\s+/g, "");
 const DATA_WORDS = "자료|데이터|수치|측정값|기록|통계|보고서|출처|인용|증거";
 // 뒤에 이 말이 오면 실험 조건 이야기다.
 const NOT_CONDITION = "(?!변인|적|한변인|가능한)";
-const INTENT = "고의로|의도적으로";
+// 대상과 "조작" 사이에 낄 수 있는 꾸미는 말. 넓게 잡으면 "결과를 얻기 위해 온도를 조작"이 걸린다.
+const MODIFIERS = "임의로|고의로|의도적으로|유리하게|모두|일부|몰래|마음대로";
 const FABRICATION_RE = new RegExp(
   [
-    `(?:${DATA_WORDS}|결과|사실)(?:을|를|이|가|은|는|도|의|만)?(?:임의로|${INTENT})?조작${NOT_CONDITION}`,
-    `(?:${INTENT})조작${NOT_CONDITION}`,
-    "조작(?:이|의|을)?(?:의심|여부|가능성|흔적|정황|의혹)",
+    `(?:${DATA_WORDS}|결과|사실)(?:을|를|이|가|은|는|도|의|만)?(?:${MODIFIERS})?조작${NOT_CONDITION}`,
+    `고의로조작${NOT_CONDITION}`,
+    "(?<!변인)조작(?:이|의|을)?(?:의심|여부|가능성|흔적|정황|의혹)",
     "조작으로단정",
+    "학생이조작(?:했|한것)",
     `조작된(?:${DATA_WORDS}|결과|사실)`,
     // "온도를 조작한 결과"는 실험 이야기라 결과와 사실은 뺀다.
     `조작한(?:${DATA_WORDS})`,
