@@ -1,6 +1,7 @@
 // W9 개인종합코칭. 기본, 일부 서비스만 이용, 고를 학생 없음, 불러오는 중, 기관 관리자 상태를 검증한다.
 
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import type { ConsoleMe } from "@winning/shared/console/me.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ getSession: vi.fn() }));
@@ -13,6 +14,7 @@ vi.mock("@winning/core/time/zone.js", async (orig) => ({
   browserTimeZone: () => "Asia/Seoul",
 }));
 
+import { releaseRequests } from "@/lib/premium-entry/state";
 import ConsoleGate from "@/pages/console/ConsoleGate";
 import ConsoleLayout from "@/pages/console/ConsoleLayout";
 import CoachingPage from "@/pages/console/coaching/CoachingPage";
@@ -937,5 +939,91 @@ describe("W9 기관 관리자", () => {
     await screen.findByText("2학년 3반 1번");
 
     expect(screen.queryByLabelText("이름 검색")).toBeNull();
+  });
+});
+
+describe("W9 학생 계정으로 들어가기", () => {
+  const ENTER = { name: "학생 계정으로 들어가기" };
+  const premium = (me: ConsoleMe) => ({
+    ...me,
+    tenant: { ...me.tenant, isPremium: true },
+  });
+  const notJoined = coaching({
+    serviceCards: coaching().serviceCards.map((c) =>
+      c.service === "performance"
+        ? { ...c, state: "not_joined", chip: "서비스 이용 전", value: "" }
+        : c,
+    ),
+  });
+  const cardOf = (name: string) =>
+    screen
+      .getByRole("heading", { level: 3, name })
+      .closest("li") as HTMLElement;
+
+  afterEach(() => {
+    sessionStorage.clear();
+    releaseRequests();
+  });
+
+  it("프리미엄 컨설턴트에게는 이용 전 카드를 포함해 세 서비스 카드에만 들어가기를 둔다", async () => {
+    stubPage(
+      { "GET /api/console/coaching?studentId=s1": { body: notJoined } },
+      premium(homeroomMe),
+    );
+    renderRoutes(routes, "/teacher/coaching?studentId=s1");
+
+    await screen.findByRole("region", { name: "서비스별 요약" });
+    for (const name of ["수행평가", "자기평가", "심화탐구"]) {
+      expect(within(cardOf(name)).getByRole("button", ENTER)).toBeTruthy();
+    }
+    expect(screen.getAllByRole("button", ENTER)).toHaveLength(3);
+    expect(
+      within(cardOf("수행평가")).queryByRole("button", {
+        name: "상세 창 열기",
+      }),
+    ).toBeNull();
+    expect(
+      within(cardOf("심화탐구")).getByRole("button", { name: "상세 창 열기" }),
+    ).toBeTruthy();
+  });
+
+  it("심화탐구의 들어가기를 누르면 그 학생으로 시작하고 서비스 화면을 새로 연다", async () => {
+    const replace = vi.fn();
+    const { href, origin } = window.location;
+    vi.stubGlobal("location", { href, origin, replace, reload: vi.fn() });
+    const calls = stubPage(
+      {
+        "POST /api/console/entry/start": {
+          body: {
+            sessionId: "7b0c2f3e-7d8a-4c9e-9a3b-1f2e3d4c5b6a",
+            studentName: "김서연",
+            service: "심화탐구",
+            expiresAt: "2026-12-24T18:00:00.000Z",
+          },
+        },
+      },
+      premium(homeroomMe),
+    );
+    renderRoutes(routes, "/teacher/coaching?studentId=s1");
+
+    await screen.findByRole("region", { name: "서비스별 요약" });
+    fireEvent.click(within(cardOf("심화탐구")).getByRole("button", ENTER));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/app/inquiry"));
+    expect(calls).toContainEqual({
+      key: "POST /api/console/entry/start",
+      body: { studentId: "s1", service: "심화탐구" },
+    });
+  });
+
+  it.each([
+    ["프리미엄 기관 관리자", premium(adminMe)],
+    ["프리미엄이 아닌 기관의 담임", homeroomMe],
+  ])("%s 에게는 들어가기 버튼이 없다", async (_, me) => {
+    stubPage({}, me);
+    renderRoutes(routes, "/teacher/coaching?studentId=s1");
+
+    await screen.findByRole("region", { name: "서비스별 요약" });
+    expect(screen.queryByRole("button", ENTER)).toBeNull();
   });
 });

@@ -1,11 +1,13 @@
 // 학생종합현황표 응답. 콘솔과 회원 화면이 같은 모양을 쓴다.
 
 import { z } from "zod";
+import { coachingResponseSchema } from "#shared/console/coaching.js";
 import { serviceKeySchema } from "#shared/console/students.js";
 import { premiumMaterialSummarySchema } from "#shared/premium/rounds.js";
 import { serviceProgressSchema } from "#shared/premium/serviceProgress.js";
 
 export type OverviewSheet = z.output<typeof overviewSheetSchema>;
+export type OverviewCoaching = NonNullable<OverviewSheet["coaching"]>;
 
 export const consoleOverviewQuerySchema = z.object({
   studentId: z.guid(),
@@ -38,6 +40,19 @@ const progressSchema = z.object({
   services: z.record(serviceKeySchema, serviceProgressSchema),
 });
 
+/** 개인종합코칭 가운데 학생과 계약 학부모에게 보이는 것만. 선생님용 상담 문구와 판정은 없다. */
+const memberCoachingSchema = coachingResponseSchema
+  .pick({ summary: true, axes: true, highlights: true, serviceCards: true })
+  .extend({
+    priorityTask: coachingResponseSchema.shape.text.shape.priorityTask,
+    competencies: z.array(
+      coachingResponseSchema.shape.competencies.element.omit({
+        evidence: true,
+        fallback: true,
+      }),
+    ),
+  });
+
 export const overviewSheetSchema = z.object({
   student: z.object({
     name: z.string(),
@@ -52,4 +67,6 @@ export const overviewSheetSchema = z.object({
   studyTime: studyTimeSchema.nullable().optional(),
   /** 지금 학년도의 자료함 요약. */
   materials: premiumMaterialSummarySchema.optional(),
+  /** 학생 본인과 계약 학부모에게만. */
+  coaching: memberCoachingSchema.optional(),
 });

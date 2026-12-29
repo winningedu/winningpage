@@ -21,6 +21,7 @@ import {
   adminMe,
   homeroomMe,
   problem,
+  proxyMe,
   renderRoutes,
   stubApi,
 } from "@/pages/console/testUtils";
@@ -1330,7 +1331,39 @@ describe("프리미엄 기관 학생 목록", () => {
     expect(within(first).getByText("종료")).toBeTruthy();
     const second = screen.getByText("이서준").closest("tr") as HTMLElement;
     const cells = within(second).getAllByRole("cell");
-    expect([cells[5]?.textContent, cells[7]?.textContent]).toEqual(["-", "-"]);
+    expect([cells[6]?.textContent, cells[8]?.textContent]).toEqual(["-", "-"]);
+  });
+
+  it("학생종합코칭 칸은 이름 칸 바로 뒤에 온다", async () => {
+    stubPage(
+      { [LIST_URL]: { body: listBody([premiumRow(1, {})]) } },
+      premiumMe,
+    );
+
+    renderRoutes(routes, "/teacher/students");
+
+    const row = (await screen.findByText("김서연")).closest(
+      "tr",
+    ) as HTMLElement;
+    expect(
+      screen.getAllByRole("columnheader").map((h) => h.textContent),
+    ).toEqual([
+      "학습진단 긴급도",
+      "이름 (가입일)",
+      "학생종합코칭",
+      "학년/반/번호",
+      "주간 목표시간 달성율",
+      "이용서비스",
+      "아이디",
+      "완료 서비스",
+      "이용 종료",
+    ]);
+    const cells = within(row).getAllByRole("cell");
+    expect(
+      within(cells[2] as HTMLElement).getByRole("button", {
+        name: "학생종합코칭",
+      }),
+    ).toBeTruthy();
   });
 
   it("학생종합코칭 버튼은 그 학생 화면으로 보낸다", async () => {
@@ -1383,6 +1416,34 @@ describe("프리미엄 기관 학생 목록", () => {
     expect(screen.queryByRole("columnheader", { name: "아이디" })).toBeNull();
     expect(screen.queryByLabelText("서비스")).toBeNull();
     expect(screen.queryByRole("button", { name: "학생종합코칭" })).toBeNull();
+  });
+});
+
+describe("학년 변경 바로가기와 프리미엄 컨설턴트", () => {
+  const premium = <T extends typeof homeroomMe>(me: T) => ({
+    ...me,
+    tenant: { ...me.tenant, isPremium: true },
+  });
+  const shortcut = () =>
+    screen.queryByRole("button", { name: "학년 변경 바로가기" });
+  const open = async (me: unknown) => {
+    stubPage({}, me);
+    renderRoutes(routes, "/teacher/students");
+    await screen.findByRole("heading", { level: 1, name: "학생 관리" });
+  };
+
+  it("프리미엄 컨설턴트에게는 바로가기가 없다", async () => {
+    await open(premium(homeroomMe));
+    expect(shortcut()).toBeNull();
+  });
+
+  it.each([
+    ["프리미엄이 아닌 기관의 담임", homeroomMe],
+    ["프리미엄 기관의 전체 관리자", premium(adminMe)],
+    ["프리미엄 기관의 본사 대행", premium(proxyMe)],
+  ])("%s 에게는 있다", async (_label, me) => {
+    await open(me);
+    expect(shortcut()).not.toBeNull();
   });
 });
 

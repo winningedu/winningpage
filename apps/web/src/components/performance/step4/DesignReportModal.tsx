@@ -2,7 +2,10 @@ import PerformanceReportSurface from "@/components/performance/report/Performanc
 import ReportModalShell, {
   REPORT_MODAL_FOOTER_BUTTON,
 } from "@/components/performance/report/ReportModalShell";
-import { buildPerformanceReportFileName } from "@/components/performance/report/reportFileName";
+import {
+  buildPerformanceReportFileName,
+  PERFORMANCE_REPORT_NAMES,
+} from "@/components/performance/report/reportFileName";
 import SectionedReportView, {
   getVisibleSections,
 } from "@/components/performance/report/SectionedReportView";
@@ -53,14 +56,9 @@ interface DesignReportModalProps {
 // §5.11과 마찬가지로 시안에 X 버튼이 없고 닫기 수단은 `창 닫고 작성하기` 하나다. ESC·딤
 // 클릭·그 버튼을 전부 같은 `onClose`로 수렴시킨다.
 
-/** §5.13 헤더 — 시안에 문구 원문이 없다(제목/부제 텍스트가 실측 표에 빠져 있음). 제안. */
-const MODAL_TITLE = "통합 설계 리포트";
 /** 인쇄 버튼 라벨. §5.13 primary 원문 그대로(가운데 공백 포함). */
 const PRINT_LABEL = "PDF로 저장 / 인쇄";
 const CLOSE_LABEL = "창 닫고 작성하기";
-/** PDF 파일명의 "리포트이름" 조각(QA 행354, `reportFileName.ts`). 모달 제목(`MODAL_TITLE`)과
- * 별개다 — 파일명 관례는 고객 요청 원문 "구성설계리포트"를 그대로 쓴다. */
-const REPORT_FILE_NAME_LABEL = "구성설계리포트";
 
 export default function DesignReportModal({
   open,
@@ -80,7 +78,7 @@ export default function DesignReportModal({
   return (
     <ReportModalShell
       open={isOpen}
-      title={MODAL_TITLE}
+      title={PERFORMANCE_REPORT_NAMES.design.title}
       // 부제는 확정한 주제 제목이다. §5.13 헤더는 39.125rem×3.1875rem VERTICAL gap 0.25rem
       // 2줄 구조인데 **문구 원문이 실측 표에 없다** — 리포트 전체가 어느 주제의 것인지가
       // 이 자리에서 가장 필요한 정보라 주제명을 넣었다(제안). 주제가 없으면 줄을 통째로
@@ -89,7 +87,7 @@ export default function DesignReportModal({
       documentTitle={buildPerformanceReportFileName({
         topicTitle,
         studentName,
-        reportName: REPORT_FILE_NAME_LABEL,
+        reportName: PERFORMANCE_REPORT_NAMES.design.fileLabel,
       })}
       scrollLabel="설계 리포트 본문"
       {...(studentName !== undefined ? { studentName } : {})}

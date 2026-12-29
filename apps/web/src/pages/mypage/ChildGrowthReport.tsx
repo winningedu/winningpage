@@ -9,6 +9,7 @@ import {
 import ChildPlanList from "@/components/growth/parent/ChildPlanList";
 import {
   childReportDetailQuery,
+  forbiddenMessage,
   isNotFound,
   isNotLinked,
 } from "@/components/growth/parent/childQueries";
@@ -41,6 +42,11 @@ export default function ChildGrowthReport() {
     ? formatKoreanDate(query.data.report.issuedAt, query.data.timeZone)
     : "";
 
+  // 없거나 볼 수 없는 리포트는 다시 읽어도 같아 버튼 없이 알린다.
+  const unavailable = isNotFound(query.error)
+    ? "리포트를 찾을 수 없어요."
+    : forbiddenMessage(query.error);
+
   return (
     <ChildGrowthShell>
       <Link
@@ -57,12 +63,12 @@ export default function ChildGrowthReport() {
       ) : null}
 
       <div className="mt-6">
-        {isNotFound(query.error) ? (
+        {unavailable ? (
           <p
             role="alert"
             className="rounded-xl border border-border bg-white p-6 text-app-body text-ink-sub"
           >
-            리포트를 찾을 수 없어요.
+            {unavailable}
           </p>
         ) : query.isError ? (
           <ChildGrowthError onRetry={() => query.refetch()} />

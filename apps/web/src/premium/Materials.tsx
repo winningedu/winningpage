@@ -17,9 +17,18 @@ import { useRequestOptionConsult } from "@/premium/api";
 import { Denied, isDenied } from "@/premium/RecordView";
 import ViewerGate from "@/premium/ViewerGate";
 
+interface MaterialsProps {
+  /** 정기 리포트 화면이면 옵션 항목과 자료함에만 두는 항목을 뺀다. */
+  regularOnly?: boolean;
+}
+
 const BASE = "premium/materials";
 
 const CARD_CLASS = "space-y-2 rounded-[1.25rem] bg-white p-5 shadow-sm";
+
+const REGULAR_ITEMS = PREMIUM_ITEMS.filter(
+  (entry) => entry.kind === "정기" && !entry.libraryOnly,
+);
 
 function OptionConsult({ item }: { item: string }) {
   const { mutate, isPending, error, isSuccess } = useRequestOptionConsult();
@@ -46,9 +55,11 @@ function OptionConsult({ item }: { item: string }) {
 function Library({
   studentId,
   canRequest,
+  items,
 }: {
   studentId: string;
   canRequest: boolean;
+  items: readonly (typeof PREMIUM_ITEMS)[number][];
 }) {
   // 비우면 서버가 지금 학년도를 고른다.
   const [schoolYear, setSchoolYear] = useState<number>();
@@ -88,7 +99,7 @@ function Library({
   return (
     <div className="space-y-4">
       {picker}
-      {PREMIUM_ITEMS.map((entry) => {
+      {items.map((entry) => {
         const rounds =
           summary.data.items.find((row) => row.item === entry.item)?.rounds ??
           [];
@@ -141,17 +152,25 @@ function Library({
   );
 }
 
-export default function Materials() {
+export default function Materials({ regularOnly = false }: MaterialsProps) {
+  const items = regularOnly ? REGULAR_ITEMS : PREMIUM_ITEMS;
   return (
     <main className="min-h-screen bg-[#f6f8fb] pt-16">
       <div className="mx-auto max-w-180 space-y-4 px-5 py-10">
         <h1 className="text-xl font-bold text-[#0f1e4a]">
-          정기 리포트와 옵션 서비스
+          {regularOnly ? "정기 리포트" : "정기 리포트와 옵션 서비스"}
         </h1>
         <ViewerGate
-          own={(userId) => <Library studentId={userId} canRequest />}
+          own={(userId) => (
+            <Library studentId={userId} items={items} canRequest />
+          )}
           child={(childId) => (
-            <Library key={childId} studentId={childId} canRequest={false} />
+            <Library
+              key={childId}
+              studentId={childId}
+              items={items}
+              canRequest={false}
+            />
           )}
         />
       </div>

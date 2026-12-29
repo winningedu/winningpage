@@ -104,6 +104,17 @@ describe("GET /api/premium/overview", () => {
     });
   });
 
+  test("요청의 시간대를 코칭 계산에 넘긴다", async () => {
+    state.userId = STUDENT_1;
+    await app.request("/api/premium/overview", {
+      headers: { "x-time-zone": "Europe/Paris" }, // tz-literal-ok: 요청 헤더의 시간대 값
+    });
+
+    expect(built()).toMatchObject({
+      viewerZone: "Europe/Paris", // tz-literal-ok: 요청 헤더의 시간대 값
+    });
+  });
+
   test("계약 학부모는 자녀 것을 parent 로 연다", async () => {
     const r = await get("parent-1", `?studentId=${STUDENT_1}`);
 

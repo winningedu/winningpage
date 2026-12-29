@@ -9,6 +9,10 @@ import { premiumChildrenSchema } from "@winning/shared/premium/children.js";
 import { premiumMyServicesSchema } from "@winning/shared/premium/myServices.js";
 import { premiumNotificationListSchema } from "@winning/shared/premium/notification.js";
 import { overviewSheetSchema } from "@winning/shared/premium/overview.js";
+import {
+  type PremiumReportViewService,
+  premiumReportViewSchema,
+} from "@winning/shared/premium/reportView.js";
 import { popupsResponse } from "@winning/shared/site/popups.js";
 import { api } from "@/lib/http/client";
 import { idempotencyKey } from "@/lib/http/idempotency";
@@ -52,6 +56,24 @@ export function usePremiumOverview(studentId: string | undefined) {
       return api
         .get(studentId ? `${path}?studentId=${studentId}` : path, { signal })
         .json(overviewSheetSchema);
+    },
+  });
+}
+
+/** 학생 본인은 studentId 를 비운다. */
+export function usePremiumReportView(
+  service: PremiumReportViewService,
+  id: string,
+  studentId: string | undefined,
+) {
+  return useQuery({
+    queryKey: ["premium", "report", studentId ?? "me", service, id],
+    queryFn: ({ signal }) => {
+      const query = new URLSearchParams({ service, id });
+      if (studentId) query.set("studentId", studentId);
+      return api
+        .get(`premium/report?${query}`, { signal })
+        .json(premiumReportViewSchema);
     },
   });
 }

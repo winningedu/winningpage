@@ -189,6 +189,33 @@ describe("ConsoleNav 자료함 메뉴", () => {
   });
 });
 
+describe("ConsoleNav 학생 등록과 배치 메뉴", () => {
+  const premium = (me: ConsoleMe): ConsoleMe => ({
+    ...me,
+    tenant: { ...me.tenant, isPremium: true },
+  });
+  const items = () =>
+    ["미배정 목록", /학생조회-변경-이력/].map((name) =>
+      screen.queryByRole("link", { name }),
+    );
+
+  it("프리미엄 컨설턴트에게는 묶음 제목과 항목이 모두 없다", () => {
+    renderNav(premium(homeroomMe));
+    expect(items()).toEqual([null, null]);
+    expect(screen.queryByText("학생 등록과 배치")).toBeNull();
+  });
+
+  it.each([
+    ["프리미엄이 아닌 기관의 담임", homeroomMe],
+    ["프리미엄 기관의 전체 관리자", premium(adminMe)],
+    ["프리미엄 기관의 본사 대행", premium(proxyMe)],
+  ])("%s 에게는 그대로 보인다", (_label, me) => {
+    renderNav(me);
+    for (const item of items()) expect(item).not.toBeNull();
+    expect(screen.getByText("학생 등록과 배치")).toBeTruthy();
+  });
+});
+
 describe("ConsoleNav 기관 정보 메뉴 이름", () => {
   it.each(["학교", "학원", "캠퍼스"])(
     "기관 유형이 %s 이면 메뉴 이름은 기관 유형 뒤에 정보를 붙인다",

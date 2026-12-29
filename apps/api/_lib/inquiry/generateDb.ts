@@ -197,7 +197,7 @@ const REPORT_COLUMNS =
   "id, report_type, topic_id, submission_id, sections, score, label, created_at";
 
 /** 리포트 재현용 프롬프트 버전. 프롬프트 문구를 바꾸면 올린다. */
-export const INQUIRY_PROMPT_VERSION = "inquiry-v1";
+export const INQUIRY_PROMPT_VERSION = "inquiry-v3";
 
 /** 세션의 모든 라운드 주제(제외 목록용). round, idx 순. */
 export async function loadAllTopics(

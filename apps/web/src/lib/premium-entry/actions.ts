@@ -1,5 +1,6 @@
 // 진입의 시작, 나가기, 새로고침 때의 확인. 상태가 바뀌면 문서를 새로 연다.
 
+import type { ServiceKey } from "@winning/shared/console/students.js";
 import {
   premiumEntryCurrentResponseSchema,
   type premiumEntryEndRequestSchema,
@@ -27,6 +28,15 @@ export const SERVICE_PATHS: Record<StartInput["service"], string> = {
   수행평가: "/app/performance",
   심화탐구: "/app/inquiry",
   자기평가: "/app/selfeval",
+};
+
+/** 콘솔의 서비스 키 중 학생 계정으로 들어갈 수 있는 것. */
+export const ENTRY_SERVICES: Partial<
+  Record<ServiceKey, StartInput["service"]>
+> = {
+  performance: "수행평가",
+  selfeval: "자기평가",
+  inquiry: "심화탐구",
 };
 
 /** 들어가기와 학생 바꾸기. 실패하면 던지고 화면은 그대로다. */

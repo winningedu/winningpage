@@ -24,6 +24,13 @@ function sanitizeFileNamePart(value: string | null | undefined): string {
     .replace(UNSAFE_FILENAME_CHARS_RE, "_");
 }
 
+// 리포트의 제목(모달 머리글과 표지)과 파일명의 "리포트이름" 조각. 파일명 관례는 고객 요청 원문을 그대로 쓴다.
+export const PERFORMANCE_REPORT_NAMES = {
+  design: { title: "통합 설계 리포트", fileLabel: "구성설계리포트" },
+  result: { title: "평가 리포트", fileLabel: "평가리포트" },
+  final: { title: "최종 제출본", fileLabel: "최종제출본" },
+};
+
 export function buildPerformanceReportFileName(input: {
   topicTitle?: string | null | undefined;
   studentName?: string | null | undefined;

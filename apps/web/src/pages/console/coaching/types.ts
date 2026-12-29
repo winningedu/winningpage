@@ -3,9 +3,7 @@
 export type { ServiceDetail } from "@winning/shared/console/coaching/service.js";
 export type { PickerStudent } from "@winning/shared/console/coaching/students.js";
 export type {
-  Axis,
   Coaching,
-  ServiceCard,
   ServiceKey,
   Signal,
   Target,
@@ -16,9 +14,6 @@ export interface ListedRow {
   title?: string | undefined;
   facts: { label: string; value: string }[];
 }
-
-/** 수행평가와 심화탐구 리포트의 두 쪽. */
-export type ReportHalf = "design" | "result";
 
 /** 왼쪽 요약 칸의 이름과 값 짝 하나. headline 은 큰 숫자로 보이고 unit 은 그 뒤에 작게 붙는다. */
 export interface SummaryNote {

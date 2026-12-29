@@ -8,6 +8,7 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
 
+import { site } from "@/config/site";
 import ConsoleGate from "@/pages/console/ConsoleGate";
 import {
   homeroomMe,
@@ -25,8 +26,11 @@ const routes = [
       { path: "my", element: <p>마이페이지 화면</p> },
     ],
   },
+  { path: "/", element: <p>첫 화면</p> },
   { path: "/login", element: <p>로그인 화면</p> },
 ];
+
+const basePremium = site.features.premiumSite;
 
 beforeEach(() => {
   mocks.getSession.mockResolvedValue({
@@ -34,6 +38,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  site.features.premiumSite = basePremium;
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -108,6 +113,16 @@ describe("ConsoleGate", () => {
     await vi.waitFor(() =>
       expect(router.state.location.pathname).toBe("/teacher"),
     );
+  });
+
+  it("프리미엄은 첫 비밀번호 화면에서 첫 화면으로 보낸다", async () => {
+    site.features.premiumSite = true;
+    stubApi({ "GET /api/console/me": { body: homeroomMe } });
+
+    const { router } = renderRoutes(routes, "/teacher/first-password");
+
+    expect(await screen.findByText("첫 화면")).toBeTruthy();
+    expect(router.state.location.pathname).toBe("/");
   });
 
   it("정상 계정은 요청한 화면을 본다", async () => {

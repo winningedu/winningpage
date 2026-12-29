@@ -1,11 +1,44 @@
 // 학생과 계약 학부모의 학생종합현황표. 무엇을 담을지는 서버가 정하고 표는 콘솔과 같은 부품을 쓴다.
 
+import type { OverviewCoaching } from "@winning/shared/premium/overview.js";
+import {
+  AxisPanel,
+  CompetencyList,
+  SummaryCallout,
+} from "@/components/coaching/DiagnosisParts";
+import ServiceCards from "@/components/coaching/ServiceCards";
 import OverviewSheetView from "@/components/premium-overview/OverviewSheetView";
 import { usePremiumOverview } from "@/premium/api";
 import RecordView from "@/premium/RecordView";
 import ViewerGate from "@/premium/ViewerGate";
 
 const MATERIALS_PATH = "/premium/materials";
+
+/** 선생님의 개인종합코칭 가운데 회원에게 보이는 칸. */
+function MemberCoaching({ coaching }: { coaching: OverviewCoaching }) {
+  return (
+    <section aria-label="개인종합코칭" className="flex min-w-0 flex-col gap-6">
+      <div className="flex flex-col gap-5 rounded-2xl border border-line p-6">
+        <h2 className="text-app-card-title font-semibold text-ink-strong">
+          개인종합코칭
+        </h2>
+        <SummaryCallout
+          summary={coaching.summary}
+          priorityTask={coaching.priorityTask}
+        />
+        <div className="grid gap-8 md:grid-cols-2">
+          <CompetencyList competencies={coaching.competencies} />
+          <AxisPanel axes={coaching.axes} highlights={coaching.highlights} />
+        </div>
+      </div>
+      <ServiceCards cards={coaching.serviceCards} />
+      <p className="text-app-caption text-ink-sub">
+        점수와 목표대학 확률은 서비스 내부 기준이며 대학 평가, 합격 예측이
+        아닙니다
+      </p>
+    </section>
+  );
+}
 
 /** parentOfId 는 학부모가 고른 자녀. 학생 본인은 비운다. */
 function Sheet({ parentOfId }: { parentOfId?: string }) {
@@ -26,6 +59,7 @@ function Sheet({ parentOfId }: { parentOfId?: string }) {
                 : MATERIALS_PATH
             }
           />
+          {sheet.coaching && <MemberCoaching coaching={sheet.coaching} />}
           {!sheet.progress &&
             sheet.studyTime === undefined &&
             !sheet.materials && (

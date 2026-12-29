@@ -9,6 +9,8 @@ import { SERVICE_PATHS } from "@/lib/premium-entry/actions";
 import { currentEntry } from "@/lib/premium-entry/state";
 import { PREMIUM_INBOX_PATH } from "@/lib/premiumPaths";
 import { CONSOLE_BASE } from "@/pages/console/menu";
+import { useConsoleMeQuery } from "@/pages/console/useConsoleMe";
+import { useIdleLogout } from "@/pages/console/useIdleLogout";
 import { usePremiumAccess, useRequestConsult } from "@/premium/api";
 import Footer from "@/premium/Footer";
 import Header from "@/premium/Header";
@@ -16,12 +18,15 @@ import Header from "@/premium/Header";
 // 판정 없이 여는 경로: 로그인과 비밀번호 찾기, 약관, 환불 규정, 콘솔(콘솔의 문이 따로 본다).
 const OPEN = ["/login/*", "/terms/*", "/refund/*", "/privacy/*", "/teacher/*"];
 
-// 학생과 학부모가 직접 쓰지 않는 3종(MTR-001). 완료한 리포트를 여는 주소는 남긴다.
+// 학생과 학부모가 직접 쓰지 않는 3종(MTR-001). 완료한 리포트는 MY서비스의 리포트 화면이 연다.
 const MENTOR_APPS = Object.values(SERVICE_PATHS);
-const MENTOR_REPORTS = [
-  "/app/performance/reports/*",
-  "/app/selfeval/s/:sessionId/report",
-  "/app/inquiry/reports/*",
+
+// 학생 계정에 들어가지 않은 컨설턴트에게도 여는 화면. 12칸 홈과 게시판이다.
+const CONSULTANT_PATHS = [
+  "/",
+  "/info/column",
+  "/info/column/list",
+  "/info/column/:id",
 ];
 
 const BUTTON_CLASS =
@@ -108,6 +113,27 @@ function MentorNotice() {
   );
 }
 
+function Loading() {
+  return (
+    <Screen>
+      <p className={TEXT_CLASS}>불러오는 중이에요</p>
+    </Screen>
+  );
+}
+
+// console 판정은 컨설턴트와 관리자가 같아 console/me 로 가른다. 나머지 상태는 콘솔의 문이 다룬다.
+function ConsultantPage() {
+  // 전에는 컨설턴트가 늘 콘솔에서 시작했다. 첫 화면에서도 유휴 로그아웃을 지킨다.
+  useIdleLogout();
+  const { data, isPending } = useConsoleMeQuery();
+  if (isPending) return <Loading />;
+  const consultant =
+    data?.state === "ok" &&
+    data.me.kind === "homeroom" &&
+    !data.me.mustChangePassword;
+  return consultant ? <Outlet /> : <Navigate to={CONSOLE_BASE} replace />;
+}
+
 export default function AccessGate() {
   const { pathname } = useLocation();
   const { session, isReady } = useAuth();
@@ -134,26 +160,26 @@ export default function AccessGate() {
       </Screen>
     );
   }
-  if (!data) {
-    return (
-      <Screen>
-        <p className={TEXT_CLASS}>불러오는 중이에요</p>
-      </Screen>
-    );
-  }
+  if (!data) return <Loading />;
 
   switch (data.status) {
     case "member": {
       // 학생 계정에 들어간 컨설턴트는 console 판정이라 여기 오지 않는다.
-      const mentorOnly =
-        MENTOR_APPS.some((app) => matchPath(`${app}/*`, pathname)) &&
-        !MENTOR_REPORTS.some((report) => matchPath(report, pathname));
+      const mentorOnly = MENTOR_APPS.some((app) =>
+        matchPath(`${app}/*`, pathname),
+      );
       return mentorOnly ? <MentorNotice /> : <Outlet />;
     }
     case "console": {
       // 컨설턴트도 자기 알림은 본다(NOTI-007).
       // 학생 계정에 들어간 컨설턴트는 들어간 서비스의 화면만 연다. 학생으로 처리할지는 서버가 정한다.
       const entry = currentEntry();
+      if (
+        !entry &&
+        CONSULTANT_PATHS.some((path) => matchPath(path, pathname))
+      ) {
+        return <ConsultantPage />;
+      }
       const allowed = entry
         ? `${SERVICE_PATHS[entry.service]}/*`
         : PREMIUM_INBOX_PATH;

@@ -19,6 +19,7 @@ vi.mock("@/lib/pwnedPassword", async (importOriginal) => ({
   checkPwnedPassword: pwned.check,
 }));
 
+import { site } from "@/config/site";
 import ConsoleGate from "@/pages/console/ConsoleGate";
 import FirstPasswordPage from "@/pages/console/FirstPasswordPage";
 import {
@@ -37,7 +38,10 @@ const routes = [
       { index: true, element: <p>대시보드 화면</p> },
     ],
   },
+  { path: "/", element: <p>첫 화면</p> },
 ];
+
+const basePremium = site.features.premiumSite;
 
 const OK_BODY = {
   session: {
@@ -82,6 +86,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  site.features.premiumSite = basePremium;
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -174,6 +179,23 @@ describe("FirstPasswordPage", () => {
       refresh_token: "new-refresh",
     });
     expect(router.state.location.pathname).toBe("/teacher");
+  });
+
+  it.each([
+    ["저장 성공", { body: OK_BODY }],
+    ["이미 설정함(409)", problem(409, "NOT_REQUIRED", "x")],
+  ])("프리미엄은 %s 뒤에 첫 화면으로 간다", async (_name, post) => {
+    site.features.premiumSite = true;
+    stubFirstPassword(post);
+    const { router } = renderRoutes(routes, "/teacher/first-password");
+    await fill("NewPass123");
+
+    fireEvent.click(screen.getByRole("button", { name: "저장" }));
+
+    expect(await screen.findByText("첫 화면")).toBeTruthy();
+    // 콘솔의 문과 이 화면이 둘 다 이동시키므로 늦은 이동까지 기다려 본다.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(router.state.location.pathname).toBe("/");
   });
 
   it("setSession 이 실패하면 오류 토스트를 보이고 화면에 머문다", async () => {
