@@ -79,12 +79,13 @@ export function toPremiumRoutes(routes: RouteObject[]): RouteObject[] {
   return routes.flatMap((route): RouteObject[] => {
     if (route.path && CLOSED.test(route.path)) return [];
 
-    // 첫 화면은 12칸 홈이다(HOME-001). 자료함, 정기 리포트, MY서비스, 종합현황표는 프리미엄 사이트에만 있어 홈과 함께 둔다.
+    // 첫 화면은 12칸 홈이다(HOME-001). 자료함, 정기 리포트, 옵션 서비스, MY서비스, 종합현황표는 프리미엄 사이트에만 있어 홈과 함께 둔다.
     if (route.path === "/" && !route.children) {
       return [
         { path: "/", Component: Home },
         { path: "/premium/materials", Component: Materials },
-        { path: "/premium/reports", element: <Materials regularOnly /> },
+        { path: "/premium/reports", element: <Materials view="regular" /> },
+        { path: "/premium/options", element: <Materials view="options" /> },
         { path: "/premium/my", Component: MyServices },
         { path: "/premium/my/reports/:service/:id", Component: Report },
         GOAL_REPORT_ROUTE,

@@ -12,6 +12,7 @@ import { CONSOLE_BASE } from "@/pages/console/menu";
 import { useConsoleMeQuery } from "@/pages/console/useConsoleMe";
 import { useIdleLogout } from "@/pages/console/useIdleLogout";
 import { usePremiumAccess, useRequestConsult } from "@/premium/api";
+import mentors from "@/premium/art/mentors.webp";
 import Footer from "@/premium/Footer";
 import Header from "@/premium/Header";
 
@@ -101,6 +102,14 @@ function ConsultRequest() {
 function MentorNotice() {
   return (
     <Screen>
+      <p className={TITLE_CLASS}>위닝에듀가 함께해요</p>
+      <img
+        src={mentors}
+        alt="위닝에듀 단체 사진"
+        width={1280}
+        height={720}
+        className="h-auto w-full max-w-[36rem] rounded-[1.25rem]"
+      />
       <p className={TITLE_CLASS}>
         멘토와 함께 진행하는 서비스입니다. 학교 안내문이 있으면 멘토에게 전달해
         주세요. 결과자료는 MY서비스에서 확인할 수 있습니다

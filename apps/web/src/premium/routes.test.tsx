@@ -117,6 +117,7 @@ describe("프리미엄 홈과 게시판 라우트", () => {
     "/info/column",
     "/premium/materials",
     "/premium/reports",
+    "/premium/options",
     "/premium/my",
     "/premium/overview",
   ])("홈 칸의 이동 주소 %s 가 라우터에 있다", (path) => {
@@ -129,7 +130,16 @@ describe("프리미엄 홈과 게시판 라우트", () => {
     const route = matchRoutes(app.routes, "/premium/reports")?.at(-1)?.route;
     expect(route?.element).toMatchObject({
       type: Materials,
-      props: { regularOnly: true },
+      props: { view: "regular" },
+    });
+  });
+
+  it("옵션 서비스 주소는 옵션 항목만 둔 화면을 연다", async () => {
+    const { default: Materials } = await import("@/premium/Materials");
+    const route = matchRoutes(app.routes, "/premium/options")?.at(-1)?.route;
+    expect(route?.element).toMatchObject({
+      type: Materials,
+      props: { view: "options" },
     });
   });
 

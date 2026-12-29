@@ -127,7 +127,7 @@ const ROWS: { title: string; cards: Card[] }[] = [
         suffix: "(해당학생)",
         lines: ["수시카드, 수시면접", "자기소개서, 미술활동보고서"],
         art: option,
-        to: "/premium/materials",
+        to: "/premium/options",
       },
       {
         title: "게시판",
