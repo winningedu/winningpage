@@ -76,6 +76,21 @@ function expectNoClaims(value: unknown, label: string) {
   expect(findForbiddenClaims(value), label).toEqual([]);
 }
 
+// 선생님 문구와 회원 문구를 함께 훑는다. 회원의 네 칸에는 상담실에서 쓰는 말이 없어야 한다.
+function expectCleanText(f: TextFacts, label: string) {
+  expectNoClaims(buildCoachingText(f), label);
+  const member = buildCoachingText({ ...f, forMember: true });
+  expectNoClaims(member, `${label} 회원`);
+  const { strengths, weaknesses, careerPlan, studyMethods } = member;
+  const parts = strings({ strengths, weaknesses, careerPlan, studyMethods });
+  expect(
+    parts.filter((t) =>
+      /상담|접속|선생님|담임/.test(t.replaceAll("멘토에게 상담 요청하기", "")),
+    ),
+    `${label} 회원`,
+  ).toEqual([]);
+}
+
 // ---- 전체 훑기: 콘솔이 만드는 코칭 문장에 단정 표현이 없다 -----------------------------------
 
 const TYPE_CODES: CoachingTypeCode[] = [
@@ -229,10 +244,7 @@ describe("코칭 문구 전체 훑기 (결정 106 7번)", () => {
         for (const month of MONTHS) {
           for (const p of PROBABILITIES) {
             const f = facts(code, { grade, month, targets: targets(p) });
-            expectNoClaims(
-              buildCoachingText(f),
-              `${code} ${grade} ${month}월 확률 ${p}`,
-            );
+            expectCleanText(f, `${code} ${grade} ${month}월 확률 ${p}`);
           }
         }
       }
@@ -259,17 +271,14 @@ describe("코칭 문구 전체 훑기 (결정 106 7번)", () => {
     for (const code of TYPE_CODES) {
       for (const inquiryStage of inquiryStages) {
         const f = facts(code, { inquiryStage });
-        expectNoClaims(
-          buildCoachingText(f),
+        expectCleanText(
+          f,
           `${code} 탐구 ${inquiryStage.step} ${inquiryStage.completed}`,
         );
       }
       for (const selfevalStage of selfevalStages) {
         const f = facts(code, { selfevalStage });
-        expectNoClaims(
-          buildCoachingText(f),
-          `${code} 자기평가 ${selfevalStage.step}`,
-        );
+        expectCleanText(f, `${code} 자기평가 ${selfevalStage.step}`);
       }
     }
   });
@@ -285,7 +294,31 @@ describe("코칭 문구 전체 훑기 (결정 106 7번)", () => {
         pendingPerformance: [],
         goal: null,
       });
-      expectNoClaims(buildCoachingText(f), code);
+      expectCleanText(f, code);
+    }
+  });
+
+  test("학습 안정이 가장 낮고, 접속이 끊기고, 진단과 연계 기록이 없어도 없다", () => {
+    for (const code of TYPE_CODES) {
+      const f = facts(code);
+      f.metrics.diagnosis = {
+        areas: { ...AREAS, STABILITY: 40 },
+        trend: "up",
+      };
+      expectCleanText(f, `${code} 학습 안정 최저`);
+      expectCleanText(
+        {
+          ...f,
+          metrics: { ...f.metrics, diagnosis: null },
+          verdicts: {
+            ...f.verdicts,
+            execution: { level: "risk", reason: "미접속" },
+            linkage: { level: "no_data" },
+          },
+          goal: { ...goalFacts(), daysSinceLastSeen: 9 },
+        },
+        `${code} 미접속`,
+      );
     }
   });
 
