@@ -484,11 +484,15 @@ describe("buildOverviewSheet", () => {
 
     expect(Object.keys(coaching ?? {}).sort()).toEqual([
       "axes",
+      "careerPlan",
       "competencies",
       "highlights",
       "priorityTask",
       "serviceCards",
+      "strengths",
+      "studyMethods",
       "summary",
+      "weaknesses",
     ]);
     expect(coaching?.axes).toHaveLength(6);
     expect(coaching?.competencies.map((c) => c.name)).toEqual([
@@ -543,10 +547,6 @@ describe("buildOverviewSheet", () => {
         "gradeInputCheck",
         "competencyGap",
         "goalOpinion",
-        "strengths",
-        "weaknesses",
-        "careerPlan",
-        "studyMethods",
         "coachingType",
         "signal",
         "signalSubLine",
@@ -562,6 +562,7 @@ describe("buildOverviewSheet", () => {
       }
       expect(body).not.toContain("상담 메모");
       expect(body).not.toContain("담임 선생님 관찰로 보완");
+      expect(body).not.toContain("성적 입력값 확인");
       expect(body).not.toContain("2026-09-16T03:00:00.000Z");
     },
   );
@@ -574,6 +575,34 @@ describe("buildOverviewSheet", () => {
     expect(sheet.studyTime).toBeNull();
     expect(sheet).not.toHaveProperty("coaching");
   });
+
+  test.each([
+    ["학생", { kind: "student" } as const],
+    ["학부모", { kind: "parent", parentId: "p1" } as const],
+  ])(
+    "%s 응답에 강점, 보완, 진로계획, 학습방법을 학생 문구로 준다",
+    async (_, viewer) => {
+      tables.profiles = (tables.profiles ?? []).map((p) => ({
+        ...p,
+        last_seen_at: "2026-09-01T03:00:00.000Z",
+      }));
+
+      const { coaching } = await build(viewer);
+
+      expect(coaching?.strengths).toEqual([
+        "서비스를 이용한 기록이 쌓이면 강점이 보여요.",
+      ]);
+      expect(coaching?.weaknesses).toContain(
+        "최근 학습 기록이 없어요. 최소 목표시간부터 다시 시작해요.",
+      );
+      expect(coaching?.careerPlan?.[0]?.items[0]).toBe(
+        "다시 시작할 날짜 정하기",
+      );
+      expect(coaching?.studyMethods).toContain(
+        "다시 시작하는 첫 주는 최소 목표시간만 채우기",
+      );
+    },
+  );
 
   test("목표를 정하지 않은 목표관리 카드는 회원에게 하는 말로 안내한다", async () => {
     const { coaching } = await build({ kind: "student" });

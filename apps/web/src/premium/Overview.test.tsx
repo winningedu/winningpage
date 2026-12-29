@@ -167,6 +167,10 @@ describe("재조회", () => {
 const coaching = {
   summary: "6축 중 1축만 산출되었습니다.",
   priorityTask: "우선 과제는 학습진단 응시입니다.",
+  strengths: [] as string[],
+  weaknesses: [] as string[],
+  careerPlan: null as { label: string; items: string[] }[] | null,
+  studyMethods: [] as string[],
   axes: [
     {
       key: "execution",
