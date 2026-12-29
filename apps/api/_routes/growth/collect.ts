@@ -15,7 +15,7 @@
 // 고정된다. 추출로 생긴 활동은 회차 activity_ids 에 따로 덧붙이지 않는다.
 // 오류: 400 VALIDATION_FAILED, 400 INVALID_BODY(업로드 내용 규칙), 415 UNSUPPORTED_MIME, 413 FILE_TOO_LARGE,
 // 404 NO_OPEN_REPORT, 409 UPLOAD_LIMIT, 404 UPLOAD_NOT_FOUND, 409 UPLOAD_NOT_PENDING, 410 UPLOAD_OBJECT_MISSING,
-// 409 UPLOADS_PENDING, 409 REPORT_LOCKED, 502 EXTRACTION_UPSTREAM_FAILED, 504 EXTRACTION_TIMEOUT, 500 SETTING_MISSING.
+// 422 RECORD_BOOK_DETECTED(파일 이름이나 내용이 생활기록부), 409 UPLOADS_PENDING, 409 REPORT_LOCKED, 502 EXTRACTION_UPSTREAM_FAILED, 504 EXTRACTION_TIMEOUT, 500 SETTING_MISSING.
 //
 // 핸들러 본문은 DB, Storage, Gemini 에 묶여 있어 판단 로직은 _lib/growth/intake 의 순수 함수
 // (extractOutcome, collectSummary)에서 검증하고, 라우트 테스트는 그 함수들을 가짜로 바꿔 분기를 본다.
@@ -220,7 +220,9 @@ function uploadFromBody(body: UploadBody) {
         ? 415
         : checked.code === "FILE_TOO_LARGE"
           ? 413
-          : 400;
+          : checked.code === "RECORD_BOOK_DETECTED"
+            ? 422
+            : 400;
     throw new ProblemError(status, checked.reason, checked.code);
   }
   return checked.value;

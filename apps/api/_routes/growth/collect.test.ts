@@ -1,6 +1,7 @@
 // POST /api/growth/collect: Hono 라우트를 루트 앱으로 부른다.
 // DB 와 Storage 에 묶인 함수(collectDb, extractRunner)는 가짜로 바꿔 분기와 응답 모양을 본다.
 
+import { STUDENT_RECORD_NAME_MESSAGE } from "@winning/shared/common/studentRecord.js";
 import {
   collectCommitResponseSchema,
   collectSummaryResponseSchema,
@@ -263,6 +264,19 @@ describe("POST /api/growth/collect upload-url", () => {
     });
     expect(r.status).toBe(413);
     expect(r.body).toMatchObject({ code: "FILE_TOO_LARGE" });
+  });
+
+  test("이름에 생활기록부가 있으면 행과 서명 URL 없이 422 RECORD_BOOK_DETECTED", async () => {
+    const r = await callRoute(route, {
+      method: "POST",
+      body: { ...uploadBody, fileName: "2학년 생기부.pdf".normalize("NFD") },
+    });
+    expect(r.status).toBe(422);
+    expect(r.body).toMatchObject({
+      code: "RECORD_BOOK_DETECTED",
+      detail: STUDENT_RECORD_NAME_MESSAGE,
+    });
+    expect(kit.calls).toEqual([]);
   });
 
   test("서명 URL 발급이 실패하면 방금 행을 지우고 500 이다", async () => {

@@ -2,6 +2,10 @@
 // 순수 함수와 변환만 다루며 네트워크와 Gemini 호출은 호출자가 맡는다.
 
 import { HIGH_GRADES } from "@winning/shared/common/grades.js";
+import {
+  hasStudentRecordName,
+  STUDENT_RECORD_NAME_MESSAGE,
+} from "@winning/shared/common/studentRecord.js";
 import type { collectBody } from "@winning/shared/growth/collect.js";
 import mammoth from "mammoth";
 import type { z } from "zod";
@@ -19,7 +23,11 @@ export type UploadValidation =
   | {
       ok: false;
       reason: string;
-      code: "UNSUPPORTED_MIME" | "FILE_TOO_LARGE" | "INVALID_BODY";
+      code:
+        | "UNSUPPORTED_MIME"
+        | "FILE_TOO_LARGE"
+        | "INVALID_BODY"
+        | "RECORD_BOOK_DETECTED";
     };
 export type ExtractionField = (typeof EXTRACTION_FIELDS)[number];
 export type Extracted = Record<ExtractionField, string | null>;
@@ -84,6 +92,13 @@ export function validateUploadRequest(raw: unknown): UploadValidation {
     return invalid("파일명 길이 오류");
   // 제어 문자(U+0000~U+001F, U+007F)는 파일명에 허용하지 않는다.
   if (hasControlChar(fileName)) return invalid("파일명에 제어 문자 포함");
+  if (hasStudentRecordName(fileName)) {
+    return {
+      ok: false,
+      reason: STUDENT_RECORD_NAME_MESSAGE,
+      code: "RECORD_BOOK_DETECTED",
+    };
+  }
   if (typeof b.mimeType !== "string") return invalid("mimeType 필요");
   const ext = ALLOWED_UPLOAD_MIME[b.mimeType];
   if (ext === undefined)
