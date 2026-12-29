@@ -78,7 +78,7 @@ const CONSULT_FIELDS = [
   "내신\u00b7시험 대비",
   "진로\u00b7학과",
   "대학\u00b7입시전략",
-  "수행평가\u00b7학생부",
+  "수행평가\u00b7활동 설계",
 ];
 const CONSULT_GRADES = ["중1~중2", "중3", "고1", "고2", "고3", "N수생"];
 const WEEKLY_CAPACITIES = ["1~2회", "3~5회", "6~9회", "10회 이상"];
