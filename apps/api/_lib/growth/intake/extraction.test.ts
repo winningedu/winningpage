@@ -113,12 +113,12 @@ describe("추출 스키마와 프롬프트", () => {
     ]);
     expect(EXTRACTION_RESPONSE_SCHEMA.type).toBe("object");
     expect(Object.keys(EXTRACTION_RESPONSE_SCHEMA.properties)).toEqual([
-      ...EXTRACTION_FIELDS,
       "recordBook",
+      ...EXTRACTION_FIELDS,
     ]);
     expect(EXTRACTION_RESPONSE_SCHEMA.required).toEqual([
-      ...EXTRACTION_FIELDS,
       "recordBook",
+      ...EXTRACTION_FIELDS,
     ]);
     expect(EXTRACTION_RESPONSE_SCHEMA.properties.recordBook.type).toBe(
       "boolean",
@@ -150,6 +150,9 @@ describe("추출 스키마와 프롬프트", () => {
       "생활기록부를 말하기만 하면 생활기록부가 아니므로 false 다.",
     );
     expect(system).toContain("세부능력 및 특기사항에 기록될 수 있음");
+    expect(system).toContain(
+      "recordBook 이 true 면 네 항목은 모두 null 로 둔다.",
+    );
   });
 
   test("text 모드는 원문을 user 에 넣고 20000자에서 자른다", () => {

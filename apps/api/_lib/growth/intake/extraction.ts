@@ -169,14 +169,15 @@ const nullableString = { type: ["string", "null"] } as const;
 // Gemini responseSchema 용 JSON 스키마.
 export const EXTRACTION_RESPONSE_SCHEMA = {
   type: "object",
+  // Gemini 는 스키마에 적은 순서로 낸다. 긴 원문을 옮기다 잘리기 전에 판단이 먼저 나오게 한다.
   properties: {
+    recordBook: { type: "boolean" },
     topic: nullableString,
     concept: nullableString,
     result: nullableString,
     limitation: nullableString,
-    recordBook: { type: "boolean" },
   },
-  required: [...EXTRACTION_FIELDS, "recordBook"],
+  required: ["recordBook", ...EXTRACTION_FIELDS],
   additionalProperties: false,
 } as const;
 
@@ -199,6 +200,7 @@ export function buildExtractionPrompt(input: ExtractionPromptInput): {
     "원문을 요약하지 말고 항목에 맞게 그대로 옮긴다.",
     "자료가 학교생활기록부의 전체나 일부를 찍거나 캡처하거나 그대로 옮긴 것이면 recordBook 을 true 로 둔다. 여러 장 가운데 하나라도 그러면 true 다.",
     "안내문이나 보고서가 '세부능력 및 특기사항에 기록될 수 있음'처럼 생활기록부를 말하기만 하면 생활기록부가 아니므로 false 다.",
+    "recordBook 이 true 면 네 항목은 모두 null 로 둔다.",
     "응답은 위 네 항목과 recordBook 을 키로 가진 JSON 객체 하나만 낸다.",
   ].join("\n");
   const head = `파일명: ${input.fileName}\n학년: ${input.gradeLabel}\n학기: ${input.semester}학기`;
