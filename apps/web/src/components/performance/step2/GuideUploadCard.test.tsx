@@ -1,5 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { STUDENT_RECORD_NAME_MESSAGE } from "@winning/shared/common/studentRecord.js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
 import GuideUploadCard from "@/components/performance/step2/GuideUploadCard";
 
@@ -31,5 +32,32 @@ describe("GuideUploadCard PDF", () => {
       expect(screen.getByTestId("pdf-thumb-icon")).toBeInTheDocument(),
     );
     expect(container.querySelector("img")).toBeNull();
+  });
+});
+
+describe("GuideUploadCard 생활기록부", () => {
+  test("원문은 받지 않는다고 알린다", () => {
+    render(<GuideUploadCard />);
+
+    expect(
+      screen.getByText("생활기록부 원문은 받지 않아요."),
+    ).toBeInTheDocument();
+  });
+
+  test("원래 파일 이름이 생활기록부면 붙이지 않고 안내한다", async () => {
+    const { container } = render(<GuideUploadCard />);
+    const pdf = new File(["%PDF-1.4"], "생기부.pdf".normalize("NFD"), {
+      type: "application/pdf",
+    });
+
+    fireEvent.change(fileInput(container), { target: { files: [pdf] } });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      STUDENT_RECORD_NAME_MESSAGE,
+    );
+    expect(screen.queryByTestId("pdf-thumb-icon")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "분석 시작하기" }),
+    ).toBeDisabled();
   });
 });

@@ -1,3 +1,7 @@
+import {
+  hasStudentRecordName,
+  STUDENT_RECORD_NAME_MESSAGE,
+} from "@winning/shared/common/studentRecord.js";
 import type { ChangeEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import OutlineButton from "@/components/auth/OutlineButton";
@@ -153,6 +157,12 @@ export default function GuideUploadCard({
           break;
         }
 
+        // 전처리는 이름을 바꿀 수 있어 원래 이름을 본다.
+        if (hasStudentRecordName(file.name)) {
+          message = message || STUDENT_RECORD_NAME_MESSAGE;
+          continue;
+        }
+
         // §8.8 「HEIC」 — accept로 이미 걸러지지만, 파일 선택기 필터를 우회했거나
         // OS가 MIME을 안 붙인 경우가 남는다. 지정 문구로 해결 방법을 알려준다.
         if (isHeicFile(file)) {
@@ -227,6 +237,9 @@ export default function GuideUploadCard({
     <InlineCard className="pb-6">
       <p className="text-app-label font-semibold text-ink">{TITLE}</p>
       <p className="mt-2 text-app-label text-ink-sub">{DESCRIPTION}</p>
+      <p className="text-app-label text-ink-sub">
+        생활기록부 원문은 받지 않아요.
+      </p>
 
       <div className="mt-5 flex flex-wrap gap-3">
         {photos.map((photo, index) => (
