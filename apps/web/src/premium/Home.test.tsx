@@ -208,4 +208,34 @@ describe("프리미엄 홈의 도우미 줄", () => {
       "lg:grid-cols-3",
     );
   });
+
+  const HQ = "00000000-0000-0000-0000-000000000000";
+
+  it("내 기관을 직접 고른 카드만 서버가 준 순서대로 보인다", async () => {
+    state.tenantIds = ["t-a", "t-c"];
+    state.rows.program_categories = [
+      helper("공통", { tenant_ids: null }),
+      helper("빈 대상", { tenant_ids: [] }),
+      helper("본사만", { tenant_ids: [HQ] }),
+      helper("다른 기관", { tenant_ids: ["t-b"] }),
+      helper("내 기관"),
+      helper("본사와 내 기관", { tenant_ids: [HQ, "t-c"] }),
+      // 옛 필드 tenant_id 는 tenant_ids 가 없을 때만 본다.
+      helper("옛 내 기관", { tenant_ids: null, tenant_id: "t-a" }),
+      helper("옛 다른 기관", { tenant_ids: null, tenant_id: "t-b" }),
+      helper("새 필드 우선", { tenant_ids: ["t-b"], tenant_id: "t-a" }),
+      helper("내 기관 둘째"),
+      helper("내 기관 셋째"),
+    ];
+    renderHome();
+
+    await helperHeading();
+    expect(titles().slice(12)).toEqual([
+      "내 기관",
+      "본사와 내 기관",
+      "옛 내 기관",
+      "내 기관 둘째",
+      "내 기관 셋째",
+    ]);
+  });
 });

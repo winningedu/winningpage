@@ -1,5 +1,6 @@
 import { Link, Navigate } from "react-router";
 import { useAuth } from "@/context/AuthProvider";
+import { useMatchedTenantIds } from "@/lib/products";
 import { useProgramCategories } from "@/lib/site/hooks";
 import { usePremiumAccess } from "@/premium/api";
 import board from "@/premium/art/board.svg";
@@ -166,8 +167,16 @@ function CardBody({ card, closed }: CardBodyProps) {
 }
 
 // 관리자가 "핵심 서비스"에 등록한 카드의 줄. 외부 서비스로 가는 메뉴를 관리자가 정한다.
+// 본사이트와 달리 내 기관을 직접 고른 카드만 보인다. 공통 카드와 본사만 고른 카드는 뺀다.
 function HelperRow() {
-  const cards = useProgramCategories().data?.items ?? [];
+  const { ids } = useMatchedTenantIds();
+  const items = useProgramCategories().data?.items ?? [];
+  // tenant_ids 가 있으면 그것만 본다. 없으면 옛 tenant_id 로 판정한다(본사이트와 같다).
+  const cards = items.filter(({ tenant_id, tenant_ids }) =>
+    (tenant_ids ?? (tenant_id ? [tenant_id] : [])).some((id) =>
+      ids.includes(id),
+    ),
+  );
   if (cards.length === 0) return null;
 
   return (
