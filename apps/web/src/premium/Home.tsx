@@ -29,6 +29,15 @@ interface Card {
   suffix?: string;
 }
 
+interface HelperCardProps {
+  card: {
+    name: string;
+    description: string | null;
+    link: string | null;
+    icon_image_url: string | null;
+  };
+}
+
 interface CardBodyProps {
   card: Card;
   closed: string | undefined;
@@ -143,6 +152,8 @@ const TITLE_CLASS = "break-keep text-lg font-bold text-[#0f1e4a]";
 const TEXT_CLASS = "break-keep text-[0.8125rem] leading-relaxed text-[#4b5565]";
 const ART_CLASS = "h-24 w-28 shrink-0";
 
+const LINK_CARD_CLASS = `${CARD_CLASS} transition hover:-translate-y-0.5 hover:shadow-md`;
+
 function CardBody({ card, closed }: CardBodyProps) {
   return (
     <>
@@ -169,6 +180,44 @@ function CardBody({ card, closed }: CardBodyProps) {
   );
 }
 
+function HelperCard({ card }: HelperCardProps) {
+  const link = card.link ?? "";
+  const body = (
+    <>
+      <div className="flex min-w-0 flex-col gap-2">
+        <h3 className={TITLE_CLASS}>{card.name}</h3>
+        {card.description && (
+          <p className={`whitespace-pre-line ${TEXT_CLASS}`}>
+            {card.description}
+          </p>
+        )}
+      </div>
+      {card.icon_image_url && (
+        <img
+          src={card.icon_image_url}
+          alt=""
+          className={`object-contain ${ART_CLASS}`}
+        />
+      )}
+    </>
+  );
+
+  if (/^https?:\/\//i.test(link)) {
+    return (
+      <a
+        href={link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={LINK_CARD_CLASS}
+      >
+        {body}
+        <span className="sr-only">(새 창)</span>
+      </a>
+    );
+  }
+  return <div className={CARD_CLASS}>{body}</div>;
+}
+
 // 관리자가 "핵심 서비스"에 등록한 카드의 줄. 외부 서비스로 가는 메뉴를 관리자가 정한다.
 // 본사이트와 달리 내 기관을 직접 고른 카드만 보인다. 공통 카드와 본사만 고른 카드는 뺀다.
 function HelperRow() {
@@ -190,23 +239,7 @@ function HelperRow() {
       <ul className={GRID_CLASS}>
         {cards.map((card) => (
           <li key={card.id}>
-            <div className={CARD_CLASS}>
-              <div className="flex min-w-0 flex-col gap-2">
-                <h3 className={TITLE_CLASS}>{card.name}</h3>
-                {card.description && (
-                  <p className={`whitespace-pre-line ${TEXT_CLASS}`}>
-                    {card.description}
-                  </p>
-                )}
-              </div>
-              {card.icon_image_url && (
-                <img
-                  src={card.icon_image_url}
-                  alt=""
-                  className={`object-contain ${ART_CLASS}`}
-                />
-              )}
-            </div>
+            <HelperCard card={card} />
           </li>
         ))}
       </ul>
@@ -247,10 +280,7 @@ export default function Home() {
                 return (
                   <li key={card.title}>
                     {card.to && !blocked ? (
-                      <Link
-                        to={card.to}
-                        className={`${CARD_CLASS} transition hover:-translate-y-0.5 hover:shadow-md`}
-                      >
+                      <Link to={card.to} className={LINK_CARD_CLASS}>
                         <CardBody card={card} closed={closed} />
                       </Link>
                     ) : (

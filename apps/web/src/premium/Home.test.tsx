@@ -278,4 +278,19 @@ describe("프리미엄 홈의 도우미 줄", () => {
     expect(image).toHaveAttribute("alt", "");
     expect(card("그림 없음")?.querySelector("img")).toBeNull();
   });
+
+  it.each(["https://example.com/univ", "http://example.com/subject"])(
+    "%s 는 새 창으로 열고 이름으로 새 창임을 알린다",
+    async (link) => {
+      state.rows.program_categories = [helper("나의대학찾기", { link })];
+      renderHome();
+      await helperHeading();
+
+      const anchor = screen.getByRole("link", { name: /나의대학찾기.*새 창/ });
+      expect(anchor).toHaveAttribute("href", link);
+      expect(anchor).toHaveAttribute("target", "_blank");
+      expect(anchor).toHaveAttribute("rel", "noopener noreferrer");
+      expect(card("나의대학찾기")).not.toHaveTextContent("준비 중이에요");
+    },
+  );
 });
