@@ -107,4 +107,12 @@ describe("buildPayload", () => {
       ),
     ).toMatchObject({ ok: true });
   });
+
+  test("팝업의 대상 사이트와 대상 역할은 저장한다", () => {
+    const form = { target_site: "프리미엄", target_role: null };
+    expect(buildPayload(SECTIONS.popups, form)).toEqual({
+      ok: true,
+      payload: form,
+    });
+  });
 });

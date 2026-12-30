@@ -6,8 +6,13 @@
 import {
   type ActiveYear,
   activeYearBody,
+  GUIDELINES_PAGE_SIZE,
   type GuidelinesBulk,
   guidelinesBulkBody,
+  guidelinesCountQuery,
+  type guidelinesCountSchema,
+  guidelinesRowsQuery,
+  type guidelinesRowsSchema,
   RESULTS_PAGE_SIZE,
   type ResultsBulk,
   type ResultsCount,
@@ -17,6 +22,7 @@ import {
 } from "@winning/shared/admission/contract.js";
 import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { Context } from "hono";
+import type { z } from "zod";
 import { ADMISSION_RESULT_COLUMNS } from "#api/_lib/admission/resultColumns.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
@@ -57,6 +63,12 @@ const guidelinesBulkGuard = admin({
   permission: { key: "admissionGuidelines" },
   unhandledMessage: "대입모집요강을 반영하지 못했습니다.",
   logLabel: "[admin/admission/guidelines/bulk]",
+});
+
+const guidelinesReadGuard = admin({
+  permission: { key: "admissionGuidelines" },
+  unhandledMessage: "대입모집요강을 읽지 못했습니다.",
+  logLabel: "[admin/admission/guidelines]",
 });
 
 export const admission = adminFactory
@@ -173,6 +185,47 @@ export const admission = adminFactory
     },
   )
   .all("/results/bulk", methodNotAllowed("POST"))
+  // GET /guidelines/count?year=: 모집요강 행 수. 목록은 한 쪽만 받으므로 따로 센다.
+  .get(
+    "/guidelines/count",
+    guidelinesReadGuard,
+    validate("query", guidelinesCountQuery),
+    async (c) => {
+      const { year } = c.req.valid("query");
+      let query = c.var.supabaseAdmin
+        .from("admission_university_resources")
+        .select("id", { count: "exact", head: true });
+      if (year !== undefined) query = query.eq("admission_year", year);
+      const { count, error } = await query;
+      if (error || typeof count !== "number") {
+        throw new Error("admission_university_resources count failed");
+      }
+      return c.json({ total: count } satisfies z.output<
+        typeof guidelinesCountSchema
+      >);
+    },
+  )
+  .all("/guidelines/count", methodNotAllowed("GET"))
+  // GET /guidelines/rows?offset=N: 엑셀 왕복이 쓰는 전체 열. 목록과 같은 순서로 끊어 읽는다.
+  .get(
+    "/guidelines/rows",
+    guidelinesReadGuard,
+    validate("query", guidelinesRowsQuery),
+    async (c) => {
+      const { offset } = c.req.valid("query");
+      const { data, error } = await c.var.supabaseAdmin
+        .from("admission_university_resources")
+        .select("*")
+        .order("university_name", { ascending: false })
+        .order("id", { ascending: true })
+        .range(offset, offset + GUIDELINES_PAGE_SIZE - 1);
+      if (error) throw new Error("admission_university_resources read failed");
+      return c.json({ items: data ?? [] } satisfies z.output<
+        typeof guidelinesRowsSchema
+      >);
+    },
+  )
+  .all("/guidelines/rows", methodNotAllowed("GET"))
   // PUT /guidelines/bulk: 대입모집요강 엑셀 업로드 결과를 (admission_year, university_key) 키로 한 번에 upsert 한다.
   .put(
     "/guidelines/bulk",

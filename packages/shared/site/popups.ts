@@ -6,6 +6,8 @@ import { z } from "zod";
 export const popupsQuery = z.object({
   /** 브라우저 시간대의 오늘(YYYY-MM-DD). 노출 기간 판정에 쓴다. */
   today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  /** 프리미엄 화면만 보낸다. 없으면 본 사이트(스쿨멘토 포함)다. */
+  site: z.literal("premium").optional(),
 });
 
 export const popupsItem = z.looseObject({

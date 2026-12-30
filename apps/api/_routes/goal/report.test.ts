@@ -209,6 +209,21 @@ describe("리포트 요청 형식과 응답", () => {
     expect(r.body).toMatchObject({ code: "NOT_LINKED" });
   });
 
+  test("성공과 거절 응답 모두 저장하지 말라고 알린다", async () => {
+    const ok = await callGoal("report", { query: { type: "weekly" } });
+    repo.linked = false;
+    const refused = await callGoal("report", {
+      query: {
+        type: "weekly",
+        studentId: "123e4567-e89b-12d3-a456-426614174000",
+      },
+    });
+
+    expect([ok.status, refused.status]).toEqual([200, 403]);
+    expect(ok.headers["cache-control"]).toBe("no-store");
+    expect(refused.headers["cache-control"]).toBe("no-store");
+  });
+
   test("주간 리포트를 계약으로 읽고 ok 필드가 없다", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-11-24T03:00:00Z"));

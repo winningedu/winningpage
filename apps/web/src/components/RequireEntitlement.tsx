@@ -4,6 +4,7 @@ import PerformanceSkeleton from "@/components/performance/PerformanceSkeleton";
 import ServiceBlockedNotice from "@/components/service/ServiceBlockedNotice";
 import { useAuth } from "@/context/AuthProvider";
 import { useSessionOptional } from "@/context/SessionContext";
+import { currentEntry } from "@/lib/premium-entry/state";
 import { markProgramEntry } from "@/lib/programEntry";
 import { entitlementQueryOptions, queryClient } from "@/lib/queryClient";
 import { isTenantBlock, type TenantBlockReason } from "@/lib/tenantBlock";
@@ -238,6 +239,17 @@ export default function RequireEntitlement({
           onJoined={retry}
           className="max-w-sm shadow-[0_18px_45px_rgba(13,27,42,0.10)]"
         />
+      </main>
+    );
+  }
+
+  // 진입 중에는 컨설턴트를 결제 페이지로 보내지 않는다. 판정은 학생의 이용권이다.
+  if (status === "forbidden" && currentEntry()) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-white px-6 text-[#0D1B2A]">
+        <p role="status" className="text-sm font-extrabold">
+          이 학생은 지금 이 서비스를 이용할 수 없어요.
+        </p>
       </main>
     );
   }

@@ -218,6 +218,8 @@ export interface AdminField<T extends AdminRow = AdminRow> {
   ) => Promise<AdminOption[]>;
   // select 의 빈 값(value="") 항목 문구(생략하면 "선택"). multiSelect 는 아무것도 고르지 않았을 때 문구.
   emptyLabel?: string;
+  // select 에 빈 값 항목을 두지 않는다. 비워 저장할 수 없고 늘 값이 있는 열에 쓴다.
+  noEmptyOption?: boolean;
   rows?: number;
   placeholder?: string;
   min?: number;
@@ -576,7 +578,9 @@ function AdminInput<T extends AdminRow = AdminRow>({
         disabled={disabled}
         className="w-full [&>select]:h-10"
       >
-        <option value="">{field.emptyLabel ?? "선택"}</option>
+        {!field.noEmptyOption && (
+          <option value="">{field.emptyLabel ?? "선택"}</option>
+        )}
         {(field.options || []).map((option) => {
           const optionValue = optionValueOf(option);
           const optionLabel = optionLabelOf(option);

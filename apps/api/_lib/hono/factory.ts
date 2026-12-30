@@ -12,6 +12,9 @@ import type { AuditDetail, UserEnv } from "#api/_lib/types.js";
 export interface BaseVariables {
   /** 인증을 통과한 뒤에만 있다(요청 로그의 userId). */
   userId: string | undefined;
+  /** 진입 요청에만 있다. 요청을 실제로 보낸 컨설턴트와, 진입을 허락한 학생. */
+  entryConsultantId: string | undefined;
+  entryStudentId: string | undefined;
   /** 미처리 예외(500) 문구와 console.error 라벨. 라우트 미들웨어가 맨 먼저 채운다. */
   unhandledMessage: string;
   logLabel: string;

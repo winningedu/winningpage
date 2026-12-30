@@ -124,13 +124,8 @@ beforeEach(() => {
     (url: string, options?: { searchParams?: { tenantId: string } }) =>
       url === "admin/me/permissions"
         ? reply(db.permissions)
-        : url === "admin/tenants"
-          ? reply(
-              db.tenantsReady.then(() => ({
-                items: db.tenants,
-                graceDays: null,
-              })),
-            )
+        : url === "admin/tenants/contract-options"
+          ? reply(db.tenantsReady.then(() => ({ items: db.tenants })))
           : reply(db.previewFor(options?.searchParams?.tenantId ?? "")),
   );
 });
@@ -254,10 +249,9 @@ describe("MemberPurgeAdmin 스켈레톤", () => {
 });
 
 describe("MemberPurgeAdmin", () => {
-  test("계약 종료일이 있는 기관만 이름순으로 고르는 칸에 보인다", async () => {
+  test("고르는 칸은 전체 목록이 아닌 계약 기관 보기 목록을 이름순으로 보인다", async () => {
     db.tenants = [
       { ...TENANT, id: "t-b", name: "하나고", code: "BBBB0000" },
-      { ...TENANT, id: "t-none", name: "가온고", contract_end_date: null },
       { ...TENANT, id: "t-a", name: "나래고", code: "AAAA0000" },
     ];
     renderAt("/admin/memberPurge");
@@ -272,7 +266,7 @@ describe("MemberPurgeAdmin", () => {
       "하나고 (BBBB0000)",
     ]);
     expect(http.get).toHaveBeenCalledWith(
-      "admin/tenants",
+      "admin/tenants/contract-options",
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
   });

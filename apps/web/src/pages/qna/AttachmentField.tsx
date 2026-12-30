@@ -84,7 +84,8 @@ export default function AttachmentField({
         첨부 파일 (선택)
       </label>
       <p id={`${INPUT_ID}-hint`} className="mt-1 text-xs text-ink-sub">
-        jpg, png, pdf 파일을 5개까지, 합계 30MB까지 올릴 수 있어요.
+        jpg, png, pdf 파일을 5개까지, 합계 30MB까지 올릴 수 있어요. 생활기록부
+        원문은 받지 않아요.
       </p>
       <input
         id={INPUT_ID}

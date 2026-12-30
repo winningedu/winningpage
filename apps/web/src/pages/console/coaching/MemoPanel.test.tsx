@@ -11,10 +11,12 @@ vi.mock("@/lib/supabase", () => ({
 import MemoPanel from "@/pages/console/coaching/MemoPanel";
 import {
   type ApiHandler,
+  homeroomMe,
   problem,
   renderRoutes,
   stubApi,
 } from "@/pages/console/testUtils";
+import { ConsoleMeContext } from "@/pages/console/useConsoleMe";
 
 const LIST_URL = "GET /api/console/memos?studentId=s1";
 
@@ -35,10 +37,23 @@ const memos = [
   },
 ];
 
-function render(routes: Record<string, ApiHandler> = {}, admin = false) {
+function render(
+  routes: Record<string, ApiHandler> = {},
+  admin = false,
+  me = homeroomMe,
+) {
   const calls = stubApi({ [LIST_URL]: { body: { memos } }, ...routes });
   renderRoutes(
-    [{ path: "/p", element: <MemoPanel studentId="s1" admin={admin} /> }],
+    [
+      {
+        path: "/p",
+        element: (
+          <ConsoleMeContext.Provider value={{ me, reload: async () => {} }}>
+            <MemoPanel studentId="s1" admin={admin} />
+          </ConsoleMeContext.Provider>
+        ),
+      },
+    ],
     "/p",
   );
   return calls;
@@ -96,6 +111,19 @@ describe("선생님 메모 패널", () => {
     expect(
       screen.getByText(
         "작성자와 현재 담임 선생님만 열람, 학생과 학부모 비공개",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("프리미엄 기관이면 열람 범위를 프리미엄 컨설턴트로 안내한다", async () => {
+    render({}, false, {
+      ...homeroomMe,
+      tenant: { ...homeroomMe.tenant, isPremium: true },
+    });
+
+    expect(
+      await screen.findByText(
+        "작성자와 현재 프리미엄 컨설턴트만 열람, 학생과 학부모 비공개",
       ),
     ).toBeTruthy();
   });

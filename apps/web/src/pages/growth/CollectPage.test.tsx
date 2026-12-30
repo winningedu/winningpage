@@ -210,6 +210,41 @@ describe("CollectPage", () => {
     );
   });
 
+  test("다시 처리가 생활기록부로 막히면 직접 입력 안내 없이 막힌 까닭을 보인다", async () => {
+    const upload = {
+      id: "u9",
+      fileName: "stuck.pdf",
+      gradeLabel: "고1" as const,
+      semester: 2 as const,
+    };
+    ready({ uploadsPending: 1, uploads: [{ ...upload, status: "pending" }] });
+    mocks.collectExtract.mockImplementation(async () => {
+      ready({
+        uploads: [
+          { ...upload, status: "failed", reason: "RECORD_BOOK_DETECTED" },
+        ],
+      });
+      return {
+        kind: "error",
+        status: 422,
+        code: "RECORD_BOOK_DETECTED",
+        message: "막힘",
+      };
+    });
+    renderPage();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "stuck.pdf 다시 처리" }),
+    );
+
+    expect(
+      await screen.findByText(
+        "생활기록부로 보여서 올릴 수 없어요. 직접 쓴 활동 자료를 올려 주세요.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/글자를 읽지 못/)).toBeNull();
+    expect(screen.queryByText(/활동 직접 입력에 적어 주세요/)).toBeNull();
+  });
+
   test("1학년 자료가 충분하면 1학년 자료 없이 진행 버튼이 없다", async () => {
     ready({ firstYear: { count: 9, level: "enough", label: "있음" } });
     renderPage();

@@ -2,16 +2,33 @@
 // 막는 일의 정본은 서버다. 여기서는 화면을 고르기만 한다.
 
 import { PREMIUM_ACCESS_CODE } from "@winning/shared/premium/access.js";
-import { matchPath, Navigate, Outlet, useLocation } from "react-router";
+import { Link, matchPath, Navigate, Outlet, useLocation } from "react-router";
 import { useAuth } from "@/context/AuthProvider";
 import { ApiError } from "@/lib/http/client";
+import { SERVICE_PATHS } from "@/lib/premium-entry/actions";
+import { currentEntry } from "@/lib/premium-entry/state";
+import { PREMIUM_INBOX_PATH } from "@/lib/premiumPaths";
 import { CONSOLE_BASE } from "@/pages/console/menu";
+import { useConsoleMeQuery } from "@/pages/console/useConsoleMe";
+import { useIdleLogout } from "@/pages/console/useIdleLogout";
 import { usePremiumAccess, useRequestConsult } from "@/premium/api";
+import mentors from "@/premium/art/mentors.webp";
 import Footer from "@/premium/Footer";
 import Header from "@/premium/Header";
 
 // 판정 없이 여는 경로: 로그인과 비밀번호 찾기, 약관, 환불 규정, 콘솔(콘솔의 문이 따로 본다).
 const OPEN = ["/login/*", "/terms/*", "/refund/*", "/privacy/*", "/teacher/*"];
+
+// 학생과 학부모가 직접 쓰지 않는 3종(MTR-001). 완료한 리포트는 MY서비스의 리포트 화면이 연다.
+const MENTOR_APPS = Object.values(SERVICE_PATHS);
+
+// 학생 계정에 들어가지 않은 컨설턴트에게도 여는 화면. 12칸 홈과 게시판이다.
+const CONSULTANT_PATHS = [
+  "/",
+  "/info/column",
+  "/info/column/list",
+  "/info/column/:id",
+];
 
 const BUTTON_CLASS =
   "inline-flex h-12 items-center rounded-full bg-[#0f1e4a] px-6 text-sm font-semibold text-white hover:bg-[#1c3170] disabled:opacity-50";
@@ -59,7 +76,7 @@ function ConsultRequest() {
   if (sent) {
     return (
       <p role="status" className="font-semibold text-[#0f1e4a]">
-        재등록 상담 요청을 보냈습니다
+        재등록 상담 요청을 보냈어요
       </p>
     );
   }
@@ -80,6 +97,50 @@ function ConsultRequest() {
       )}
     </>
   );
+}
+
+function MentorNotice() {
+  return (
+    <Screen>
+      <p className={TITLE_CLASS}>위닝에듀가 함께해요</p>
+      <img
+        src={mentors}
+        alt="위닝에듀 단체 사진"
+        width={1280}
+        height={720}
+        className="h-auto w-full max-w-[36rem] rounded-[1.25rem]"
+      />
+      <p className={TITLE_CLASS}>
+        멘토와 함께 진행하는 서비스입니다. 학교 안내문이 있으면 멘토에게 전달해
+        주세요. 결과자료는 MY서비스에서 확인할 수 있습니다
+      </p>
+      <div className="flex gap-4 font-semibold text-[#0f1e4a] underline">
+        <Link to="/premium/materials">자료함</Link>
+        <Link to="/premium/my">MY서비스</Link>
+      </div>
+    </Screen>
+  );
+}
+
+function Loading() {
+  return (
+    <Screen>
+      <p className={TEXT_CLASS}>불러오는 중이에요</p>
+    </Screen>
+  );
+}
+
+// console 판정은 컨설턴트와 관리자가 같아 console/me 로 가른다. 나머지 상태는 콘솔의 문이 다룬다.
+function ConsultantPage() {
+  // 전에는 컨설턴트가 늘 콘솔에서 시작했다. 첫 화면에서도 유휴 로그아웃을 지킨다.
+  useIdleLogout();
+  const { data, isPending } = useConsoleMeQuery();
+  if (isPending) return <Loading />;
+  const consultant =
+    data?.state === "ok" &&
+    data.me.kind === "homeroom" &&
+    !data.me.mustChangePassword;
+  return consultant ? <Outlet /> : <Navigate to={CONSOLE_BASE} replace />;
 }
 
 export default function AccessGate() {
@@ -108,19 +169,35 @@ export default function AccessGate() {
       </Screen>
     );
   }
-  if (!data) {
-    return (
-      <Screen>
-        <p className={TEXT_CLASS}>불러오는 중이에요</p>
-      </Screen>
-    );
-  }
+  if (!data) return <Loading />;
 
   switch (data.status) {
-    case "member":
-      return <Outlet />;
-    case "console":
-      return <Navigate to={CONSOLE_BASE} replace />;
+    case "member": {
+      // 학생 계정에 들어간 컨설턴트는 console 판정이라 여기 오지 않는다.
+      const mentorOnly = MENTOR_APPS.some((app) =>
+        matchPath(`${app}/*`, pathname),
+      );
+      return mentorOnly ? <MentorNotice /> : <Outlet />;
+    }
+    case "console": {
+      // 컨설턴트도 자기 알림은 본다(NOTI-007).
+      // 학생 계정에 들어간 컨설턴트는 들어간 서비스의 화면만 연다. 학생으로 처리할지는 서버가 정한다.
+      const entry = currentEntry();
+      if (
+        !entry &&
+        CONSULTANT_PATHS.some((path) => matchPath(path, pathname))
+      ) {
+        return <ConsultantPage />;
+      }
+      const allowed = entry
+        ? `${SERVICE_PATHS[entry.service]}/*`
+        : PREMIUM_INBOX_PATH;
+      return matchPath(allowed, pathname) ? (
+        <Outlet />
+      ) : (
+        <Navigate to={CONSOLE_BASE} replace />
+      );
+    }
     case "not_member":
       return <Notice title="프리미엄 회원 전용" />;
     case "not_started":
@@ -131,9 +208,9 @@ export default function AccessGate() {
       );
     case "ended":
       return (
-        <Notice title="이용 기간이 끝난 계정입니다">
+        <Notice title="이용 기간이 끝난 계정이에요">
           <p className={TEXT_CLASS}>
-            재등록하면 기존 기록과 리포트를 그대로 이어서 볼 수 있습니다
+            재등록하면 기존 기록과 리포트를 그대로 이어서 볼 수 있어요
           </p>
           {data.canRequestConsult && <ConsultRequest />}
         </Notice>

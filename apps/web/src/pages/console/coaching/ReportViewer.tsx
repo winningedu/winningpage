@@ -6,24 +6,20 @@
 // 휴대폰에서는 화면 전체를 쓴다.
 
 import { browserTimeZone } from "@winning/core/time/zone.js";
+import type { ReportHalf } from "@winning/shared/console/coaching/report.js";
 import { useEffect, useRef, useState } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import GoalMonthlyReportBody, {
   type GrowthReport as GoalMonthlyReport,
 } from "@/components/goal/report/GrowthReportBody";
-import GrowthDesignReportBody from "@/components/growth/report/ReportBody";
-import DesignBody from "@/components/inquiry/design/DesignBody";
-import EvaluationBody from "@/components/inquiry/evaluate/EvaluationBody";
-import PerformanceReportSurface from "@/components/performance/report/PerformanceReportSurface";
-import SectionedReportView, {
-  getVisibleSections,
-} from "@/components/performance/report/SectionedReportView";
-import {
-  normalizeScore,
-  ScoreCard,
-} from "@/components/performance/step5/EvaluationReportModal";
 import StoredDiagnosisReport from "@/components/renewal/report/StoredDiagnosisReport";
-import SelfevalReportDocument from "@/components/selfeval/report/SelfevalReportDocument";
+import ReportTabs from "@/components/report/ReportTabs";
+import {
+  reportHalves,
+  shownHalf,
+  TEXT_REPORT_WIDTH,
+} from "@/components/report/reportHalf";
+import ServiceReportBody from "@/components/report/ServiceReportBody";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { buildPrintDocument } from "@/lib/report/buildPrintDocument";
@@ -31,22 +27,17 @@ import {
   downloadReportPdf,
   getReportAccessToken,
 } from "@/lib/report/downloadReportPdf";
+import { SERVICE_NAMES } from "@/lib/serviceNames";
 import {
   ContentsMenu,
   ContentsRail,
 } from "@/pages/console/coaching/ReportContents";
 import ReportNotes from "@/pages/console/coaching/ReportNotes";
-import ReportTabs from "@/pages/console/coaching/ReportTabs";
-import { SERVICE_NAMES } from "@/pages/console/coaching/serviceNames";
 import {
   buildNotes,
   repeatsHeadline,
 } from "@/pages/console/coaching/summaryNotes";
-import type {
-  ListedRow,
-  ReportHalf,
-  ServiceKey,
-} from "@/pages/console/coaching/types";
+import type { ListedRow, ServiceKey } from "@/pages/console/coaching/types";
 import { useReport } from "@/pages/console/coaching/useCoaching";
 import { useReportContents } from "@/pages/console/coaching/useReportContents";
 import { useConsoleMe } from "@/pages/console/useConsoleMe";
@@ -84,12 +75,6 @@ function GoalMonthlyView({ report, onMonthChange }: GoalMonthlyViewProps) {
 }
 
 const noop = () => {};
-
-// 글 리포트의 본문 최대 폭. 수행평가는 학생 리포트 창 본문(max-w-282), 심화탐구는 학생 보관함 상세(83.75rem)와 같다.
-const TEXT_REPORT_WIDTH: Partial<Record<ServiceKey, string>> = {
-  performance: "max-w-[70.5rem]",
-  inquiry: "max-w-[83.75rem]",
-};
 
 const PDF_ENDPOINT = "/api/console/coaching/report-pdf";
 
@@ -139,16 +124,8 @@ export default function ReportViewer({
   const headline = notes.find((note) => note.headline);
   // 112rem 이상에서 요약을 왼쪽 칸으로 옮기는 것은 글 리포트만이다. 설계된 문서는 학생 화면 폭을 가정한 자기 격자가 있어 본문이 좁아지면 밖으로 삐져나온다.
   const notesBeside = hasNotes && textWidth !== undefined;
-  const halves =
-    data?.service === "performance" || data?.service === "inquiry"
-      ? { design: data.design !== null, result: data.evaluation !== null }
-      : null;
-  const half: ReportHalf =
-    chosenHalf !== null && halves?.[chosenHalf]
-      ? chosenHalf
-      : halves?.result
-        ? "result"
-        : "design";
+  const halves = reportHalves(data);
+  const half = shownHalf(halves, chosenHalf);
 
   // 대화상자 내용은 한 박자 늦게 붙으므로 본문 칸은 ref 객체가 아니라 상태로 받는다.
   const [body, setBody] = useState<HTMLDivElement | null>(null);
@@ -317,36 +294,6 @@ export default function ReportViewer({
               {data?.service === "diagnosis" && (
                 <StoredDiagnosisReport row={data.report} readOnly />
               )}
-              {data?.service === "performance" &&
-                half === "design" &&
-                data.design && (
-                  <PerformanceReportSurface>
-                    <SectionedReportView
-                      sections={getVisibleSections(data.design.sections)}
-                    />
-                  </PerformanceReportSurface>
-                )}
-              {data?.service === "performance" &&
-                half === "result" &&
-                data.evaluation && (
-                  <PerformanceReportSurface className="flex flex-col gap-10">
-                    <ScoreCard
-                      score={normalizeScore(data.evaluation.score)}
-                      summary={data.evaluation.summary.trim()}
-                    />
-                    <SectionedReportView
-                      sections={getVisibleSections(data.evaluation.sections)}
-                    />
-                  </PerformanceReportSurface>
-                )}
-              {data?.service === "inquiry" &&
-                half === "design" &&
-                data.design && <DesignBody design={data.design} compact />}
-              {data?.service === "inquiry" &&
-                half === "result" &&
-                data.evaluation && (
-                  <EvaluationBody evaluation={data.evaluation} compact />
-                )}
               {data?.service === "goal" && (
                 // 서버가 이 화면이 그리는 월별 리포트 모양으로 조립해 보낸다(학생 화면과 같은 본문).
                 <GoalMonthlyView
@@ -354,20 +301,15 @@ export default function ReportViewer({
                   onMonthChange={setPeriod}
                 />
               )}
-              {data?.service === "growth" && (
-                <GrowthDesignReportBody
-                  detail={{
-                    timeZone: browserTimeZone(),
-                    report: data.report,
-                  }}
-                />
-              )}
-              {data?.service === "selfeval" && (
-                <SelfevalReportDocument
-                  payload={data.report}
-                  studentName={null}
-                />
-              )}
+              {data &&
+                data.service !== "diagnosis" &&
+                data.service !== "goal" && (
+                  <ServiceReportBody
+                    data={data}
+                    half={half}
+                    studentName={null}
+                  />
+                )}
             </div>
             {showContents && (
               <ContentsRail

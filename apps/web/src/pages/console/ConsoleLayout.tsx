@@ -75,7 +75,7 @@ export default function ConsoleLayout() {
   });
 
   const item = findMenuItem(pathname);
-  const blocked = item !== null && !canOpen(item, me.kind);
+  const blocked = item !== null && !canOpen(item, me.kind, me.tenant.isPremium);
   if (blocked && !item.noPermissionView) {
     return <Navigate to={CONSOLE_BASE} replace />;
   }

@@ -79,8 +79,16 @@ export const roleKeys = {
 
 const roleUrl = (id: string) => `admin/roles/${encodeURIComponent(id)}`;
 
-export const fetchRoles = (signal?: AbortSignal) =>
-  api.get("admin/roles", opts(signal)).json(rolesListSchema);
+export const fetchRoles = (
+  signal?: AbortSignal,
+  { page = 1, q = "" }: { page?: number; q?: string } = {},
+) =>
+  api
+    .get("admin/roles", {
+      ...opts(signal),
+      searchParams: { page, ...(q && { q }) },
+    })
+    .json(rolesListSchema);
 
 export const deleteRole = (id: string, reason: string) =>
   api.delete(roleUrl(id), { json: { reason } });

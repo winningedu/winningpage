@@ -1,5 +1,6 @@
 // 게시판 요청 실패를 화면 문구로 바꾼다(결정 21 오류 안내). 코드는 packages/shared/qna 의 problem code 다.
 
+import { STUDENT_RECORD_NAME_MESSAGE } from "@winning/shared/common/studentRecord.js";
 import { QNA_ERROR } from "@winning/shared/qna/posts.js";
 import { QNA_UPLOAD_ERROR } from "@winning/shared/qna/uploads.js";
 import { ApiError } from "@/lib/http/client";
@@ -33,6 +34,7 @@ const MESSAGES: Record<string, string> = {
     "올린 파일을 찾지 못했어요. 빼고 다시 올려 주세요.",
   [QNA_UPLOAD_ERROR.FILE_CHECK_UNAVAILABLE]:
     "파일을 확인하지 못했어요. 잠시 뒤 다시 눌러 주세요.",
+  [QNA_UPLOAD_ERROR.RECORD_BOOK]: STUDENT_RECORD_NAME_MESSAGE,
 };
 
 /** 제출 실패 문구. 401 은 화면이 입력을 저장하고 로그인으로 보내므로 문구가 없다. */

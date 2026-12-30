@@ -47,8 +47,16 @@ export type PatchTenantBody = PatchTenantInput & { id: string };
 /** 한 행의 upsert 본문. 변경자(updated_by)는 서버가 세션에서 채운다. tenant_id 는 경로로 가고 본문에는 싣지 않는다. */
 export type ServiceSettingBody = PutServiceSettingInput & { tenant_id: string };
 
-export function fetchTenants(signal?: AbortSignal): Promise<TenantList> {
-  return api.get("admin/tenants", { signal }).json(tenantListSchema);
+export function fetchTenants(
+  signal?: AbortSignal,
+  { page = 1, q = "" }: { page?: number; q?: string } = {},
+): Promise<TenantList> {
+  return api
+    .get("admin/tenants", {
+      signal,
+      searchParams: { page, ...(q && { q }) },
+    })
+    .json(tenantListSchema);
 }
 
 export function createTenant(body: CreateTenantInput): Promise<TenantRow> {

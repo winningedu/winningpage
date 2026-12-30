@@ -1,5 +1,6 @@
-// 서비스 루트 앱의 공통 층: 원문 경로 검사, 요청 로그, JSON charset, notFound, onError. 영역 앱은 .route() 로 붙인다(apps/api/_routes/app.ts).
+// 서비스 루트 앱의 공통 층: 원문 경로 검사, 요청 로그, JSON charset, 학생 계정 진입 판정, notFound, onError. 영역 앱은 .route() 로 붙인다(apps/api/_routes/app.ts).
 
+import { premiumEntry } from "#api/_lib/hono/entry.js";
 import { handleError } from "#api/_lib/hono/error.js";
 import { baseFactory } from "#api/_lib/hono/factory.js";
 import { requestLog } from "#api/_lib/hono/log.js";
@@ -26,6 +27,6 @@ const jsonCharset = baseFactory.createMiddleware(async (c, next) => {
 export const createRootApp = () =>
   baseFactory
     .createApp()
-    .use(pathGuard, requestLog, jsonCharset)
+    .use(pathGuard, requestLog, jsonCharset, premiumEntry)
     .notFound(notFoundHandler)
     .onError(handleError);

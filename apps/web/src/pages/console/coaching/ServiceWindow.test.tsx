@@ -320,12 +320,26 @@ describe("W9a 서비스 상세 창", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("창을 읽지 못하면 안내한다", async () => {
+  it("그 서비스에 기록이 없으면 오류가 아니라 작성한 내용이 없다고 알린다", async () => {
     render({
       "GET /api/console/coaching/service?studentId=s1&service=goal": problem(
         404,
         "SERVICE_NOT_USED",
         "이용 중인 서비스가 아닙니다.",
+      ),
+    });
+    const dialog = await openGoal();
+    expect(
+      await within(dialog).findByText("아직 작성한 내용이 없어요"),
+    ).toBeTruthy();
+    expect(within(dialog).queryByText(/불러오지 못했어요/)).toBeNull();
+  });
+
+  it("창을 읽지 못하면 안내한다", async () => {
+    render({
+      "GET /api/console/coaching/service?studentId=s1&service=goal": problem(
+        500,
+        "INTERNAL_ERROR",
       ),
     });
     const dialog = await openGoal();

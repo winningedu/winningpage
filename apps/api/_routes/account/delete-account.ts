@@ -25,7 +25,7 @@
 //      (판단 근거는 supabase/migrations/20260822000005_fn_delete_account.sql
 //      상단 주석, 전자상거래법 5년 보존 대상은 FK가 NOT NULL+RESTRICT라
 //      물리 삭제도 NULL 대입도 불가능해 익명화가 유일한 선택지다.)
-//      프리미엄 자료 파일은 RPC 전에 경로를 읽고 성공한 뒤 저장소에서 지운다(실패는 로그만).
+//      성공한 뒤 프리미엄 자료 버킷의 본인 폴더를 비운다(실패는 로그만).
 //   2) 카카오 연결이 있으면 연결 행을 지우고 카카오 쪽 연결도 끊는다(실패는 로그만, 탈퇴는 계속한다).
 //   3) mode==='deleted' 면 auth.admin.deleteUser 로 auth.users 까지 지운다
 //      (profiles_id_fkey ON DELETE CASCADE라 이미 지워진 뒤라도 안전하다).
@@ -98,23 +98,30 @@ async function unlinkKakaoOnWithdraw(
   }
 }
 
-// 자료 행은 이미 지워져 다시 불러도 경로를 알 수 없다. 실패해도 탈퇴는 계속하고, 손으로 지울 수 있게 경로를 남긴다.
+// 자료 행이 아니라 학생 폴더를 읽는다(행 없이 남은 파일도 지운다). 실패해도 탈퇴는 계속하고, 손으로 지울 수 있게 남긴다.
 async function removeMaterialFiles(
   db: SupabaseClient,
   userId: string,
-  paths: string[],
 ): Promise<void> {
-  // 버킷이 아직 없는 환경에는 자료 행도 없다.
-  if (paths.length === 0) return;
-  const { error } = await db.storage
-    .from(PREMIUM_MATERIALS_BUCKET)
-    .remove(paths);
-  if (error) {
+  const bucket = db.storage.from(PREMIUM_MATERIALS_BUCKET);
+  // 한 번에 주는 수에 한도가 있어 폴더가 빌 때까지 지운다. 버킷이 아직 없어도 탈퇴는 성공한다.
+  for (;;) {
+    const listed = await bucket.list(userId, { limit: 1000 });
+    const paths = (listed.data ?? []).map((file) => `${userId}/${file.name}`);
+    let failure = listed.error;
+    if (!failure) {
+      if (paths.length === 0) return;
+      const removed = await bucket.remove(paths);
+      failure = removed.error;
+      // 하나도 지워지지 않으면 같은 목록이 되풀이되므로 멈춘다.
+      if (!failure && removed.data?.length) continue;
+    }
     console.error(
       `[delete-account] premium material removal failed user=${userId}`,
       paths,
-      error.message,
+      failure?.message,
     );
+    return;
   }
 }
 
@@ -171,19 +178,6 @@ export const deleteAccount = publicFactory
       );
     }
 
-    // fn_delete_account 가 자료 행을 지우므로 파일 경로는 먼저 읽어 둔다.
-    const { data: materials, error: materialsError } = await supabaseAdmin
-      .from("premium_materials")
-      .select("storage_path")
-      .eq("student_id", userId);
-    if (materialsError) {
-      console.error(
-        "[delete-account] premium_materials 조회 실패:",
-        materialsError,
-      );
-      throw new ProblemError(500, RETRY_MESSAGE, DELETE_ACCOUNT_CODE.UNKNOWN);
-    }
-
     const { data: rpcMode, error: rpcError } = await retryOnDeadlock(() =>
       supabaseAdmin.rpc("fn_delete_account", { p_user_id: userId }),
     );
@@ -197,11 +191,7 @@ export const deleteAccount = publicFactory
       );
     }
 
-    await removeMaterialFiles(
-      supabaseAdmin,
-      userId,
-      (materials ?? []).map((row) => row.storage_path as string),
-    );
+    await removeMaterialFiles(supabaseAdmin, userId);
 
     // deleted 가 아니면 모두 익명화 경로다(옛 코드와 같다).
     const mode = rpcMode === "deleted" ? "deleted" : "anonymized";

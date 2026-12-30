@@ -1,7 +1,7 @@
 // 설계 리포트와 결과 리포트를 고르는 선택 막대. 없는 쪽은 '없음'을 붙여 끈다.
 
+import type { ReportHalf } from "@winning/shared/console/coaching/report.js";
 import type { KeyboardEvent } from "react";
-import type { ReportHalf } from "@/pages/console/coaching/types";
 
 interface ReportTabsProps {
   active: ReportHalf;

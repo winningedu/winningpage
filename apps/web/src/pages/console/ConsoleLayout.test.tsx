@@ -163,6 +163,60 @@ describe("ConsoleLayout 본문", () => {
   });
 });
 
+describe("ConsoleLayout 자료함 주소", () => {
+  const open = (me: typeof homeroomMe) => {
+    stubApi({ "GET /api/console/me": { body: me }, ...countOk });
+    return renderRoutes(routes, "/teacher/materials");
+  };
+
+  it("프리미엄이 아닌 기관이 주소로 직접 들어오면 대시보드로 보낸다", async () => {
+    const { router } = open(homeroomMe);
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe("/teacher"),
+    );
+  });
+
+  it("프리미엄 기관의 담임은 그대로 연다", async () => {
+    const { router } = open({
+      ...homeroomMe,
+      tenant: { ...homeroomMe.tenant, isPremium: true },
+    });
+    await screen.findByRole("complementary");
+    expect(router.state.location.pathname).toBe("/teacher/materials");
+  });
+});
+
+describe.each(["/teacher/unassigned", "/teacher/student-history"])(
+  "ConsoleLayout %s 주소",
+  (path) => {
+    const premium = <T extends typeof homeroomMe>(me: T) => ({
+      ...me,
+      tenant: { ...me.tenant, isPremium: true },
+    });
+    const open = (me: unknown) => {
+      stubApi({ "GET /api/console/me": { body: me }, ...countOk });
+      return renderRoutes(routes, path);
+    };
+
+    it("프리미엄 컨설턴트가 주소로 직접 들어오면 첫 화면으로 보낸다", async () => {
+      const { router } = open(premium(homeroomMe));
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe("/teacher"),
+      );
+    });
+
+    it.each([
+      ["프리미엄이 아닌 기관의 담임", homeroomMe],
+      ["프리미엄 기관의 전체 관리자", premium(adminMe)],
+      ["프리미엄 기관의 본사 대행", premium(proxyMe)],
+    ])("%s 은 그대로 연다", async (_label, me) => {
+      const { router } = open(me);
+      await screen.findByRole("complementary");
+      expect(router.state.location.pathname).toBe(path);
+    });
+  },
+);
+
 describe("ConsoleLayout 서랍", () => {
   it("메뉴 줄에 현재 화면 이름을 보여 주고, 메뉴를 누르면 서랍이 열리고 항목을 누르면 닫힌다", async () => {
     stubApi({ "GET /api/console/me": { body: homeroomMe }, ...countOk });

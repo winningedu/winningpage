@@ -6,6 +6,7 @@
 // 라우트마다 에러 바디 형태(ErrorShape)가 다르므로, 그 판단은 호출부
 // (Hono 미들웨어)에 남긴다.
 
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { User } from "@supabase/supabase-js";
 import type { VercelRequest } from "@vercel/node";
 import { getBearerToken } from "#api/_lib/serviceAccess.js";
@@ -17,10 +18,20 @@ export interface AuthedUser {
   token: string;
 }
 
+// 컨설턴트가 학생 계정에 들어가 있는 요청의 학생. 사용자를 바꾸는 곳은 여기 하나다.
+const enteredStudent = new AsyncLocalStorage<AuthedUser>();
+
+/** run 안에서 resolveUser 는 student 를 돌려준다. 진입 판정(hono/entry.ts)을 통과한 요청만 부른다. */
+export const runAsEnteredStudent = <T>(student: AuthedUser, run: () => T): T =>
+  enteredStudent.run(student, run);
+
 /** Bearer 토큰 검증 → 유저. 실패 시 null. 401 응답은 Hono 미들웨어/호출부 책임. */
 export async function resolveUser(
   req: Pick<VercelRequest, "headers">,
 ): Promise<AuthedUser | null> {
+  const entered = enteredStudent.getStore();
+  if (entered) return entered;
+
   const token = getBearerToken(req);
   if (!token) return null;
 

@@ -169,3 +169,114 @@ describe("GET /:key/export (A5)", () => {
     expect(r.status).toBe(200);
   });
 });
+
+describe("프리미엄 상담 목록의 학생과 처리자", () => {
+  const embedded = (student: unknown, handler: unknown) => {
+    kit.db.tables.premium_consult_requests = [
+      { ...ROW, student_name: student, handler_name: handler },
+    ];
+  };
+  const NAMES = { student_name: "이학생", handler_name: "박관리" };
+
+  test("목록, 한 줄, export 가 이름만 글자로 준다", async () => {
+    embedded({ name: "이학생" }, { name: "박관리" });
+    seed("download");
+    const list = await call("/:key", { key: "premiumConsults" });
+    const one = await call("/:key/:id", { key: "premiumConsults", id: ID });
+    const file = await call("/:key/export", { key: "premiumConsults" });
+    expect(list.body).toMatchObject({ items: [NAMES] });
+    expect(one.body).toMatchObject(NAMES);
+    expect(file.body).toMatchObject({ items: [NAMES] });
+    const reads = kit.db.calls.filter(
+      (c) => c.table === "premium_consult_requests",
+    );
+    expect(reads).toHaveLength(3);
+    for (const { columns } of reads) {
+      expect(columns).toContain(
+        "student_name:profiles!premium_consult_requests_student_id_fkey(name)",
+      );
+      expect(columns).toContain(
+        "handler_name:profiles!premium_consult_requests_handled_by_fkey(name)",
+      );
+    }
+  });
+
+  test("학생 없는 옛 요청은 두 열이 빈다", async () => {
+    embedded(null, null);
+    seed("edit");
+    const list = await call("/:key", { key: "premiumConsults" });
+    expect(list.body).toMatchObject({
+      items: [{ student_name: "", handler_name: "" }],
+    });
+  });
+
+  const patch = (values: Record<string, unknown>) =>
+    callRoute(
+      { app, path: `${BASE}/:key/:id` },
+      {
+        method: "PATCH",
+        query: { key: "premiumConsults", id: ID },
+        body: { values },
+      },
+    );
+  const stored = () => kit.db.tables.premium_consult_requests?.[0];
+  const before = (status: string) => {
+    kit.db.tables.premium_consult_requests = [
+      { ...ROW, status, handled_by: "earlier-admin" },
+    ];
+  };
+
+  test("상태를 바꾼 관리자가 처리자가 된다", async () => {
+    seed("edit");
+    before("new");
+    expect((await patch({ status: "contacted" })).status).toBe(200);
+    expect(stored()).toMatchObject({ status: "contacted" });
+    expect(stored()?.handled_by).not.toBe("earlier-admin");
+    expect(stored()?.handled_by).toBeTruthy();
+  });
+
+  test("상태가 그대로인 저장은 처리자를 바꾸지 않는다", async () => {
+    seed("edit");
+    before("contacted");
+    await patch({ status: "contacted", admin_note: "메모" });
+    expect(stored()).toMatchObject({
+      admin_note: "메모",
+      handled_by: "earlier-admin",
+    });
+  });
+
+  const updates = () =>
+    kit.db.calls
+      .filter((c) => c.table === "premium_consult_requests")
+      .flatMap((c) => (c.op === "update" ? [c.values] : []));
+
+  test("상태는 처리자와 함께 쓰는 한 문장에서만 쓴다", async () => {
+    seed("edit");
+    before("new");
+    await patch({ status: "contacted", admin_note: "메모" });
+    expect(updates()).toEqual([
+      { status: "contacted", handled_by: "admin-1" },
+      { admin_note: "메모" },
+    ]);
+  });
+
+  test.each(["new", "contacted"])(
+    "상태만 보낸 저장은(이전 상태 %s) 빈 수정 없이 행을 돌려준다",
+    async (status) => {
+      seed("edit");
+      before(status);
+      const r = await patch({ status: "contacted" });
+      expect(r.status).toBe(200);
+      expect(r.body).toMatchObject({ id: ID, status: "contacted" });
+      expect(updates()).toEqual([
+        { status: "contacted", handled_by: "admin-1" },
+      ]);
+    },
+  );
+
+  test("상태만 보낸 저장에서 행이 없으면 404 다", async () => {
+    seed("edit");
+    kit.db.tables.premium_consult_requests = [];
+    expect((await patch({ status: "contacted" })).status).toBe(404);
+  });
+});

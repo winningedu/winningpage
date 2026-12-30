@@ -26,6 +26,8 @@ interface WinningCrudConfig {
   title: string;
   table: string;
   searchPlaceholder: string;
+  searchColumns?: string[];
+  serverPaginate?: boolean;
   order: string;
   excel?: boolean;
   // fixedValues: knowledge_type 컬럼처럼 폼에 노출하지 않고 항상 같은 값으로
@@ -47,7 +49,7 @@ interface WinningCrudConfig {
   defaults: Record<string, unknown>;
 }
 
-// winningSetukDb/winningDeepReportDb: 아직 테이블이 없는 준비중 메뉴 — table/columns/fields가
+// winningDeepReportDb: 아직 테이블이 없는 준비중 메뉴 — table/columns/fields가
 // 없는 게 정상 형태다(comingSoon 전용 분기, Admin.jsx가 이 config를 만나면 안내문만 그린다).
 interface WinningComingSoonConfig {
   title: string;
@@ -77,6 +79,8 @@ export const winningConfigs: Record<string, WinningConfig> = {
     table: "winning_assessment_knowledge_items",
     searchPlaceholder:
       "학년, 교과군, 진로, 주제 패턴명, 관련 자료를 검색하세요",
+    searchColumns: ["grade", "subject", "career_field", "title"],
+    serverPaginate: true,
     order: "created_at",
     excel: true,
     fixedValues: { knowledge_type: "topic_pattern" },
@@ -155,7 +159,7 @@ export const winningConfigs: Record<string, WinningConfig> = {
       career_field: "",
       title: "",
       content: "",
-      source: "선배 생기부 PDF / 내부 우수사례",
+      source: "",
       source_link: "",
       memo: "",
     },
@@ -166,6 +170,15 @@ export const winningConfigs: Record<string, WinningConfig> = {
     table: "winning_assessment_knowledge_items",
     searchPlaceholder:
       "학년, 교과군, 진로, 실제 자료명, 검색 키워드, 출처를 검색하세요",
+    searchColumns: [
+      "grade",
+      "subject",
+      "career_field",
+      "title",
+      "keywords",
+      "source",
+    ],
+    serverPaginate: true,
     order: "created_at",
     excel: true,
     fixedValues: { knowledge_type: "verified_resource" },
@@ -250,13 +263,6 @@ export const winningConfigs: Record<string, WinningConfig> = {
     },
   },
 
-  winningSetukDb: {
-    title: "위닝 세특 DB",
-    comingSoon: true,
-    description:
-      "추후 별도 Supabase와 연동 예정입니다. 현재는 메뉴명만 선반영했습니다.",
-  },
-
   winningDeepReportDb: {
     title: "위닝 심화보고서 DB",
     comingSoon: true,
@@ -268,6 +274,8 @@ export const winningConfigs: Record<string, WinningConfig> = {
     title: "기초데이터추출",
     table: "winning_base_data",
     searchPlaceholder: "자료명을 검색하세요",
+    searchColumns: ["title"],
+    serverPaginate: true,
     order: "sort_order",
     excel: true,
     columns: [
@@ -304,6 +312,8 @@ export const winningConfigs: Record<string, WinningConfig> = {
     title: "위닝DB입력",
     table: "winning_db_inputs",
     searchPlaceholder: "입력 자료명을 검색하세요",
+    searchColumns: ["title"],
+    serverPaginate: true,
     order: "created_at",
     excel: true,
     columns: [

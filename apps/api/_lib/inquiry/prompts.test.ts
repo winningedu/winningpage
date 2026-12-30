@@ -86,6 +86,16 @@ describe("공통 규칙 블록(No.121)", () => {
     for (const p of FORBIDDEN_OUTPUT_PHRASES) expect(COMMON_RULES).toContain(p);
   });
 
+  it("조작은 꾸몄다는 뜻으로만 쓰지 말라고 알려 준다", () => {
+    expect(COMMON_RULES).toContain(
+      "조작이라는 낱말은 학생이 자료나 결과를 꾸몄다는 뜻으로는 쓰지 않는다. 조작 변인이나 변인을 조작한다처럼 실험 조건을 바꾼다는 뜻으로는 써도 된다.",
+    );
+    const banned = COMMON_RULES.split("\n").find((line) =>
+      line.startsWith("다음 낱말은"),
+    );
+    expect(banned).not.toContain("조작");
+  });
+
   it("금지 문자와 마크다운 기호가 없다", () => {
     expect(BANNED_CHARS.test(COMMON_RULES)).toBe(false);
     expect(findMarkdown(COMMON_RULES)).toEqual([]);

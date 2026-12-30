@@ -24,6 +24,8 @@ export async function buildCoaching(
   enrollmentGrade: string | null,
   /** 보는 사람의 시간대. 접속 일수와 문구의 "이번 달"이 이 시간대의 날짜를 따른다. */
   viewerZone: string,
+  /** 학생과 계약 학부모에게 보일 문구로 만든다. */
+  forMember = false,
 ) {
   const data = await loadCoachingData(admin, studentId, used, viewerZone);
   const { metrics, targets } = data;
@@ -77,6 +79,7 @@ export async function buildCoaching(
     targets,
     growthKeywords: data.growthKeywords,
     gradeCheck: null,
+    forMember,
   });
   return {
     data,

@@ -31,14 +31,13 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   },
 }));
 
-vi.mock("#api/_lib/console/directory.js", async (importOriginal) => {
+vi.mock("#api/_lib/db/readPage.js", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("#api/_lib/console/directory.js")>();
+    await importOriginal<typeof import("#api/_lib/db/readPage.js")>();
   return {
-    ...actual,
-    readAll: async (...args: Parameters<typeof actual.readAll>) => {
-      if (args[1] === "enrollment_changes") await gate.changes;
-      return actual.readAll(...args);
+    readPage: async (...args: Parameters<typeof actual.readPage>) => {
+      await gate.changes;
+      return actual.readPage(...args);
     },
   };
 });

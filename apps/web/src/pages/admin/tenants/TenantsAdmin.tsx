@@ -1,8 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { DEFAULT_PAGE_SIZE } from "@winning/shared/common/pagination.js";
 import { Copy, Plus, RefreshCw } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, Route, Routes, useNavigate } from "react-router";
 import { AlertDialogContentBox } from "@/components/DialogContentBox";
+import Pager from "@/components/Pager";
 import {
   AlertDialog,
   AlertDialogFooter,
@@ -20,6 +27,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { site } from "@/config/site";
+import { useListPage, useListParams } from "@/hooks/useServerList";
 import { AdminTableFrame } from "@/pages/admin/shared/AdminTableFrame";
 import {
   AdminApiError,
@@ -32,7 +40,6 @@ import {
   Select,
   TextInput,
 } from "@/pages/admin/shared/formFields";
-import { matchesKeyword } from "@/pages/admin/shared/matchesKeyword";
 import { useCanEditSection } from "@/pages/admin/shared/sectionEditAccess";
 import { AdminTableSkeleton } from "@/pages/admin/shared/skeletons/AdminTableSkeleton";
 import { useKeywordParam } from "@/pages/admin/shared/useKeywordParam";
@@ -304,11 +311,16 @@ function TenantList({ config }: TenantsAdminProps) {
   const queryClient = useQueryClient();
   const canEdit = useCanEditSection();
   const [keyword, setKeyword] = useKeywordParam();
+  const params = useListParams();
+  const { page, q, setPage } = params;
   const query = useQuery({
-    queryKey: tenantKeys.list(),
-    queryFn: ({ signal }) => fetchTenants(signal),
+    queryKey: [...tenantKeys.list(), { page, q }],
+    queryFn: ({ signal }) => fetchTenants(signal, { page, q }),
+    placeholderData: keepPreviousData,
   });
   const rows = query.data?.items ?? [];
+  const rowsPage = useListPage(query, params);
+  const total = query.data?.total ?? 0;
   // 유예 종료일이 빈 기관의 삭제 D-day 계산에 쓰는 기본 유예 일수. 서버가 없으면 null 이다.
   const graceDays = query.data?.graceDays ?? null;
   // 응답이 없는 동안만 스켈레톤이다. 창 포커스 재조회는 행을 그대로 둔다.
@@ -319,11 +331,6 @@ function TenantList({ config }: TenantsAdminProps) {
   }, [query.error, config.title]);
 
   const hq = site.features.hqTenantAdmin;
-
-  const filteredRows = useMemo(() => {
-    if (!keyword.trim()) return rows;
-    return rows.filter((row) => matchesKeyword(row.name, keyword));
-  }, [rows, keyword]);
 
   function openCreate() {
     navigate(tenantPaths.create);
@@ -379,10 +386,26 @@ function TenantList({ config }: TenantsAdminProps) {
           columns={hq ? 11 : 7}
           label="기관 목록을 불러오는 중입니다."
         />
+      ) : query.isError && !query.data ? (
+        <div
+          role="alert"
+          className="flex flex-col items-center gap-3 bg-white px-4 py-12 text-center text-sm text-destructive shadow-sm"
+        >
+          <p>목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => query.refetch()}
+          >
+            다시 시도
+          </Button>
+        </div>
       ) : (
-        <div className="bg-white p-6 shadow-sm">
+        <div
+          className={`bg-white p-6 shadow-sm ${query.isPlaceholderData ? "opacity-50" : ""}`}
+        >
           <div className="mb-4 text-sm font-medium text-gray-500">
-            전체 <span className="text-blue-600">{filteredRows.length}</span>건
+            전체 <span className="text-blue-600">{total}</span>건
           </div>
 
           <AdminTableFrame
@@ -431,7 +454,7 @@ function TenantList({ config }: TenantsAdminProps) {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredRows.length === 0 ? (
+              {rows.length === 0 ? (
                 <TableRow>
                   <TableCell
                     colSpan={hq ? 11 : 7}
@@ -441,9 +464,11 @@ function TenantList({ config }: TenantsAdminProps) {
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredRows.map((row, index) => (
+                rows.map((row, index) => (
                   <TableRow key={row.id} className="border-b border-gray-100">
-                    <TableCell className="px-3 py-3">{index + 1}</TableCell>
+                    <TableCell className="px-3 py-3">
+                      {(rowsPage - 1) * DEFAULT_PAGE_SIZE + index + 1}
+                    </TableCell>
                     <TableCell className="whitespace-normal px-3 py-3 font-medium">
                       {hq ? (
                         <button
@@ -518,6 +543,11 @@ function TenantList({ config }: TenantsAdminProps) {
               )}
             </TableBody>
           </AdminTableFrame>
+          <Pager
+            page={page}
+            totalPages={Math.ceil(total / DEFAULT_PAGE_SIZE)}
+            onPageChange={setPage}
+          />
         </div>
       )}
     </div>

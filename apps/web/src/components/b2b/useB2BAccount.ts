@@ -7,6 +7,7 @@ import { clearAllDrafts } from "@/lib/diagnosisDraft";
 import { api } from "@/lib/http/client";
 import { classifyMember, getMemberLabel } from "@/lib/memberAccess";
 import { myTenantQuery } from "@/lib/mypage/hooks";
+import { currentEntry } from "@/lib/premium-entry/state";
 import { queryClient } from "@/lib/queryClient";
 import { supabase } from "@/lib/supabase";
 import {
@@ -130,6 +131,14 @@ export function useB2BAccount(): B2BAccount {
   if (!isReady) return { status: "loading" };
   if (!user) return { status: "guest" };
   if (resolved?.userId !== user.id) return { status: "loading" };
+  const entry = currentEntry();
+  if (entry)
+    return {
+      status: "other",
+      name: entry.studentName,
+      memberLabel: "",
+      orgName: null,
+    };
   const { account } = resolved;
   return account.status === "student"
     ? { ...account, csatDDay: getCsatDay() }

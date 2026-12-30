@@ -3,6 +3,7 @@
 // 경로는 서버가 uuid 로 만든다. 요청 문자열도 회원 id 도 경로에 넣지 않는다.
 
 import { randomUUID } from "node:crypto";
+import { STUDENT_RECORD_NAME_MESSAGE } from "@winning/shared/common/studentRecord.js";
 import {
   checkUploadFile,
   cleanFileName,
@@ -30,6 +31,7 @@ import { assertQnaBoardOpen } from "#api/_lib/qna/switch.js";
 const FILE_MESSAGE = {
   [QNA_UPLOAD_ERROR.FILE_TYPE]: "JPG, PNG 이미지나 PDF 파일만 올릴 수 있어요.",
   [QNA_UPLOAD_ERROR.FILE_TOO_LARGE]: "파일은 30MB까지 올릴 수 있어요.",
+  [QNA_UPLOAD_ERROR.RECORD_BOOK]: STUDENT_RECORD_NAME_MESSAGE,
 } as const;
 
 const guard = user({
@@ -48,11 +50,7 @@ export const uploadUrl = baseFactory
 
     const invalid = checkUploadFile(file);
     if (invalid) {
-      const message =
-        invalid === QNA_UPLOAD_ERROR.FILE_TOO_LARGE
-          ? FILE_MESSAGE[QNA_UPLOAD_ERROR.FILE_TOO_LARGE]
-          : FILE_MESSAGE[QNA_UPLOAD_ERROR.FILE_TYPE];
-      throw new ProblemError(400, message, invalid);
+      throw new ProblemError(400, FILE_MESSAGE[invalid], invalid);
     }
 
     // 한도의 키는 IP 가 아니라 회원 id 다(fn_take_ip_attempt 의 p_ip 칸을 회원별 시간 창 세기에 쓴다).

@@ -17,6 +17,8 @@ import { api } from "@/lib/http/client";
 import { cn } from "@/lib/utils";
 import { dateOf } from "@/pages/console/date";
 import Notice from "@/pages/console/Notice";
+import { homeroomRoleLabel } from "@/pages/console/roleLabel";
+import { useIsPremium } from "@/pages/console/useConsoleMe";
 
 interface DeleteDialogProps {
   busy: boolean;
@@ -69,6 +71,7 @@ export default function MemoPanel({
   studentId: string;
   admin: boolean;
 }) {
+  const homeroomLabel = homeroomRoleLabel(useIsPremium());
   const fieldId = useId();
   const queryClient = useQueryClient();
   const key = ["console", "memos", studentId];
@@ -164,7 +167,7 @@ export default function MemoPanel({
             className="h-[7.5rem] resize-none rounded-xl border border-line bg-background p-4 text-app-label text-ink-strong placeholder:text-ink-sub"
           />
           <p className="text-app-caption text-ink-sub">
-            작성자와 현재 담임 선생님만 열람, 학생과 학부모 비공개
+            작성자와 현재 {homeroomLabel}만 열람, 학생과 학부모 비공개
           </p>
           {admin && (
             <p className="text-app-caption text-ink-sub">

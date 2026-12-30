@@ -24,8 +24,10 @@ import {
 import {
   type BoardTable,
   boardRowsResponse,
+  type boardViewBody,
   boardViewResponse,
 } from "@winning/shared/board/rows.js";
+import type { z } from "zod";
 import { ApiError, api } from "@/lib/http/client";
 import { useQueryErrorLog } from "@/lib/site/hooks";
 
@@ -87,7 +89,7 @@ export function useIncrementBoardView() {
       table,
       id,
     }: {
-      table: BoardTable;
+      table: z.output<typeof boardViewBody>["source"];
       id: string | number | null | undefined;
     }) => {
       if (!id) {

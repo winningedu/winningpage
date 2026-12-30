@@ -31,8 +31,12 @@ const CONSOLE_PATHS = [
 ].sort((a, b) => a.localeCompare(b));
 const WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
 
+// 경로 인자(:id)는 채워야 라우트에 닿는다. 비우면 404 가 되어 막혔는지 볼 수 없다.
 const callWrite = (path: string, method: string, body: unknown) =>
-  callRoute({ app, path: `/api/${path}` }, { method, body });
+  callRoute(
+    { app, path: `/api/${path}` },
+    { method, body, query: path.includes(":id") ? { id: "x" } : {} },
+  );
 
 beforeEach(() => {
   vi.stubEnv("SITE", "schoolmentor");

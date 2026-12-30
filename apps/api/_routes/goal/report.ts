@@ -211,6 +211,7 @@ async function buildDirectionReport({
 const guard = user({
   unhandledMessage: "처리 중 오류가 발생했습니다.",
   logLabel: "goal/report",
+  headers: { "Cache-Control": "no-store" },
 });
 
 export const report = userFactory

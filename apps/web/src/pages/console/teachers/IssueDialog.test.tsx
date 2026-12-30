@@ -19,7 +19,13 @@ vi.mock("@/pages/console/teachers/issuedFile", async (importOriginal) => ({
 }));
 
 import IssueDialog from "@/pages/console/teachers/IssueDialog";
-import { problem, renderRoutes, stubApi } from "@/pages/console/testUtils";
+import {
+  adminMe,
+  problem,
+  renderRoutes,
+  stubApi,
+} from "@/pages/console/testUtils";
+import { ConsoleMeContext } from "@/pages/console/useConsoleMe";
 
 const UNISSUED = {
   items: [
@@ -38,7 +44,7 @@ const UNISSUED = {
   ],
 };
 
-function open(props: { teacherId?: string } = {}) {
+function open(props: { teacherId?: string } = {}, me = adminMe) {
   const onClose = vi.fn();
   const onIssued = vi.fn();
   renderRoutes(
@@ -46,7 +52,9 @@ function open(props: { teacherId?: string } = {}) {
       {
         path: "/",
         element: (
-          <IssueDialog {...props} onClose={onClose} onIssued={onIssued} />
+          <ConsoleMeContext.Provider value={{ me, reload: async () => {} }}>
+            <IssueDialog {...props} onClose={onClose} onIssued={onIssued} />
+          </ConsoleMeContext.Provider>
         ),
       },
     ],
@@ -126,6 +134,16 @@ describe("W16b 담임 선생님용", () => {
         ).disabled,
       ).toBe(true),
     );
+  });
+});
+
+describe("W16b 프리미엄 기관", () => {
+  it("발급 종류를 프리미엄 컨설턴트용으로 부른다", async () => {
+    stubApi({ "GET /api/console/teachers/unissued": { body: UNISSUED } });
+    open({}, { ...adminMe, tenant: { ...adminMe.tenant, isPremium: true } });
+
+    expect(await screen.findByText("프리미엄 컨설턴트용")).toBeTruthy();
+    expect(screen.queryByText("담임 선생님용")).toBeNull();
   });
 });
 

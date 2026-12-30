@@ -69,15 +69,15 @@ export function usePagedList<T, X extends object = object>(
     enabled: mobile,
   });
   const [, setSearchParams] = useSearchParams();
-  // 마지막 쪽의 마지막 행을 처리해 page 가 pageCount 를 넘으면 마지막 쪽으로 당긴다.
+  // 마지막 쪽의 마지막 행을 처리하는 등으로 없는 쪽이 되면 1쪽으로 옮긴다.
   const singleData = single.data;
   useEffect(() => {
     if (mobile || !singleData) return;
-    if (singleData.pageCount >= 1 && singleData.page > singleData.pageCount) {
+    if (singleData.page > 1 && singleData.page > singleData.pageCount) {
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
-          next.set("page", String(singleData.pageCount));
+          next.set("page", "1");
           return next;
         },
         { replace: true },
@@ -94,6 +94,7 @@ export function usePagedList<T, X extends object = object>(
   return {
     data,
     isError: mobile ? more.isError : single.isError,
+    isPlaceholderData: single.isPlaceholderData,
     fetchMore: () => void more.fetchNextPage(),
   };
 }

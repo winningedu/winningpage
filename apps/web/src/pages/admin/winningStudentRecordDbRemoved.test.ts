@@ -52,3 +52,8 @@ test("어떤 마이그레이션도 이 키를 언급하지 않는다", () => {
 
   expect(mentioning, `${KEY} 를 언급하는 마이그레이션이 있다`).toEqual([]);
 });
+
+test("지식 등록 창의 출처 기본값에 생기부가 들어 있지 않다", () => {
+  const src = read("apps/web/src/pages/admin/configs/winning.ts");
+  expect(src).not.toContain("선배 생기부");
+});

@@ -5,6 +5,8 @@ export interface BoardApiState {
   columns: unknown[];
   categories: string[];
   column: unknown;
+  /** 조회수 요청을 받아 본다. */
+  post?: (path: string, body: unknown) => void;
 }
 
 interface ClientModule {
@@ -22,6 +24,12 @@ export function boardApiModule<M extends ClientModule>(
   return {
     ...original,
     api: {
+      post: (path: string, options: { json: unknown }) => ({
+        json: async () => {
+          state.post?.(path, options.json);
+          return { view_count: 1 };
+        },
+      }),
       get: (path: string) => ({
         json: async () => {
           if (path === "board/columns") return { items: state.columns };

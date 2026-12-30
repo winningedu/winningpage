@@ -4,21 +4,25 @@
 import { SCHOOL_GRADES } from "@winning/shared/common/grades.js";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
+import {
+  AxisPanel,
+  CompetencyList,
+  SummaryCallout,
+} from "@/components/coaching/DiagnosisParts";
+import ServiceCards from "@/components/coaching/ServiceCards";
+import EnterStudentButton from "@/components/premium-entry/EnterStudentButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ENTRY_SERVICES } from "@/lib/premium-entry/actions";
+import { SERVICE_NAMES } from "@/lib/serviceNames";
 import { cn } from "@/lib/utils";
 import Chip from "@/pages/console/Chip";
-import CoachingRadar, {
-  axisStatusText,
-} from "@/pages/console/coaching/CoachingRadar";
 import {
   GoalOpinionCard,
   Narrative,
-  ServiceCards,
 } from "@/pages/console/coaching/CoachingSections";
 import MemoPanel from "@/pages/console/coaching/MemoPanel";
 import ServiceWindow from "@/pages/console/coaching/ServiceWindow";
-import { SERVICE_NAMES } from "@/pages/console/coaching/serviceNames";
 import type {
   Coaching,
   PickerStudent,
@@ -34,9 +38,17 @@ import { dateOf } from "@/pages/console/date";
 import EmptyMessage from "@/pages/console/EmptyMessage";
 import FilterSelect from "@/pages/console/FilterSelect";
 import PageHeader from "@/pages/console/PageHeader";
+import {
+  HOMEROOM_ROLE_LABEL,
+  homeroomRoleLabel,
+} from "@/pages/console/roleLabel";
 import { NO_NUMBER_LABEL } from "@/pages/console/students/studentLabel";
 import type { ChipTone, GradeLabeler } from "@/pages/console/types";
-import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
+import {
+  useConsoleMe,
+  useGradeLabel,
+  useIsPremium,
+} from "@/pages/console/useConsoleMe";
 
 interface StudentPickerProps {
   students: PickerStudent[];
@@ -175,6 +187,7 @@ export function studentClassText(
 
 export function StudentCard({ data }: { data: Coaching }) {
   const gradeLabel = useGradeLabel();
+  const homeroomLabel = homeroomRoleLabel(useIsPremium());
   const { student } = data;
   const signal = SIGNAL[data.signal];
   const meta = [
@@ -198,7 +211,9 @@ export function StudentCard({ data }: { data: Coaching }) {
         <p className="flex flex-wrap gap-x-5 gap-y-1 text-app-label text-ink-sub">
           <span>{meta}</span>
           {student.homeroomName && (
-            <span>담임 선생님 {student.homeroomName}</span>
+            <span>
+              {homeroomLabel} {student.homeroomName}
+            </span>
           )}
           {student.lastSeenAt && (
             <span>최근 접속 {dateOf(student.lastSeenAt).slice(5)}</span>
@@ -244,101 +259,16 @@ export function StudentCard({ data }: { data: Coaching }) {
   );
 }
 
-export function SummaryCallout({ data }: { data: Coaching }) {
+/** 5대 역량의 보완 문구는 서버 문장을 쓰고 담임 호칭만 기관에 맞춘다. */
+export function HomeroomCompetencyList({ data }: { data: Coaching }) {
+  const homeroomLabel = homeroomRoleLabel(useIsPremium());
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-surface-info px-5 py-4">
-      <div className="flex flex-col gap-1">
-        <p className="text-app-label font-semibold text-primary">한줄 진단</p>
-        <p className="text-app-body text-ink-strong">{data.summary}</p>
-      </div>
-      {data.text.priorityTask && (
-        <div className="flex flex-col gap-1 border-t border-line pt-3">
-          <p className="text-app-label font-semibold text-primary">우선 과제</p>
-          <p className="text-app-body text-ink-strong">
-            {data.text.priorityTask}
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function CompetencyList({ data }: { data: Coaching }) {
-  return (
-    <div className="flex flex-col gap-3">
-      <h3 className="text-app-label font-semibold text-ink-strong">
-        대학 평가 5대 역량
-      </h3>
-      <ul aria-label="대학 평가 5대 역량" className="flex flex-col gap-3">
-        {data.competencies.map((c) => (
-          <li key={c.key} className="flex flex-col gap-1">
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="text-app-label font-semibold text-ink-strong">
-                {c.name}
-              </span>
-              <span className="text-app-label font-bold text-ink-strong">
-                {c.score !== null
-                  ? `${c.score}점`
-                  : (c.fallback ?? "자료 없음")}
-              </span>
-            </div>
-            <div className="h-2 rounded-full bg-surface-muted">
-              <div
-                className="h-2 rounded-full bg-primary"
-                style={{ width: `${c.score ?? 0}%` }}
-              />
-            </div>
-            <span className="text-app-caption text-ink-sub">
-              근거 {c.basisUsed}/{c.basisTotal}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-export function AxisPanel({ data }: { data: Coaching }) {
-  const { strongest, weakest } = data.highlights;
-  return (
-    <div className="flex flex-col items-center gap-3">
-      <h3 className="self-start text-app-label font-semibold text-ink-strong">
-        6축 종합 진단
-      </h3>
-      <CoachingRadar axes={data.axes} />
-      <ul aria-label="6축 종합 진단" className="grid w-full gap-2">
-        {data.axes.map((a) => (
-          <li
-            key={a.key}
-            className={cn(
-              "flex items-baseline justify-between gap-2 text-app-label",
-              a.status === "scored" ? "text-ink-strong" : "text-ink-sub",
-            )}
-          >
-            <span>{a.name}</span>
-            <span className="font-semibold">{axisStatusText(a)}</span>
-          </li>
-        ))}
-      </ul>
-      <dl className="grid w-full gap-1 text-app-label">
-        {strongest && (
-          <div className="flex gap-2">
-            <dt className="text-ink-sub">최대장점</dt>
-            <dd className="font-semibold text-ink-strong">
-              {strongest.name} {strongest.score}점
-            </dd>
-          </div>
-        )}
-        {weakest && (
-          <div className="flex gap-2">
-            <dt className="text-ink-sub">가장 시급한 축</dt>
-            <dd className="font-semibold text-ink-strong">
-              {weakest.name} {weakest.score}점
-            </dd>
-          </div>
-        )}
-      </dl>
-    </div>
+    <CompetencyList
+      competencies={data.competencies.map((c) => ({
+        ...c,
+        fallback: c.fallback?.replace(HOMEROOM_ROLE_LABEL, homeroomLabel),
+      }))}
+    />
   );
 }
 
@@ -353,10 +283,13 @@ function DiagnosisCard({ data }: { data: Coaching }) {
           유형 {data.coachingType.code} {data.coachingType.name}
         </Chip>
       </div>
-      <SummaryCallout data={data} />
+      <SummaryCallout
+        summary={data.summary}
+        priorityTask={data.text.priorityTask}
+      />
       <div className="grid gap-8 md:grid-cols-2">
-        <CompetencyList data={data} />
-        <AxisPanel data={data} />
+        <HomeroomCompetencyList data={data} />
+        <AxisPanel axes={data.axes} highlights={data.highlights} />
       </div>
       <Narrative data={data} />
     </section>
@@ -380,6 +313,9 @@ function Skeleton() {
 export default function CoachingPage() {
   const { me } = useConsoleMe();
   const admin = me.kind !== "homeroom";
+  // 학생 계정 들어가기는 프리미엄 담임에게만. 막는 일의 정본은 서버다.
+  const isPremium = useIsPremium();
+  const canEnter = !admin && isPremium;
   const [params, setParams] = useSearchParams();
   // 이름 검색은 검색을 누르거나 Enter 를 칠 때만 보낸다(결정 61). 입력 중인 글은 StudentPicker 가 가진다.
   const [q, setQ] = useState("");
@@ -408,7 +344,7 @@ export default function CoachingPage() {
     <>
       <PageHeader
         title="개인종합코칭"
-        subtitle="6종 서비스 데이터를 한 화면에 모아 상담에 활용합니다"
+        subtitle="6종 서비스 데이터를 한 화면에 모아 상담에 활용해요"
         actions={
           <Button
             type="button"
@@ -469,6 +405,23 @@ export default function CoachingPage() {
                   <ServiceCards
                     cards={coaching.data.serviceCards}
                     onOpen={setWindowService}
+                    renderEntry={
+                      canEnter
+                        ? (key) => {
+                            const service = ENTRY_SERVICES[key];
+                            return (
+                              service && (
+                                // 학생을 바꾸면 앞 학생의 오류 문구를 버린다.
+                                <EnterStudentButton
+                                  key={studentId}
+                                  studentId={studentId}
+                                  service={service}
+                                />
+                              )
+                            );
+                          }
+                        : undefined
+                    }
                   />
                   <GoalOpinionCard data={coaching.data} />
                 </div>

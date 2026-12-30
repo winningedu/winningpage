@@ -7,6 +7,7 @@ import {
 import PerformanceSidebar from "@/components/performance/PerformanceSidebar";
 import QuotaExhaustedBanner from "@/components/performance/quota/QuotaExhaustedBanner";
 import { useCondensedByScrollTop } from "@/components/performance/useCondensedByScrollTop";
+import EntryStrip from "@/components/premium-entry/EntryStrip";
 import SiteHeader from "@/components/SiteHeader";
 import RouteLoadingOverlay from "@/components/ui/RouteLoadingOverlay";
 import { SidebarInset } from "@/components/ui/sidebar";
@@ -128,6 +129,7 @@ function PerformanceShellContent() {
             데스크톱에서만 적용된다). pr은 좁은 뷰포트에서 글자가 화면 우변에 붙지
             않게 하는 안전 여백일 뿐이다. */}
           <SidebarInset className="h-[calc(100svh-var(--header-height))] min-w-0 overflow-hidden">
+            <EntryStrip />
             <AppShellSidebarTrigger />
             <div
               className="group/canvas relative flex min-h-0 flex-1 flex-col overflow-hidden px-4 md:pl-perf-inset md:pr-perf-inset"

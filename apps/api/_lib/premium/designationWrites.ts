@@ -12,35 +12,42 @@ import {
   PREMIUM_DESIGNATION_CODE,
 } from "@winning/shared/premium/designation.js";
 import type { z } from "zod";
+import { scheduleAfterResponse } from "#api/_lib/afterResponse.js";
 import { retryOnDeadlock } from "#api/_lib/db/retryOnDeadlock.js";
 import { ProblemError } from "#api/_lib/hono/problem.js";
 import {
   designationProblem,
   restoreReason,
 } from "#api/_lib/premium/designationErrors.js";
-
-/** 감사 로그에 남길 작업자. */
-export interface Actor {
-  userId: string;
-  ip: string | null;
-}
+import { sendDesignationNotifications } from "#api/_lib/premium/notify.js";
+import type { Actor } from "#api/_lib/premium/types.js";
 
 // "오늘"은 지정에 적은 시간대의 날짜다. 모르는 시간대는 DB 함수가 거절한다.
 function assertBirthDate({
   birthDate,
   timeZone,
+  under14Consent,
 }: {
   birthDate: string | null;
   timeZone: string;
+  under14Consent: boolean;
 }) {
   if (!birthDate || !isValidTimeZone(timeZone)) return;
-  if (birthDate <= ymdIn(new Date(), timeZone)) return;
-  throw new ProblemError(
-    400,
-    "생년월일은 오늘보다 뒤일 수 없습니다.",
-    PREMIUM_DESIGNATION_CODE.INVALID_INPUT,
-  );
+  const today = ymdIn(new Date(), timeZone);
+  if (birthDate > today) {
+    throw invalidInput("생년월일은 오늘보다 뒤일 수 없습니다.");
+  }
+  // 14번째 생일부터 14세다. 02-29 생의 평년 생일은 문자열 비교로 03-01 이 된다.
+  const fourteenth = `${Number(birthDate.slice(0, 4)) + 14}${birthDate.slice(4)}`;
+  if (today < fourteenth && !under14Consent) {
+    throw invalidInput(
+      "14세 미만 학생은 보호자의 서면 동의를 확인해야 지정할 수 있습니다.",
+    );
+  }
 }
+
+const invalidInput = (detail: string) =>
+  new ProblemError(400, detail, PREMIUM_DESIGNATION_CODE.INVALID_INPUT);
 
 export async function designate(
   db: SupabaseClient,
@@ -65,6 +72,7 @@ export async function designate(
     p_parent_share_consent: input.parentShareConsent,
   });
   if (error) throw designationProblem(error);
+  scheduleAfterResponse(() => sendDesignationNotifications(db, data));
   return { id: data };
 }
 

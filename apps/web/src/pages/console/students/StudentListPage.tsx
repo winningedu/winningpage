@@ -14,7 +14,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { MIXED_GRADE, primaryClass } from "@/pages/console/classLabel";
 import EmptyMessage from "@/pages/console/EmptyMessage";
 import LoadMore from "@/pages/console/LoadMore";
-import { CONSOLE_BASE } from "@/pages/console/menu";
+import { CONSOLE_BASE, canOpen, findMenuItem } from "@/pages/console/menu";
 import Notice from "@/pages/console/Notice";
 import PageHeader from "@/pages/console/PageHeader";
 import Pagination from "@/pages/console/Pagination";
@@ -95,17 +95,24 @@ export default function StudentListPage() {
   const classes = useClasses();
   const homeroom = me.kind === "homeroom";
   const primary = primaryClass(me.classes);
+  const historyPath = `${CONSOLE_BASE}/student-history`;
+  const historyItem = findMenuItem(historyPath);
+  const canOpenHistory =
+    historyItem !== null && canOpen(historyItem, me.kind, me.tenant.isPremium);
 
   const tab = TABS.find((t) => t.key === searchParams.get("tab"))?.key ?? "all";
   // 담임은 주소에 학년이 없을 때 주 담당 반으로 시작한다. 검색하면 값(비어 있어도)을 주소에 적는다.
   const useDefault = homeroom && primary && !searchParams.has("grade");
+  // 프리미엄 기관의 학년 칸은 학생 학년이라 다학년이 없다.
+  const noGrade = me.tenant.isPremium ? "" : MIXED_GRADE;
   const filters: StudentFilterValues = {
     grade: useDefault
-      ? (primary.grade ?? MIXED_GRADE)
+      ? (primary.grade ?? noGrade)
       : (searchParams.get("grade") ?? ""),
     groupId: searchParams.get("groupId") ?? "",
     classId: useDefault ? primary.id : (searchParams.get("classId") ?? ""),
     q: searchParams.get("q") ?? "",
+    serviceStatus: searchParams.get("serviceStatus") ?? "",
   };
   const special = searchParams.get("special") === "1";
   const list = usePagedList<StudentRow, ListExtra>(
@@ -116,6 +123,7 @@ export default function StudentListPage() {
       groupId: filters.groupId,
       classId: filters.classId,
       q: filters.q,
+      serviceStatus: filters.serviceStatus,
       special: special ? "1" : undefined,
     },
     page,
@@ -157,16 +165,18 @@ export default function StudentListPage() {
         title="학생 관리"
         subtitle="학생을 조회하고 상세 정보를 확인합니다."
         {...(breadcrumb && { breadcrumb })}
-        actions={
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => navigate(`${CONSOLE_BASE}/student-history`)}
-            className="h-12 rounded-lg border-line px-6 text-base font-medium text-primary"
-          >
-            학년 변경 바로가기
-          </Button>
-        }
+        {...(canOpenHistory && {
+          actions: (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => navigate(historyPath)}
+              className="h-12 rounded-lg border-line px-6 text-base font-medium text-primary"
+            >
+              학년 변경 바로가기
+            </Button>
+          ),
+        })}
       />
       <Tabs items={TABS} value={tab} onChange={(key) => apply(filters, key)} />
       {classes.data && (
@@ -177,6 +187,7 @@ export default function StudentListPage() {
           classNeedsGrade={!homeroom}
           showGroup={academy}
           primaryClassId={primary?.id ?? null}
+          showServiceStatus={me.tenant.isPremium}
           special={special}
           onToggleSpecial={() => apply(filters, tab, !special)}
           onSearch={(values) => apply(values, tab)}
@@ -211,7 +222,13 @@ export default function StudentListPage() {
                 noStudents={data.scopeTotal === 0}
                 onClear={() =>
                   apply(
-                    { grade: "", groupId: "", classId: "", q: "" },
+                    {
+                      grade: "",
+                      groupId: "",
+                      classId: "",
+                      q: "",
+                      serviceStatus: "",
+                    },
                     "all",
                     false,
                   )

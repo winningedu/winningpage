@@ -12,7 +12,9 @@ import EnrollmentPage from "@/pages/console/enrollment/EnrollmentPage";
 import FirstPasswordPage from "@/pages/console/FirstPasswordPage";
 import ImportSetupPage from "@/pages/console/import-setup/ImportSetupPage";
 import MyPage from "@/pages/console/MyPage";
+import MaterialsPage from "@/pages/console/materials/MaterialsPage";
 import OrgInfoPage from "@/pages/console/OrgInfoPage";
+import OverviewSheetPage from "@/pages/console/overview-sheet/OverviewSheetPage";
 import ProxySelectPage from "@/pages/console/proxy-select/ProxySelectPage";
 import ServiceStatusPage from "@/pages/console/service-status/ServiceStatusPage";
 import StudentHistoryPage from "@/pages/console/student-history/StudentHistoryPage";
@@ -44,6 +46,7 @@ const teacherConsoleRoutes: RouteObject[] = [
               { path: "my", Component: MyPage },
               { path: "coaching", Component: CoachingPage },
               { path: "org-info", Component: OrgInfoPage },
+              { path: "overview-sheet", Component: OverviewSheetPage },
               { path: "import", Component: ImportSetupPage },
               { path: "students", Component: StudentListPage },
               { path: "unassigned", Component: AssignPoolPage },
@@ -56,6 +59,7 @@ const teacherConsoleRoutes: RouteObject[] = [
                 path: "admission-coaching",
                 Component: AdmissionCoachingPage,
               },
+              { path: "materials", Component: MaterialsPage },
               {
                 path: "service-status/:service?",
                 Component: ServiceStatusPage,

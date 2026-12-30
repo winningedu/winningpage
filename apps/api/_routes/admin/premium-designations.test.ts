@@ -19,6 +19,8 @@ vi.unmock("#api/_lib/accessLog/adminWrite.js");
 
 const kit = vi.hoisted(() => ({ admin: null as unknown }));
 
+const outbound = vi.hoisted(() => ({ fetch: vi.fn() }));
+vi.mock("#api/_lib/outbound.js", () => ({ outboundFetch: outbound.fetch }));
 vi.mock("#api/_lib/supabaseAdmin.js", () => ({
   getEnv: () => "winning",
   isSupabaseConfigError: () => false,
@@ -559,6 +561,36 @@ describe("POST / 지정 (ADM-001)", () => {
     expect(problemCode(res.body)).toBe(expected);
   });
 
+  test("지정한 뒤 알림톡을 보내되 벤더 응답을 기다리지 않고 201 이다", async () => {
+    outbound.fetch.mockReset().mockReturnValue(new Promise(() => {}));
+    rpcs = { fn_premium_designate: () => ({ data: ID, error: null }) };
+    tables = {
+      premium_notifications: rows([
+        {
+          recipient_id: STUDENT_ID,
+          student_id: STUDENT_ID,
+          designation_id: ID,
+          notification_id: "N-01",
+          event_key: `N-01:${STUDENT_ID}:${ID}`,
+        },
+      ]),
+      profiles: rows({ name: "김학생" }),
+      premium_designations: rows({
+        phone: "01000000001",
+        start_date: "2026-03-01",
+        end_date: "2026-12-31",
+      }),
+    };
+    setup();
+    expect((await post("", input())).status).toBe(201);
+    await vi.waitFor(() => expect(outbound.fetch).toHaveBeenCalledTimes(1));
+    const sent = new URLSearchParams(outbound.fetch.mock.calls[0]?.[1].body);
+    expect(sent.get("receiver_1")).toBe("01000000001");
+    expect(sent.get("tpl_code")).toBe("winning");
+    expect(sent.get("message_1")).toContain("김학생 학생이");
+    expect(sent.get("message_1")).toContain("2026년 12월 31일");
+  });
+
   test("반이 맞지 않으면 학년까지 확인하라고 안내한다", async () => {
     rpcs = {
       fn_premium_designate: () => ({
@@ -621,7 +653,11 @@ describe("생년월일은 지정 시간대의 오늘까지다", () => {
     setup();
     const res = await post(
       "",
-      input({ birthDate: "2026-07-01", phone: "010 1234 5678" }),
+      input({
+        birthDate: "2026-07-01",
+        under14Consent: true,
+        phone: "010 1234 5678",
+      }),
     );
     expect(res.status).toBe(201);
   });
@@ -638,6 +674,61 @@ describe("생년월일은 지정 시간대의 오늘까지다", () => {
       detail: "생년월일은 오늘보다 뒤일 수 없습니다.",
     });
     expect(fake.rpcCalls).toEqual([]);
+  });
+});
+
+describe("14세 미만은 보호자의 서면 동의가 있어야 지정한다", () => {
+  // UTC 로는 6월 30일, Asia/Tokyo 로는 7월 1일인 순간.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-06-30T20:00:00Z"));
+    rpcs = {
+      fn_premium_designate: () => ({ data: ID, error: null }),
+      fn_premium_update: () => ({ data: 3, error: null }),
+    };
+    setup();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // 2012-07-02 생은 도쿄의 오늘(2026-07-01)에 아직 13세다.
+  const young = { birthDate: "2012-07-02", under14Consent: false };
+
+  test.each([
+    ["지정", () => post("", input(young))],
+    ["수정", () => put(change(young))],
+  ])("%s 에서 동의 없이는 400 이고 저장하지 않는다", async (_name, send) => {
+    const res = await send();
+    expect(res.status).toBe(400);
+    expect(res.body).toMatchObject({
+      code: "PREMIUM_INVALID_INPUT",
+      detail:
+        "14세 미만 학생은 보호자의 서면 동의를 확인해야 지정할 수 있습니다.",
+    });
+    expect(fake.rpcCalls).toEqual([]);
+  });
+
+  test.each([
+    ["서면 동의가 있으면", 201, { ...young, under14Consent: true }],
+    ["14번째 생일 당일은", 201, { birthDate: "2012-07-01" }],
+    ["생년월일이 비면", 201, { birthDate: null }],
+    [
+      "아직 6월 30일인 시간대에서는 같은 생일도",
+      400,
+      { birthDate: "2012-07-01", timeZone: "America/New_York" },
+    ],
+  ])("%s %i", async (_name, status, over) => {
+    expect((await post("", input(over))).status).toBe(status);
+  });
+
+  test.each([
+    ["2026-02-28T03:00:00Z", 400],
+    ["2026-03-01T03:00:00Z", 201],
+  ])("02-29 생은 평년의 03-01 부터 14세다 (%s)", async (now, status) => {
+    vi.setSystemTime(new Date(now));
+    const res = await post("", input({ birthDate: "2012-02-29" }));
+    expect(res.status).toBe(status);
   });
 });
 
@@ -697,6 +788,35 @@ describe("PUT /:id 기간, 계약 학부모, 동의 수정 (ADM-003, COM-007)", 
     setup("view");
     expect((await put(change())).status).toBe(403);
     expect(fake.rpcCalls).toEqual([]);
+  });
+});
+
+describe("콘솔 대행 중인 본사 관리자는 지정을 바꾸지 못한다", () => {
+  beforeEach(() => {
+    tables.proxy_sessions = rows({ reason: "read_only" });
+    rpcs.fn_console_actor = () => ({
+      data: [{ kind: "hq_proxy", tenant_id: "t1", proxy_session_id: "s1" }],
+      error: null,
+    });
+    setup();
+  });
+
+  test.each([
+    ["지정", () => post("", input())],
+    ["수정", () => put(change())],
+    [
+      "해제",
+      () =>
+        callRoute(route(`/${ID}/release`), {
+          method: "POST",
+          query: { id: ID },
+          body: { version: 2 },
+        }),
+    ],
+  ])("%s 요청은 403 이고 저장하지 않는다", async (_name, send) => {
+    const res = await send();
+    expect(res.status).toBe(403);
+    expect(fake.rpcCalls.map((c) => c.name)).toEqual(["fn_console_actor"]);
   });
 });
 

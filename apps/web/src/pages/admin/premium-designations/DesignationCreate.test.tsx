@@ -188,6 +188,42 @@ test("생년월일, 계약 학부모, 두 동의는 골라서 보낸다", async 
   });
 });
 
+test.each([
+  ["끈 채로 보낸다", false],
+  ["다시 켜면 켠 값을 보낸다", true],
+])(
+  "계약 학부모를 바꾸면 앞 학부모의 공유 동의를 끄고 %s",
+  async (_name, retick) => {
+    const other = "4f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
+    setup("고1");
+    on("GET", `${BASE}/students/${STUDENT}/parents`, {
+      items: [
+        { id: PARENT, name: "김부모", phone: null },
+        { id: other, name: "이부모", phone: null },
+      ],
+      total: 2,
+    });
+    await pickStudent();
+    fillRequired();
+    await screen.findByRole("option", { name: "이부모" });
+    const consent = () => screen.getByLabelText("학부모 정보 공유 동의(선택)");
+    fill(/계약 학부모/, PARENT);
+    fireEvent.click(consent());
+    fill(/계약 학부모/, other);
+    expect(consent()).not.toBeChecked();
+    // 같은 학부모를 다시 고르면 바뀐 것이 없다.
+    fill(/계약 학부모/, other);
+    if (retick) fireEvent.click(consent());
+    fireEvent.click(save());
+
+    await waitFor(() => expect(callsTo("POST", BASE)).toHaveLength(1));
+    expect(callsTo("POST", BASE)[0]?.options.json).toMatchObject({
+      contractParentId: other,
+      parentShareConsent: retick,
+    });
+  },
+);
+
 test("학생을 바꾸면 앞 학생의 연락처, 생년월일, 학부모, 동의가 남지 않는다", async () => {
   const other = "8f3c2a10-5b1e-4c55-9a52-0f6d1f8f9b11";
   setup("고1");

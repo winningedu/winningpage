@@ -10,6 +10,7 @@ vi.mock("@/lib/supabase", () => ({
   supabase: { auth: { getSession: mocks.getSession } },
 }));
 vi.mock("@/components/Header", () => ({ default: () => <div /> }));
+vi.mock("@/premium/Header", () => ({ default: () => <div /> }));
 vi.mock("@/pages/console/useIdleLogout", () => ({ useIdleLogout: vi.fn() }));
 
 import { adminMe, stubApi } from "@/pages/console/testUtils";

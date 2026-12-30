@@ -73,6 +73,22 @@ describe("MyPage", () => {
     expect(row("담당 범위")).toBe("2학년 3반(주), 2학년 5반");
   });
 
+  it("프리미엄 기관의 담임은 역할이 프리미엄 컨설턴트다", async () => {
+    stubApi({
+      "GET /api/console/me": {
+        body: {
+          ...homeroomMe,
+          tenant: { ...homeroomMe.tenant, isPremium: true },
+        },
+      },
+    });
+
+    renderRoutes(routes, "/teacher/my");
+
+    await screen.findByRole("heading", { level: 1, name: "마이페이지" });
+    expect(row("역할")).toBe("프리미엄 컨설턴트");
+  });
+
   it("전체 관리자는 역할이 전체 관리자이고 담당 범위가 전체다", async () => {
     stubApi({ "GET /api/console/me": { body: adminMe } });
 

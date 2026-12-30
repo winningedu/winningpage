@@ -25,6 +25,7 @@ import {
   sectionOf,
   sectionPermissionKey,
   shiftSortOrder,
+  withNames,
   writeFailure,
 } from "#api/_lib/admin-sections/query.js";
 import {
@@ -119,7 +120,7 @@ export const sections = adminFactory
     } else {
       const { data, error } = await buildListQuery(db, entry);
       if (error) throw new Error("section list read failed");
-      rows = (data ?? []) as SectionRow[];
+      rows = ((data ?? []) as SectionRow[]).map((row) => withNames(entry, row));
       total = rows.length;
     }
     const { masks } = entry;
@@ -175,7 +176,9 @@ export const sections = adminFactory
         columns: entry.serverPaginate ? entry.listColumns : undefined,
       }).range(from, from + SECTION_EXPORT_CHUNK - 1);
       if (error) throw new Error("section export read failed");
-      const items = (data ?? []) as SectionRow[];
+      const items = ((data ?? []) as SectionRow[]).map((row) =>
+        withNames(entry, row),
+      );
       if (entry.masks) addAuditDetail(c, { rowCount: items.length });
       return c.json({
         items,
@@ -200,7 +203,7 @@ export const sections = adminFactory
     ).maybeSingle();
     if (error) throw new Error("section read failed");
     if (!data) throw notFound(ROW_NOT_FOUND);
-    const row = data as SectionRow;
+    const row = withNames(entry, data as SectionRow);
     // 수정 권한자의 편집 폼은 원본이 필요하다(edit 은 download 를 포함한다).
     const masks =
       entry.masks &&
@@ -235,12 +238,32 @@ export const sections = adminFactory
       if (shifts && !entry.sortScope) {
         await shiftSortOrder(db, entry, Number(payload.sort_order), id);
       }
-      const { data, error } = await scopeToSection(
-        db.from(entry.table).update(payload).eq("id", id),
-        entry,
-      )
-        .select("*")
-        .maybeSingle();
+      // 상태가 바뀌는 행에만 한 문장으로 상태와 처리자를 함께 쓴다. 메모만 고친 저장은 처리자를 두고 간다.
+      // 상태는 여기서만 쓴다. 아래에서 또 쓰면 동시에 저장한 두 사람의 상태와 처리자가 어긋난다.
+      let rest = payload;
+      if (entry.stampStatusBy && typeof payload.status === "string") {
+        const stamped = await scopeToSection(
+          db
+            .from(entry.table)
+            .update({
+              status: payload.status,
+              [entry.stampStatusBy]: c.var.userId,
+            })
+            .eq("id", id)
+            .neq("status", payload.status),
+          entry,
+        );
+        if (stamped.error) {
+          throw writeFailure(stamped.error, "section status stamp");
+        }
+        const { status: _stamped, ...others } = payload;
+        rest = others;
+      }
+      const saved =
+        Object.keys(rest).length > 0
+          ? db.from(entry.table).update(rest).eq("id", id).select("*")
+          : db.from(entry.table).select("*").eq("id", id);
+      const { data, error } = await scopeToSection(saved, entry).maybeSingle();
       if (error) throw writeFailure(error, "section update");
       if (!data) throw notFound(ROW_NOT_FOUND);
       if (shifts && entry.sortScope) {

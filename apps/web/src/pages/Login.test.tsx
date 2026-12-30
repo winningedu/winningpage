@@ -5,7 +5,13 @@
 
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/http/client";
@@ -80,6 +86,7 @@ function renderLogin(entry = "/login") {
       <MemoryRouter initialEntries={[entry]}>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/" element={<p>첫 화면</p>} />
           <Route
             path="/teacher/first-password"
             element={<p>첫 비밀번호 설정 화면</p>}
@@ -186,6 +193,41 @@ describe("Login - 스쿨멘토 서버 로그인", () => {
 
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(mockSetSession).not.toHaveBeenCalled();
+  });
+
+  it("서버가 답하지 못한 실패는 해요체 안내를 보여 준다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockPost.mockRejectedValue(new Error("down"));
+    renderLogin();
+    await screen.findByPlaceholderText("아이디 또는 이메일을 입력해 주세요.");
+
+    fillAndSubmit();
+
+    expect(
+      await screen.findByText(
+        "로그인 처리 중 문제가 생겼어요. 다시 시도해 주세요.",
+      ),
+    ).toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
+  it("응답이 12초를 넘기면 해요체 안내를 보여 준다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockPost.mockReturnValue(new Promise(() => {}));
+    renderLogin();
+    await screen.findByPlaceholderText("아이디 또는 이메일을 입력해 주세요.");
+    vi.useFakeTimers();
+
+    fillAndSubmit();
+    await act(() => vi.advanceTimersByTimeAsync(12000));
+
+    expect(
+      screen.getByText(
+        "로그인 응답이 지연되고 있어요. 새로고침 후 다시 시도해 주세요.",
+      ),
+    ).toBeInTheDocument();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it("검증 실패(400)는 사유 문구(errors 첫 항목)를 보여 준다", async () => {
@@ -529,6 +571,42 @@ describe("프리미엄 로그인 랜딩(COM-001, COM-008, COM-016)", () => {
     await waitFor(() =>
       expect(mockReplace).toHaveBeenCalledWith("/info/column"),
     );
+  });
+
+  it.each([
+    ["/login", "/"],
+    ["/login?redirect=%2Fteacher", "/"],
+    ["/login?redirect=%2Fteacher%2Fstudents", "/teacher/students"],
+    ["/login?redirect=%2Finfo%2Fcolumn", "/info/column"],
+  ])("선생님이 %s 에서 로그인하면 %s 로 간다", async (entry, to) => {
+    mockPost.mockResolvedValue({ ...OK_BODY, isTeacher: true });
+    renderLogin(entry);
+
+    await screen.findByRole("button", { name: "로그인" });
+    fillAndSubmit();
+
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith(to));
+  });
+
+  it("이미 로그인한 사람은 컨설턴트 단추의 주소로 와도 첫 화면으로 간다", async () => {
+    mockGetSession.mockResolvedValue({
+      data: { session: { user: { id: "u1" } } },
+    });
+    renderLogin("/login?redirect=%2Fteacher");
+
+    expect(await screen.findByText("첫 화면")).toBeInTheDocument();
+  });
+
+  it("카카오 로그인에도 컨설턴트 단추의 주소를 넘기지 않는다", async () => {
+    mockPost.mockResolvedValue({ authorizeUrl: "https://kauth.example/go" });
+    renderLogin("/login?redirect=%2Fteacher");
+
+    fireEvent.click(await screen.findByRole("button", { name: /카카오/ }));
+
+    await waitFor(() => expect(mockAssign).toHaveBeenCalled());
+    expect(
+      JSON.parse(sessionStorage.getItem("kakao-return") ?? "{}").redirect,
+    ).toBeNull();
   });
 
   it("사이트 이름으로 인사한다", async () => {

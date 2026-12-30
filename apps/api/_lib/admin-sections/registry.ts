@@ -40,6 +40,10 @@ export interface SectionEntry {
   meta: boolean;
   /** 조인 뷰에만 있는 파생 컬럼. 쓰기 전에 떼어 낸다. */
   listOnlyColumns: readonly string[];
+  /** readColumns 의 `별칭:profiles(name)` 임베드 별칭. 응답에는 이름 글자만 싣고 없으면 빈 글자다. */
+  nameColumns?: readonly string[];
+  /** status 를 바꾸는 저장이 관리자 id 를 남기는 칸. */
+  stampStatusBy?: string;
   /** config.fields 에 view_count 가 있으면 조회수를 직접 고칠 수 있다. 아니면 조용히 뗀다. */
   viewCountEditable: boolean;
   /** config.fields 에 sort_order 가 있으면 지정한 자리로 꽂도록 뒤를 민다. */
@@ -88,6 +92,8 @@ interface SectionInput<T extends keyof Tables | keyof Views> {
   masks?: Readonly<Record<string, MaskKind>>;
   meta?: boolean;
   listOnlyColumns?: readonly string[];
+  nameColumns?: readonly string[];
+  stampStatusBy?: string;
   viewCountEditable?: boolean;
   shiftSortOrder?: boolean;
   sortScope?: WritableColumn<T>;
@@ -154,6 +160,19 @@ export const SECTIONS = {
   specialHighschool: section({
     table: "special_highschool_cases",
     ...OPS_ALL,
+    searchColumns: ["school_name", "student_name"],
+    serverPaginate: true,
+    listColumns: [
+      "id",
+      "school_type",
+      "school_name",
+      "year",
+      "student_name",
+      "result_label",
+      "middle_school",
+      "sort_order",
+      "is_active",
+    ],
     order: "sort_order",
     shiftSortOrder: true,
     columns: [
@@ -180,6 +199,9 @@ export const SECTIONS = {
   specialHighschoolRates: section({
     table: "special_highschool_acceptance_rates",
     ...OPS_ALL,
+    numberSearchColumns: { year: "integer" },
+    serverPaginate: true,
+    listColumns: ["id", "year", "rate", "sort_order", "is_active"],
     order: "sort_order",
     shiftSortOrder: true,
     columns: ["is_active", "rate", "sort_order", "year"],
@@ -188,6 +210,9 @@ export const SECTIONS = {
   acceptanceRates: section({
     table: "admission_acceptance_rates",
     ...OPS_ALL,
+    numberSearchColumns: { year: "integer" },
+    serverPaginate: true,
+    listColumns: ["id", "year", "rate", "sort_order", "is_active"],
     order: "sort_order",
     shiftSortOrder: true,
     columns: ["is_active", "rate", "sort_order", "year"],
@@ -203,6 +228,18 @@ export const SECTIONS = {
       },
     },
     ...OPS_ALL,
+    searchColumns: ["name"],
+    serverPaginate: true,
+    listColumns: [
+      "id",
+      "logo_url",
+      "name",
+      "display_height_rem",
+      "opacity",
+      "row_no",
+      "sort_order",
+      "is_active",
+    ],
     order: "sort_order",
     shiftSortOrder: true,
     columns: [
@@ -297,6 +334,16 @@ export const SECTIONS = {
   admissionUniversities: section({
     table: "admission_universities",
     ...OPS_ALL,
+    searchColumns: ["region", "name"],
+    serverPaginate: true,
+    listColumns: [
+      "id",
+      "region",
+      "name",
+      "special_group",
+      "sort_order",
+      "is_active",
+    ],
     order: "sort_order",
     shiftSortOrder: true,
     columns: ["is_active", "name", "region", "sort_order", "special_group"],
@@ -394,6 +441,16 @@ export const SECTIONS = {
       },
     },
     ...OPS_ALL,
+    searchColumns: ["university_name", "department_name"],
+    serverPaginate: true,
+    listColumns: [
+      "id",
+      "logo_url",
+      "university_name",
+      "department_name",
+      "sort_order",
+      "is_active",
+    ],
     order: "sort_order",
     shiftSortOrder: true,
     columns: [
@@ -427,6 +484,20 @@ export const SECTIONS = {
       },
     },
     ...OPS_ALL,
+    searchColumns: ["title"],
+    serverPaginate: true,
+    listColumns: [
+      "id",
+      "category",
+      "title",
+      "content",
+      "is_pinned",
+      "show_on_home",
+      "image_urls",
+      "attachments",
+      "is_active",
+      "created_at",
+    ],
     fixedCategories: ["susi", "jungsi"],
     order: "sort_order",
     shiftSortOrder: true,
@@ -794,6 +865,8 @@ export const SECTIONS = {
       "open_new_window",
       "sort_order",
       "start_date",
+      "target_role",
+      "target_site",
       "title",
       "url",
     ],
@@ -1038,6 +1111,22 @@ export const SECTIONS = {
     order: "created_at",
     noCreate: true,
     masks: { phone: "phone", email: "email" },
+    readColumns: [
+      "id",
+      "created_at",
+      "name",
+      "phone",
+      "email",
+      "service",
+      "message",
+      "status",
+      "admin_note",
+      "student_name:profiles!premium_consult_requests_student_id_fkey(name)",
+      "handler_name:profiles!premium_consult_requests_handled_by_fkey(name)",
+    ],
+    nameColumns: ["student_name", "handler_name"],
+    stampStatusBy: "handled_by",
+    listOnlyColumns: ["student_name", "handler_name"],
     columns: [
       "admin_note",
       "email",
@@ -1119,6 +1208,22 @@ export const SECTIONS = {
     fixedValues: { knowledge_type: "topic_pattern" },
     order: "created_at",
     knowledgeReview: true,
+    searchColumns: ["grade", "subject", "career_field", "title"],
+    serverPaginate: true,
+    listColumns: [
+      "id",
+      "is_active",
+      "grade",
+      "subject",
+      "career_field",
+      "title",
+      "content",
+      "source",
+      "source_link",
+      "memo",
+      "created_at",
+      "last_reviewed_at",
+    ],
     columns: [
       "career_field",
       "content",
@@ -1159,6 +1264,29 @@ export const SECTIONS = {
     fixedValues: { knowledge_type: "verified_resource" },
     order: "created_at",
     knowledgeReview: true,
+    searchColumns: [
+      "grade",
+      "subject",
+      "career_field",
+      "title",
+      "keywords",
+      "source",
+    ],
+    serverPaginate: true,
+    listColumns: [
+      "id",
+      "is_active",
+      "grade",
+      "subject",
+      "career_field",
+      "title",
+      "content",
+      "source",
+      "source_link",
+      "memo",
+      "created_at",
+      "last_reviewed_at",
+    ],
     columns: [
       "career_field",
       "content",
@@ -1198,6 +1326,18 @@ export const SECTIONS = {
     ...OPS_ALL,
     order: "sort_order",
     shiftSortOrder: true,
+    searchColumns: ["title"],
+    serverPaginate: true,
+    listColumns: [
+      "id",
+      "data_type",
+      "title",
+      "source",
+      "is_active",
+      "content",
+      "memo",
+      "sort_order",
+    ],
     columns: [
       "content",
       "data_type",
@@ -1221,6 +1361,16 @@ export const SECTIONS = {
     table: "winning_db_inputs",
     ...OPS_ALL,
     order: "created_at",
+    searchColumns: ["title"],
+    serverPaginate: true,
+    listColumns: [
+      "id",
+      "input_type",
+      "title",
+      "memo",
+      "raw_data",
+      "created_at",
+    ],
     columns: ["input_type", "memo", "parsed_data", "raw_data", "title"],
     writable: ["input_type", "memo", "parsed_data", "raw_data", "title"],
   }),

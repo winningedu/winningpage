@@ -46,6 +46,7 @@ export interface ReadBuilder<Row>
   eq(column: string, value: string | number): ReadBuilder<Row>;
   in(column: string, values: string[]): ReadBuilder<Row>;
   gte(column: string, value: string | number): ReadBuilder<Row>;
+  not(column: string, operator: "is", value: null): ReadBuilder<Row>;
   order(column: string, options?: { ascending: boolean }): ReadBuilder<Row>;
   limit(count: number): ReadBuilder<Row>;
   range(from: number, to: number): ReadBuilder<Row>;

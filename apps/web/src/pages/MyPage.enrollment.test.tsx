@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { stubApi } from "@/components/enrollment/testUtils";
 import MyPage from "@/pages/MyPage";
 
-const siteMock = vi.hoisted(() => ({ key: "winning" }));
+const siteMock = vi.hoisted(() => ({ key: "winning", premiumSite: false }));
 vi.mock("@/config/site", () => ({
   site: {
     get key() {
@@ -19,8 +19,11 @@ vi.mock("@/config/site", () => ({
       get coupons() {
         return siteMock.key === "winning";
       },
+      get premiumSite() {
+        return siteMock.premiumSite;
+      },
     },
-    company: {},
+    company: { kakaoChannelUrl: "https://pf.kakao.com/_test" },
   },
 }));
 
@@ -225,5 +228,31 @@ describe("MyPage 회원 유형별 탭", () => {
     renderMyPage();
 
     expect(screen.queryByText(/자녀 등록 및 수정/)).not.toBeInTheDocument();
+  });
+});
+
+describe("MyPage 카카오톡 상담 단추(NOTI-006)", () => {
+  afterEach(() => {
+    siteMock.premiumSite = false;
+  });
+
+  it.each([
+    ["프리미엄 사이트 학생", true, "student", 0],
+    ["프리미엄 사이트 학부모", true, "parent", 1],
+    ["본 사이트 학생", false, "student", 1],
+  ])("%s", (_label, premiumSite, memberType, count) => {
+    siteMock.premiumSite = premiumSite;
+    mockProfile = { id: "u1", name: "회원", member_type: memberType };
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={["/mypage?tab=profile"]}>
+          <MyPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(
+      screen.queryAllByRole("link", { name: "카카오톡 상담하기" }),
+    ).toHaveLength(count);
   });
 });

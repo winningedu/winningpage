@@ -7,21 +7,17 @@ import { site } from "@/config/site";
 import ChangePasswordDialog from "@/pages/console/ChangePasswordDialog";
 import { classLabel, sortClasses } from "@/pages/console/classLabel";
 import PageHeader from "@/pages/console/PageHeader";
-import {
-  ADMIN_ROLE_LABEL,
-  HOMEROOM_ROLE_LABEL,
-} from "@/pages/console/roleLabel";
+import { ADMIN_ROLE_LABEL, homeroomRoleLabel } from "@/pages/console/roleLabel";
 import { useConsoleMe, useGradeLabel } from "@/pages/console/useConsoleMe";
-
-const ROLE_LABEL: Record<string, string> = {
-  homeroom: HOMEROOM_ROLE_LABEL,
-  school_admin: ADMIN_ROLE_LABEL,
-};
 
 export default function MyPage() {
   const gradeLabel = useGradeLabel();
   const { me } = useConsoleMe();
   const [dialogOpen, setDialogOpen] = useState(false);
+  const roleLabels: Record<string, string> = {
+    homeroom: homeroomRoleLabel(me.tenant.isPremium),
+    school_admin: ADMIN_ROLE_LABEL,
+  };
   const scope =
     me.kind === "homeroom"
       ? sortClasses(me.classes)
@@ -33,7 +29,7 @@ export default function MyPage() {
   const rows: [string, string][] = [
     ["아이디", `${me.teacher?.loginId ?? ""} (조회만, 수정 불가)`],
     ["이름", me.teacher?.name ?? ""],
-    ["역할", ROLE_LABEL[me.teacher?.role ?? ""] ?? ""],
+    ["역할", roleLabels[me.teacher?.role ?? ""] ?? ""],
     ["담당 범위", scope],
   ];
   return (

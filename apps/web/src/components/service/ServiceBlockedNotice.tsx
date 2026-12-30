@@ -1,5 +1,6 @@
 import { useState } from "react";
 import JoinTenantModal from "@/components/enrollment/JoinTenantModal";
+import { currentEntry } from "@/lib/premium-entry/state";
 import {
   TENANT_JOIN_LABEL,
   type TenantBlockReason,
@@ -27,7 +28,8 @@ export default function ServiceBlockedNotice({
       <p className="text-sm font-extrabold text-[#0D1B2A]">
         {tenantBlockMessage(reason)}
       </p>
-      {reason === "catch_all" && (
+      {/* 진입 중의 소속코드 입력은 컨설턴트 본인의 소속을 바꾸므로 두지 않는다. */}
+      {reason === "catch_all" && currentEntry() === null && (
         <>
           <button
             type="button"

@@ -1,3 +1,4 @@
+import { STUDENT_RECORD_NAME_MESSAGE } from "@winning/shared/common/studentRecord.js";
 import { describe, expect, test, vi } from "vitest";
 import {
   IDLE,
@@ -38,6 +39,14 @@ describe("업로드 파일 사전 검사", () => {
     ).toBe("파일은 10MB까지 올릴 수 있어요.");
     expect(validateUploadFile(file("x", "application/pdf", 0))).toBe(
       "빈 파일은 올릴 수 없어요.",
+    );
+  });
+});
+
+describe("생활기록부 파일 이름", () => {
+  test("올리기 전에 막고 안내를 돌려준다", () => {
+    expect(validateUploadFile(file("생기부.pdf".normalize("NFD")))).toBe(
+      STUDENT_RECORD_NAME_MESSAGE,
     );
   });
 });

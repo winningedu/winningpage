@@ -539,6 +539,9 @@ describe("MyServicesTab 만료일 표시", () => {
     );
 
     expect(await screen.findByText(/\(2098\.12\.31까지\)/)).toBeInTheDocument();
+    expect(
+      screen.getByText("먼저 만료되는 회차부터 자동으로 사용돼요."),
+    ).toBeInTheDocument();
   });
 });
 
@@ -555,11 +558,11 @@ describe("MyServicesTab 프리미엄 사이트(COM-019)", () => {
     mockListDiagnosisReports.mockReset();
   });
 
-  it("빈 상태에 가격표 링크가 없다", async () => {
+  it("빈 상태는 결제를 말하지 않고 가격표 링크가 없다", async () => {
     mockListDiagnosisReports.mockResolvedValue([]);
     const { container } = renderTab();
 
-    await screen.findByText("아직 결제한 서비스가 없어요");
+    await screen.findByText("아직 이용 중인 서비스가 없어요");
     expect(container.querySelector('a[href^="/pricing"]')).toBeNull();
   });
 
@@ -570,5 +573,45 @@ describe("MyServicesTab 프리미엄 사이트(COM-019)", () => {
 
     await screen.findByText("위닝 학습진단");
     expect(container.querySelector('a[href^="/pricing"]')).toBeNull();
+    expect(
+      screen.getByText("리포트를 준비하고 있어요. 잠시 후 다시 확인해 주세요."),
+    ).toBeInTheDocument();
   });
+});
+
+describe("MyServicesTab 콜멘토 단추", () => {
+  const before = { ...site.features };
+  afterEach(() => {
+    Object.assign(site.features, before);
+    state.grants = [];
+    mockListDiagnosisReports.mockReset();
+  });
+
+  // 프리미엄만 지운다. 스쿨멘토는 콜멘토가 꺼져 있어도 지금 그대로다.
+  it.each([
+    ["프리미엄", true, false, 0],
+    ["스쿨멘토", false, false, 1],
+    ["본 사이트", false, true, 1],
+  ])(
+    "%s 의 이용 중 콜멘토 상담 기록 단추 수",
+    async (_name, premiumSite, callmentor, count) => {
+      Object.assign(site.features, { premiumSite, callmentor });
+      mockListDiagnosisReports.mockResolvedValue([]);
+      state.grants = [
+        {
+          ...DIAGNOSE_GRANT,
+          id: "grant-mentor",
+          program_key: "mentor",
+          expires_at: "2099-01-01T00:00:00Z",
+        },
+      ];
+
+      renderTab();
+
+      expect(await screen.findByText("위닝 콜멘토")).toBeInTheDocument();
+      expect(
+        screen.queryAllByRole("link", { name: /상담 기록 보기/ }),
+      ).toHaveLength(count);
+    },
+  );
 });

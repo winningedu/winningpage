@@ -1179,3 +1179,81 @@ describe("v3 student (diagnosisView only, no v2 areas)", () => {
     expect(tasks?.[1]).toContain(String(COPY_TEXT.AREA_P1_EXEC_ACT4));
   });
 });
+
+describe("회원 문구 (학생, 계약 학부모)", () => {
+  test("강점: 최고 영역 문장에 상담 말을 빼고, 빈 안내는 학생에게 하는 말이다", () => {
+    const f = facts({ type: F1, forMember: true });
+    expect(strengths(f)[0]).toBe(
+      "수행 대응 80점(양호), 학습진단에서 가장 높은 영역",
+    );
+    const empty = {
+      ...f,
+      growthKeywords: [],
+      metrics: { ...f.metrics, diagnosis: null },
+    };
+    expect(strengths(empty)).toEqual([
+      "서비스를 이용한 기록이 쌓이면 강점이 보여요.",
+    ]);
+  });
+
+  test("보완: 미접속, 진단 미실시, 연계 기록 없음은 학생에게 하는 말이고 접속 일수가 없다", () => {
+    const f = facts({ type: F1, pendingPerformance: [] });
+    const away = {
+      ...f,
+      metrics: { ...f.metrics, diagnosis: null },
+      verdicts: {
+        ...f.verdicts,
+        execution: { level: "risk" as const, reason: "미접속" },
+        linkage: { level: "no_data" as const },
+      },
+      goal: f.goal && { ...f.goal, daysSinceLastSeen: 9 },
+    };
+    expect(weaknesses(away)).toEqual([
+      "최근 9일간 미접속: 습관 회복 필요",
+      "학습진단 미실시: 학습 역량 판단 불가",
+      "성장설계, 수행평가, 심화탐구 기록 없음: 진로 연결 확인 불가",
+    ]);
+    expect(weaknesses({ ...away, forMember: true })).toEqual([
+      "최근 학습 기록이 없어요. 최소 목표시간부터 다시 시작해요.",
+      "학습진단을 아직 하지 않았어요. 진단하면 학습 역량을 볼 수 있어요.",
+      "성장설계, 수행평가, 심화탐구 기록이 아직 없어요. 기록이 생기면 진로 연결을 볼 수 있어요.",
+    ]);
+  });
+
+  test("보완: 빈 안내는 학생에게 하는 말이다", () => {
+    const f = facts({ type: F1, pendingPerformance: [], forMember: true });
+    const good = { level: "good" as const };
+    expect(
+      weaknesses({
+        ...f,
+        verdicts: { execution: good, learning: good, linkage: good },
+      }),
+    ).toEqual(["뚜렷한 보완점이 없어요. 지금처럼 이어 가요."]);
+  });
+
+  test("진로계획: 이탈 복귀와 긴급 보강의 첫 과제에서 상담 말을 뺀다", () => {
+    const first = (f: TextFacts) => careerPlan(f)?.[0]?.items[0];
+    const c1 = facts({ type: { code: "C1", name: "" } });
+    expect(first(c1)).toBe("접속 중단 이유 상담과 복귀 날짜 약속");
+    expect(first({ ...c1, forMember: true })).toBe("다시 시작할 날짜 정하기");
+    const e1 = facts({ type: { code: "E1", name: "" } });
+    expect(first(e1)).toBe("계획 설계(60점) 원인 점검 상담");
+    expect(first({ ...e1, forMember: true })).toBe(
+      "계획 설계(60점) 원인 점검하기",
+    );
+  });
+
+  test("진로계획: 학습 안정의 멘토 연결 단계는 학생이 요청하는 말이다", () => {
+    const e2 = facts(
+      { type: { code: "E2", name: "" } },
+      { diagnosis: { areas: { ...AREAS, STABILITY: 40 }, trend: "up" } },
+    );
+    const next = (f: TextFacts) => careerPlan(f)?.[1]?.items[0];
+    expect(next(e2)).toBe(
+      "학습 안정: 멘토 상담 연결, 이어서 2주 단위 단기 목표로 재설정",
+    );
+    expect(next({ ...e2, forMember: true })).toBe(
+      "학습 안정: 멘토에게 상담 요청하기, 이어서 2주 단위 단기 목표로 재설정",
+    );
+  });
+});

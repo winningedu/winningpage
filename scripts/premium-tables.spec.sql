@@ -146,13 +146,13 @@ select set_config('request.jwt.claims', '', true);
 update public.tenants set product_kind = '프리미엄' where id = pg_temp.id('tenant');
 select pg_temp.expect('SQL 콘솔은 바꾼다', (select product_kind from public.tenants where id = pg_temp.id('tenant')), '프리미엄');
 
--- 새 표는 서버 전용이다: RLS, 권한, QA 관리자 쓰기 차단.
+-- 새 표와 상담 요청은 서버 전용이다: RLS, 권한, QA 관리자 쓰기 차단.
 do $$
 declare
   t text;
   r text;
 begin
-  foreach t in array array['premium_designations', 'premium_entry_sessions', 'premium_materials', 'premium_rounds', 'premium_notifications'] loop
+  foreach t in array array['premium_designations', 'premium_entry_sessions', 'premium_materials', 'premium_rounds', 'premium_notifications', 'premium_consult_requests'] loop
     perform pg_temp.expect(t || ' RLS', (select relrowsecurity from pg_class where oid = ('public.' || t)::regclass), true);
     perform pg_temp.expect(t || ' 정책 없음', (select count(*) from pg_policies where tablename = t), 0::bigint);
     perform pg_temp.expect(t || ' QA 차단', (select count(*) from pg_trigger where tgrelid = ('public.' || t)::regclass and tgname = 'trg_qa_admin_write_block'), 1::bigint);
@@ -160,6 +160,10 @@ begin
     foreach r in array array['anon', 'authenticated'] loop
       perform pg_temp.expect(t || ' 권한 ' || r, has_table_privilege(r, 'public.' || t, 'select, insert, update, delete'), false);
     end loop;
+  end loop;
+  perform pg_temp.expect('상담 요청 id service_role', has_sequence_privilege('service_role', 'public.premium_consult_requests_id_seq', 'usage'), true);
+  foreach r in array array['anon', 'authenticated'] loop
+    perform pg_temp.expect('상담 요청 id 권한 ' || r, has_sequence_privilege(r, 'public.premium_consult_requests_id_seq', 'usage, select, update'), false);
   end loop;
 end $$;
 
@@ -185,5 +189,34 @@ select pg_temp.expect('처리자 삭제 뒤', (select count(*) from public.premi
 delete from public.profiles where id = pg_temp.id('student');
 select pg_temp.expect('학생 삭제 뒤 지정', (select count(*) from public.premium_designations where student_id = pg_temp.id('student')), 0::bigint);
 select pg_temp.expect('학생 삭제 뒤 상담 요청', (select count(*) from public.premium_consult_requests where name = 'pt' and student_id is null), 1::bigint);
+
+-- 팝업 공개 읽기: 역할을 정한 팝업은 브라우저 롤이 직접 읽지 못한다. 서버(site/popups)는 service role 이라 RLS 를 거치지 않는다.
+insert into public.popups (title, is_active, target_role) values
+  ('pp-all', true, null), ('pp-role', true, 'student'), ('pp-off', false, null);
+insert into fx values ('pp_admin', pg_temp.mk_user('pt-pp-admin@test.local', null));
+update public.profiles set role = 'admin' where id = pg_temp.id('pp_admin');
+grant execute on function pg_temp.expect(text, anyelement, anyelement) to anon;
+create function pg_temp.popup_titles() returns text language sql as $$
+  select coalesce(string_agg(title, ',' order by title), '') from public.popups where title like 'pp-%'
+$$;
+grant execute on function pg_temp.popup_titles() to anon, authenticated, service_role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
+set local role anon;
+select pg_temp.expect('anon 은 역할 없는 활성 팝업만', pg_temp.popup_titles(), 'pp-all');
+reset role;
+select set_config('request.jwt.claims', json_build_object('sub', pg_temp.id('student'), 'role', 'authenticated')::text, true),
+  set_config('request.jwt.claim.sub', pg_temp.id('student')::text, true);
+set local role authenticated;
+select pg_temp.expect('로그인해도 역할 없는 활성 팝업만', pg_temp.popup_titles(), 'pp-all');
+reset role;
+select set_config('request.jwt.claims', json_build_object('sub', pg_temp.id('pp_admin'), 'role', 'authenticated')::text, true),
+  set_config('request.jwt.claim.sub', pg_temp.id('pp_admin')::text, true);
+set local role authenticated;
+select pg_temp.expect('관리자는 전부', pg_temp.popup_titles(), 'pp-all,pp-off,pp-role');
+reset role;
+set local role service_role;
+select pg_temp.expect('service role 은 전부', pg_temp.popup_titles(), 'pp-all,pp-off,pp-role');
+reset role;
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true);
 
 rollback;

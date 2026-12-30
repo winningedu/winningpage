@@ -107,7 +107,7 @@ export const COUNSEL_FIELDS = [
   },
   {
     key: "performanceRecord",
-    title: "수행평가·학생부",
+    title: "수행평가·활동 설계",
     desc: "탐구 주제 방향과 활동 설계",
   },
   {
@@ -273,7 +273,7 @@ export const CONSULT_FIELD_OPTIONS = [
   "내신·시험 대비",
   "진로·학과",
   "대학·입시전략",
-  "수행평가·학생부",
+  "수행평가·활동 설계",
 ];
 
 // 상담 가능 학년(4-3) — 6종. 단일/복수 여부는 시안 미정의(명세 확인 항목 ㉒), 스키마는 복수 전제.

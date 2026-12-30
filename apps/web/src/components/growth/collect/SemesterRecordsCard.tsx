@@ -22,15 +22,19 @@ const UNREADABLE_TEXT = "글자를 읽지 못해 분석에 넣지 않았어요";
 const UNREADABLE_HINT =
   "사진이 흐리거나 글자가 작으면 읽지 못할 수 있어요. 이 활동은 아래 활동 직접 입력에 적어 주세요.";
 
-function uploadStatusText(status: CollectUpload["status"]): string {
+const RECORD_BOOK_TEXT =
+  "생활기록부로 보여서 올릴 수 없어요. 직접 쓴 활동 자료를 올려 주세요.";
+
+function uploadStatusText({ status, reason }: CollectUpload): string {
   if (status === "ok") return "올림";
+  if (reason) return RECORD_BOOK_TEXT;
   if (status === "failed") return UNREADABLE_TEXT;
   return "처리 중";
 }
 
 function UploadList({ uploads }: { uploads: CollectUpload[] }) {
   if (uploads.length === 0) return null;
-  const hasFailed = uploads.some((u) => u.status === "failed");
+  const hasUnreadable = uploads.some((u) => u.status === "failed" && !u.reason);
   return (
     <div className="mt-3">
       <ul className="flex flex-col gap-1">
@@ -45,12 +49,12 @@ function UploadList({ uploads }: { uploads: CollectUpload[] }) {
             <span
               className={u.status === "failed" ? "text-error" : "text-ink-sub"}
             >
-              {uploadStatusText(u.status)}
+              {uploadStatusText(u)}
             </span>
           </li>
         ))}
       </ul>
-      {hasFailed && (
+      {hasUnreadable && (
         <p className="mt-2 text-app-caption text-ink-sub">{UNREADABLE_HINT}</p>
       )}
     </div>

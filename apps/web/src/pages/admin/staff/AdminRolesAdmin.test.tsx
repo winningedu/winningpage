@@ -35,6 +35,7 @@ function mockRoles(items: unknown[]) {
   routeApi(http.get, {
     "admin/roles": {
       items,
+      total: 2,
       resources: [
         {
           key: "popups",

@@ -6,6 +6,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
+import { site } from "@/config/site";
+import { CONSOLE_BASE } from "@/pages/console/menu";
 import { useProxyTenants } from "@/pages/console/proxy-select/useProxyTenants";
 import { ToastProvider } from "@/pages/console/Toast";
 import {
@@ -16,6 +18,12 @@ import {
 
 const FIRST_PASSWORD_PATH = "/teacher/first-password";
 export const PROXY_SELECT_PATH = "/teacher/proxy";
+
+// 첫 비밀번호를 정한 뒤 갈 곳. 이 문과 첫 비밀번호 화면이 둘 다 이동시키므로 같아야 한다.
+// 프리미엄의 첫 화면은 12칸 홈이고, 관리자는 거기서 문(AccessGate)이 콘솔로 보낸다.
+export function afterFirstPasswordPath() {
+  return site.features.premiumSite ? "/" : CONSOLE_BASE;
+}
 
 function GateMessage({
   title,
@@ -109,7 +117,7 @@ export default function ConsoleGate() {
     return <Navigate to={FIRST_PASSWORD_PATH} replace />;
   }
   if (!mustChange && atFirstPassword) {
-    return <Navigate to="/teacher" replace />;
+    return <Navigate to={afterFirstPasswordPath()} replace />;
   }
 
   return (
