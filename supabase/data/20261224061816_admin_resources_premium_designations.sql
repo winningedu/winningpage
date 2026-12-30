@@ -47,4 +47,7 @@ select key, group_title, label, sort_order, is_active from public.admin_resource
 
 commit;
 
--- 실행 기록: 아직 실행하지 않았다.
+-- 실행 기록
+-- 2026-12-26 dev(gjowqdiopinhixfivnkx): 실행함. 다시 실행해도 바뀐 행 0.
+-- 2026-12-30 Winning prod(ykrpjcsubmbenfcnwlzd): 2회 실행, 모두 exit 0. 메뉴 0행에서 1행, 접근 기록 0행에서 1행. 두 번째 실행은 바뀐 행 0.
+-- 2026-12-30 Schoolmentor prod(aalujumpwlnwlemnqrus): 2회 실행, 모두 exit 0. 메뉴 0행에서 1행, 접근 기록 0행에서 1행. 두 번째 실행은 바뀐 행 0.
