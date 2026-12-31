@@ -92,6 +92,33 @@ export default function Login() {
   // 이미 로그인된 사용자에게 로그인 폼이 잠깐 노출되는 것을 막는 게이트.
   const sessionChecking = useRedirectIfAuthenticated(redirectTo);
 
+  // 받은 세션을 심고 가려던 곳으로 간다. 세션을 심지 못하면 false.
+  async function enterSession(
+    result: Awaited<ReturnType<typeof postServerLogin>>,
+  ): Promise<boolean> {
+    const { error: sessionError } = await supabase.auth.setSession({
+      access_token: result.session.access_token,
+      refresh_token: result.session.refresh_token,
+    });
+    if (sessionError) return false;
+
+    writeSavedLoginId(rememberId ? email.trim() : null);
+    if (result.mustChangePassword) {
+      navigate(FIRST_PASSWORD_PATH, { replace: true });
+      return true;
+    }
+    if (result.isTeacher && !site.features.premiumSite) {
+      // 교사는 교사 콘솔 안으로 가는 redirect 만 따르고, 그 외에는 콘솔 첫 화면으로 보낸다.
+      const insideConsole =
+        redirectTo === TEACHER_HOME_PATH ||
+        redirectTo.startsWith(`${TEACHER_HOME_PATH}/`);
+      window.location.replace(insideConsole ? redirectTo : TEACHER_HOME_PATH);
+      return true;
+    }
+    window.location.replace(redirectTo);
+    return true;
+  }
+
   async function handleLogin(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
@@ -112,32 +139,10 @@ export default function Login() {
         }),
       ]);
 
-      const { error: sessionError } = await supabase.auth.setSession({
-        access_token: result.session.access_token,
-        refresh_token: result.session.refresh_token,
-      });
-      if (sessionError) {
+      if (!(await enterSession(result))) {
         setMessage(SERVER_LOGIN_FALLBACK_MESSAGE);
-        setLoading(false);
-        return;
       }
-
-      writeSavedLoginId(rememberId ? email.trim() : null);
       setLoading(false);
-      if (result.mustChangePassword) {
-        navigate(FIRST_PASSWORD_PATH, { replace: true });
-        return;
-      }
-      if (result.isTeacher && !site.features.premiumSite) {
-        // 교사는 교사 콘솔 안으로 가는 redirect 만 따르고, 그 외에는 콘솔 첫 화면으로 보낸다.
-        const insideConsole =
-          redirectTo === TEACHER_HOME_PATH ||
-          redirectTo.startsWith(`${TEACHER_HOME_PATH}/`);
-        window.location.replace(insideConsole ? redirectTo : TEACHER_HOME_PATH);
-        return;
-      }
-      window.location.replace(redirectTo);
-      return;
     } catch (error) {
       // 서버가 답한 실패(잠금, 틀린 비밀번호 등)는 그 문구를 그대로 보여 준다.
       if (error instanceof ApiError && error.status !== null) {
@@ -204,7 +209,12 @@ export default function Login() {
           입력 글자 크기는 390 시안이 14px 이지만 16px 를 유지한다 — iOS Safari 는 16px
           미만 입력에 포커스하면 페이지를 확대해 결제 직전 화면이 튄다. */}
       {firstLoginIntro !== null ? (
-        <FirstLoginForm intro={firstLoginIntro} />
+        <FirstLoginForm
+          identifier={email}
+          tempPassword={password}
+          intro={firstLoginIntro}
+          onSignedIn={enterSession}
+        />
       ) : (
         <form
           onSubmit={handleLogin}

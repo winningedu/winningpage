@@ -147,3 +147,59 @@ describe("Login 처음 로그인", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+function submitNewPassword(password = NEXT, confirm = password) {
+  fireEvent.change(screen.getByLabelText("새 비밀번호"), {
+    target: { value: password },
+  });
+  fireEvent.change(screen.getByLabelText("새 비밀번호 확인"), {
+    target: { value: confirm },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "새 비밀번호로 시작하기" }),
+  );
+}
+
+describe("Login 처음 로그인 - 새 비밀번호 저장", () => {
+  it("first-login 으로 보내고 받은 세션을 심은 뒤 원래 가려던 곳으로 간다", async () => {
+    await reachNewPassword("/login?redirect=/mypage");
+    mocks.post.mockResolvedValue(SESSION);
+
+    submitNewPassword();
+
+    await waitFor(() =>
+      expect(mocks.replace).toHaveBeenCalledWith("/mypage"),
+    );
+    expect(mocks.pwned).toHaveBeenCalledWith(NEXT);
+    expect(mocks.post).toHaveBeenLastCalledWith("auth/first-login", {
+      json: { identifier: ID, tempPassword: TEMP, password: NEXT },
+    });
+    expect(mocks.setSession).toHaveBeenCalledWith({
+      access_token: "at",
+      refresh_token: "rt",
+    });
+  });
+
+  it("임시 비밀번호는 주소, 기록 상태, 저장소, 콘솔에 남기지 않는다", async () => {
+    const logs = (["log", "info", "warn", "error", "debug"] as const).map(
+      (level) => vi.spyOn(console, level).mockImplementation(() => {}),
+    );
+    await reachNewPassword();
+    mocks.post.mockResolvedValue(SESSION);
+
+    submitNewPassword();
+
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalled());
+    const left = JSON.stringify([
+      currentUrl,
+      historyState,
+      window.history.state,
+      { ...localStorage },
+      { ...sessionStorage },
+      logs.map((spy) => spy.mock.calls),
+    ]);
+    expect(left).not.toContain(TEMP);
+    expect(left).not.toContain(NEXT);
+    for (const spy of logs) spy.mockRestore();
+  });
+});
