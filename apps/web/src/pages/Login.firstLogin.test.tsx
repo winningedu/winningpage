@@ -161,6 +161,20 @@ function submitNewPassword(password = NEXT, confirm = password) {
 }
 
 describe("Login 처음 로그인 - 새 비밀번호 저장", () => {
+  it("새 비밀번호를 정하는 동안에는 카카오 로그인과 찾기 링크를 숨기고, 돌아가면 다시 보인다", async () => {
+    await reachNewPassword();
+
+    expect(screen.queryByRole("button", { name: /카카오/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: "아이디 찾기" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "비밀번호 찾기" })).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "아이디 다시 입력하기" }),
+    );
+    expect(screen.getByRole("button", { name: /카카오/ })).toBeVisible();
+    expect(screen.getByRole("link", { name: "아이디 찾기" })).toBeVisible();
+  });
+
   it("first-login 으로 보내고 받은 세션을 심은 뒤 원래 가려던 곳으로 간다", async () => {
     await reachNewPassword("/login?redirect=/mypage");
     mocks.post.mockResolvedValue(SESSION);

@@ -294,62 +294,67 @@ export default function Login() {
         </form>
       )}
 
-      {site.features.premiumSite && (
-        <p className="break-keep text-center text-xs font-medium text-ink">
-          아이디나 비밀번호를 잃으셨으면 위닝에듀에 문의해 주세요
-        </p>
-      )}
+      {/* 새 비밀번호를 정하는 동안에는 다른 길을 보이지 않는다. */}
+      {firstLoginIntro === null && (
+        <>
+          {site.features.premiumSite && (
+            <p className="break-keep text-center text-xs font-medium text-ink">
+              아이디나 비밀번호를 잃으셨으면 위닝에듀에 문의해 주세요
+            </p>
+          )}
 
-      {/* 간편 로그인(카카오). 구분선 양옆 선과 글자, 그 아래 공식 카카오 버튼.
+          {/* 간편 로그인(카카오). 구분선 양옆 선과 글자, 그 아래 공식 카카오 버튼.
           redirect 는 원본 값을 넘기고, 돌아온 화면(KakaoLanding)이 safeRedirect 를 적용한다. */}
-      <div className="flex w-full items-center gap-3 text-xs font-medium text-ink-sub sm:text-sm">
-        <span aria-hidden="true" className="h-px flex-1 bg-line" />
-        <span className="shrink-0">{KAKAO_COPY.divider}</span>
-        <span aria-hidden="true" className="h-px flex-1 bg-line" />
-      </div>
-      <KakaoLoginButton
-        intent="login"
-        redirect={redirect}
-        onEmailSignup={() => navigate("/signup")}
-      />
+          <div className="flex w-full items-center gap-3 text-xs font-medium text-ink-sub sm:text-sm">
+            <span aria-hidden="true" className="h-px flex-1 bg-line" />
+            <span className="shrink-0">{KAKAO_COPY.divider}</span>
+            <span aria-hidden="true" className="h-px flex-1 bg-line" />
+          </div>
+          <KakaoLoginButton
+            intent="login"
+            redirect={redirect}
+            onEmailSignup={() => navigate("/signup")}
+          />
 
-      {/* 아이디·비밀번호 찾기(QA 지시 2026-08-21) — 로그인 박스 하단, 회원가입 안내
+          {/* 아이디·비밀번호 찾기(QA 지시 2026-08-21) — 로그인 박스 하단, 회원가입 안내
           위에 배치한다. 색·굵기는 하단 회원가입 안내와 같은 톤(ink, xs)으로 맞춘다. */}
-      <p className="flex items-center justify-center gap-2 text-xs font-medium text-ink sm:text-base">
-        <TextLinkButton as="link" to="/login/find-id" tone="ink" size="xs">
-          아이디 찾기
-        </TextLinkButton>
-        <span aria-hidden="true" className="text-line">
-          |
-        </span>
-        <TextLinkButton
-          as="link"
-          to="/login/find-password"
-          tone="ink"
-          size="xs"
-        >
-          {site.findPasswordLabel}
-        </TextLinkButton>
-      </p>
+          <p className="flex items-center justify-center gap-2 text-xs font-medium text-ink sm:text-base">
+            <TextLinkButton as="link" to="/login/find-id" tone="ink" size="xs">
+              아이디 찾기
+            </TextLinkButton>
+            <span aria-hidden="true" className="text-line">
+              |
+            </span>
+            <TextLinkButton
+              as="link"
+              to="/login/find-password"
+              tone="ink"
+              size="xs"
+            >
+              {site.findPasswordLabel}
+            </TextLinkButton>
+          </p>
 
-      {/* 하단 안내 시안 실측: 390 12px w500 / 1920 16px w500, 링크는 같은 크기의 w700.
+          {/* 하단 안내 시안 실측: 390 12px w500 / 1920 16px w500, 링크는 같은 크기의 w700.
           색은 두 요소 모두 #36393e 로 토큰이 없다 — sRGB 거리상 ink(#525252)가
           ink.title(#181d24)보다 가까워(약 42.5 vs 48.6) ink 로 맞춘다. 시안이 링크를
           네이비가 아닌 본문색 + 굵기로만 구분하므로 tone 도 primary → ink 로 되돌린다. */}
-      {signupEnabled && (
-        <p className="whitespace-nowrap text-center text-xs font-medium text-ink sm:text-base">
-          아직 {site.brandName} 회원이 아니신가요?{" "}
-          <TextLinkButton
-            as="link"
-            to="/signup"
-            tone="ink"
-            size="xs"
-            weight="bold"
-            className="sm:text-base"
-          >
-            회원가입
-          </TextLinkButton>
-        </p>
+          {signupEnabled && (
+            <p className="whitespace-nowrap text-center text-xs font-medium text-ink sm:text-base">
+              아직 {site.brandName} 회원이 아니신가요?{" "}
+              <TextLinkButton
+                as="link"
+                to="/signup"
+                tone="ink"
+                size="xs"
+                weight="bold"
+                className="sm:text-base"
+              >
+                회원가입
+              </TextLinkButton>
+            </p>
+          )}
+        </>
       )}
     </Layout>
   );
