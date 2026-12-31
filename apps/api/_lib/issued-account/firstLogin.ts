@@ -1,7 +1,6 @@
 // 발급 계정의 첫 비밀번호. 로그인과 같은 잠금 안에서 임시 비밀번호를 다시 견주고,
 // DB 에서 자리를 먼저 잡은 요청만 Auth 비밀번호를 바꾼다.
 
-import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { FIRST_LOGIN_ERROR } from "@winning/shared/auth/first-login.js";
 import {
@@ -18,6 +17,7 @@ import {
   checkNewPassword,
   PASSWORD_RULE_MESSAGES,
 } from "#api/_lib/console/teacherAccounts.js";
+import { randomAuthPassword } from "#api/_lib/issued-account/credentials.js";
 import { checkTempPassword } from "#api/_lib/issued-account/tempPassword.js";
 import {
   isPwnedAuthError,
@@ -160,11 +160,10 @@ async function voidIfReissued(
     .maybeSingle();
   if (!error && data && !data.temp_password_hash) return null;
 
-  // 접미사는 Auth 의 글자 종류 규칙을 채운다. 전체 47자라 72바이트 안이다.
   const failed = await changeAuthPassword(
     admin,
     profileId,
-    `${randomBytes(32).toString("base64url")}aA1!`,
+    randomAuthPassword(),
   );
   if (failed) {
     console.error("[auth/first-login] password not voided", { profileId });
