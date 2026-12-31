@@ -22,7 +22,9 @@ const state = vi.hoisted(() => ({
   authPassword: "nobody-knows",
   attemptNo: 1,
   retryAfter: 0,
+  outcome: "proceed",
   signIn: vi.fn(),
+  updateUser: vi.fn(),
   rpc: vi.fn(),
   read: vi.fn(),
 }));
@@ -62,6 +64,7 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => {
     isSupabaseConfigError: () => false,
     createSupabaseAdmin: () => ({
       from: table,
+      auth: { admin: { updateUserById: state.updateUser } },
       rpc: async (name: string, args: Record<string, unknown>) => {
         state.rpc(name, args);
         if (name === "fn_login_resolve_email") {
@@ -72,7 +75,7 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => {
           return {
             data: [
               {
-                outcome: "proceed",
+                outcome: state.outcome,
                 attempt_no: state.attemptNo,
                 account_attempt_no: state.attemptNo,
                 retry_after_s: state.retryAfter,
@@ -80,6 +83,20 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => {
             ],
             error: null,
           };
+        }
+        const row = state.row;
+        if (name === "fn_first_password_claim") {
+          const live =
+            row !== null &&
+            row.temp_password_hash === args.p_temp_hash &&
+            Date.parse(row.temp_expires_at) > Date.now();
+          if (live) row.temp_password_hash = null;
+          return { data: live, error: null };
+        }
+        if (name === "fn_first_password_restore") {
+          const empty = row !== null && row.temp_password_hash === null;
+          if (empty) row.temp_password_hash = args.p_temp_hash as string;
+          return { data: empty, error: null };
         }
         return { data: null, error: null };
       },
@@ -98,9 +115,9 @@ vi.mock("node:crypto", async (importOriginal) => {
 });
 
 import { createRootApp } from "#api/_lib/hono/root.js";
-import { login } from "#api/_routes/auth/login.js";
+import { auth } from "#api/_routes/auth/app.js";
 
-const app = createRootApp().route("/api/auth/login", login);
+const app = createRootApp().route("/api/auth", auth);
 
 async function post(path: string, body: unknown) {
   const response = await app.request(path, {
@@ -146,6 +163,13 @@ beforeEach(() => {
   state.authPassword = "nobody-knows";
   state.attemptNo = 1;
   state.retryAfter = 0;
+  state.outcome = "proceed";
+  state.updateUser.mockImplementation(
+    async (_id: string, { password }: { password: string }) => {
+      state.authPassword = password;
+      return { data: {}, error: null };
+    },
+  );
   state.signIn.mockImplementation(
     async ({ email, password }: { email: string; password: string }) =>
       email === EMAIL && password === state.authPassword
@@ -253,5 +277,111 @@ describe("POST /api/auth/login 의 그 밖의 경우", () => {
     expect(r.status).toBe(401);
     expect(state.read).toHaveBeenCalledTimes(reads);
     expect(vi.mocked(scrypt)).toHaveBeenCalledTimes(reads);
+  });
+});
+
+const NEW = "Fresh2345x";
+
+const firstLogin = (
+  password = NEW,
+  { identifier = LOGIN_ID, tempPassword = TEMP } = {},
+) => post("/api/auth/first-login", { identifier, tempPassword, password });
+
+const rpcNames = () => state.rpc.mock.calls.map((call) => call[0]);
+
+describe("POST /api/auth/first-login", () => {
+  test("자리를 잡고 비밀번호를 바꾼 뒤 로그인과 같은 모양의 세션을 준다", async () => {
+    const r = await firstLogin();
+
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({
+      session: { access_token: "at", refresh_token: "rt", expires_at: 1234 },
+      mustChangePassword: false,
+      isTeacher: false,
+    });
+    expect(r.cacheControl).toBe("no-store");
+    expect(state.rpc).toHaveBeenCalledWith("fn_first_password_claim", {
+      p_profile_id: "p1",
+      p_temp_hash: tempHash,
+    });
+    expect(state.updateUser).toHaveBeenCalledExactlyOnceWith("p1", {
+      password: NEW,
+    });
+    expect(state.row?.temp_password_hash).toBeNull();
+    expect(ends()).toEqual(["error"]);
+  });
+
+  test.each([
+    ["PASSWORD_TOO_SHORT", "Ab12345"],
+    ["PASSWORD_NO_LETTER", "12345678"],
+    ["PASSWORD_NO_DIGIT", "abcdefgh"],
+    ["PASSWORD_TOO_LONG", `a1${"x".repeat(71)}`],
+    ["PASSWORD_TOO_LONG", `a1${"가".repeat(24)}`],
+    ["PASSWORD_SAME_AS_TEMP", TEMP],
+  ])("%s 는 자리를 잡기 전에 400 이고 세지 않는다", async (code, password) => {
+    const r = await firstLogin(password);
+
+    expect(r.status).toBe(400);
+    expect(r.body).toMatchObject({ code });
+    expect(rpcNames()).not.toContain("fn_first_password_claim");
+    expect(state.updateUser).not.toHaveBeenCalled();
+    expect(ends()).toEqual(["error"]);
+    expect(JSON.stringify(r.body)).not.toContain(password);
+  });
+
+  test("모르는 아이디, 선생님 아이디, 일반 회원 이메일, 틀린 임시 비밀번호는 같은 401 이고 센다", async () => {
+    const results = [
+      await firstLogin(NEW, { identifier: "wp27ZZZZ" }),
+      await firstLogin(NEW, { identifier: "ABCDEFGH234567" }),
+      await firstLogin(NEW, { identifier: "parent@example.com" }),
+      await firstLogin(NEW, { tempPassword: "Wrong234!a" }),
+    ];
+
+    for (const r of results) {
+      expect(r.status).toBe(401);
+      expect(r.body).toEqual(results[0]?.body);
+    }
+    expect(ends()).toEqual(["invalid", "invalid", "invalid", "invalid"]);
+    expect(vi.mocked(scrypt)).toHaveBeenCalledTimes(4);
+    expect(state.updateUser).not.toHaveBeenCalled();
+  });
+
+  test("만료된 임시 비밀번호는 403 TEMP_PASSWORD_EXPIRED 이고 세지 않는다", async () => {
+    if (state.row) state.row.temp_expires_at = new Date(0).toISOString();
+
+    const r = await firstLogin();
+
+    expect(r.status).toBe(403);
+    expect(r.body).toMatchObject({ code: "TEMP_PASSWORD_EXPIRED" });
+    expect(ends()).toEqual(["error"]);
+    expect(state.updateUser).not.toHaveBeenCalled();
+  });
+
+  test("잠금 중이면 429 LOCKED 이고 표를 읽지 않는다", async () => {
+    state.outcome = "locked";
+    state.retryAfter = 120;
+
+    const r = await firstLogin();
+
+    expect(r.status).toBe(429);
+    expect(r.body).toMatchObject({ code: "LOCKED" });
+    expect(state.read).not.toHaveBeenCalled();
+  });
+
+  test("표를 읽지 못하면 503 RETRY 이고 세지 않는다", async () => {
+    state.readError = { code: "XX000" };
+
+    const r = await firstLogin();
+
+    expect(r.status).toBe(503);
+    expect(r.body).toMatchObject({ code: "RETRY" });
+    expect(ends()).toEqual(["error"]);
+    expect(state.updateUser).not.toHaveBeenCalled();
+  });
+
+  test("GET 은 405 다", async () => {
+    const response = await app.request("/api/auth/first-login");
+
+    expect(response.status).toBe(405);
   });
 });

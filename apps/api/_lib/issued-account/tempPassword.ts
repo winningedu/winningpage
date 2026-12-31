@@ -13,15 +13,22 @@ const DUMMY_HASH =
 
 export type TempPasswordCheck =
   | { outcome: "match"; profileId: string; hash: string }
-  | { outcome: "expired" | "none" | "failed" };
+  | { outcome: "expired" }
+  | { outcome: "none" }
+  | { outcome: "failed" };
 
 /** identifier 는 normalizeIdentifier 를 거친 값이다. */
 export async function checkTempPassword(
   admin: SupabaseClient,
   identifier: string,
   password: string,
+  { alwaysCompare = false } = {},
 ): Promise<TempPasswordCheck> {
-  if (!ISSUED_ID_PATTERN.test(identifier)) return { outcome: "none" };
+  // 처음 로그인은 Auth 를 거치지 않고 거절하므로, 어떤 식별자든 한 번 견줘 응답 시간을 맞춘다.
+  if (!ISSUED_ID_PATTERN.test(identifier)) {
+    if (alwaysCompare) await verifyTempPassword(password, DUMMY_HASH);
+    return { outcome: "none" };
+  }
   const { data, error } = await admin
     .from("issued_accounts")
     .select(
