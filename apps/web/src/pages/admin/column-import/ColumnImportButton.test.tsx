@@ -2,10 +2,21 @@
 
 import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { formatDateTimeDotted } from "@winning/core/time/format.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FakeApiError, on, resetApi } from "@/pages/admin/shared/fakeApi";
+import {
+  callsTo,
+  FakeApiError,
+  on,
+  resetApi,
+} from "@/pages/admin/shared/fakeApi";
 
 vi.mock("@/lib/http/client", async () => {
   const { clientMock } = await import("@/pages/admin/shared/fakeApi");
@@ -113,5 +124,107 @@ describe("칼럼 가져오기 창의 목록", () => {
     expect(
       await screen.findByText("가져올 칼럼이 없습니다."),
     ).toBeInTheDocument();
+  });
+});
+
+/** POST 마다 테스트가 끝낼 때까지 기다리는 응답을 만든다. */
+function holdPosts() {
+  const pending: ((reason?: Error) => void)[] = [];
+  on("POST", PATH, ({ json }: { json: { id: string } }) => {
+    return new Promise((resolve, reject) => {
+      pending.push((reason) =>
+        reason ? reject(reason) : resolve({ id: json.id, title: "새 글" }),
+      );
+    });
+  });
+  return pending;
+}
+
+const sentIds = () =>
+  callsTo("POST", PATH).map((call) => (call.options.json as { id: string }).id);
+
+async function selectAllAndSubmit() {
+  openDialog();
+  await screen.findByText("칼럼 2");
+  click(checkbox("전체 선택"));
+  click(submit());
+}
+
+describe("칼럼 가져오기 실행", () => {
+  it("하나씩 차례로 보내고 진행을 보이며 끝나면 목록을 다시 받게 한다", async () => {
+    const pending = holdPosts();
+    await selectAllAndSubmit();
+
+    expect(await screen.findByText("1 / 2")).toBeInTheDocument();
+    expect(sentIds()).toEqual([column(2).id]);
+    expect(onImported).not.toHaveBeenCalled();
+
+    pending[0]?.();
+    expect(await screen.findByText("2 / 2")).toBeInTheDocument();
+    expect(sentIds()).toEqual([column(2).id, column(1).id]);
+
+    pending[1]?.();
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "2건을 가져왔습니다.",
+    );
+    expect(onImported).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("칼럼 2")).toBeNull();
+    expect(screen.getByText("가져올 칼럼이 없습니다.")).toBeInTheDocument();
+  });
+
+  it("가져오는 동안에는 다시 누르거나 고르거나 닫을 수 없다", async () => {
+    const pending = holdPosts();
+    await selectAllAndSubmit();
+    await screen.findByText("1 / 2");
+
+    expect(submit()).toBeDisabled();
+    expect(checkbox(/칼럼 1/)).toBeDisabled();
+    expect(checkbox("전체 선택")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "닫기" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+    click(submit());
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(sentIds()).toHaveLength(1);
+
+    pending[0]?.();
+    await screen.findByText("2 / 2");
+    pending[1]?.();
+    await screen.findByRole("status");
+    click(screen.getByRole("button", { name: "닫기" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("하나가 실패해도 나머지를 가져오고, 실패한 것은 이유와 함께 남는다", async () => {
+    const pending = holdPosts();
+    await selectAllAndSubmit();
+    await screen.findByText("1 / 2");
+
+    pending[0]?.(
+      new FakeApiError(409, "X", "같은 제목의 칼럼이 이미 있습니다."),
+    );
+    await screen.findByText("2 / 2");
+    pending[1]?.();
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "1건을 가져왔습니다. 1건은 가져오지 못했습니다.",
+    );
+    expect(checkbox(/칼럼 2/)).toHaveAccessibleName(
+      /같은 제목의 칼럼이 이미 있습니다/,
+    );
+    expect(screen.queryByText("칼럼 1")).toBeNull();
+    expect(onImported).toHaveBeenCalledTimes(1);
+  });
+
+  it("모두 실패하면 목록을 다시 받지 않는다", async () => {
+    on("POST", PATH, () => {
+      throw new FakeApiError(503, "X", "원본을 읽지 못했습니다.");
+    });
+    await selectAllAndSubmit();
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "0건을 가져왔습니다. 2건은 가져오지 못했습니다.",
+    );
+    expect(onImported).not.toHaveBeenCalled();
   });
 });

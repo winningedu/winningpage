@@ -1,6 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { formatDateTimeDotted } from "@winning/core/time/format.js";
-import { columnImportList } from "@winning/shared/column-import/contract.js";
+import {
+  columnImported,
+  columnImportList,
+} from "@winning/shared/column-import/contract.js";
 import { useState } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
@@ -12,12 +15,21 @@ interface ColumnImportDialogProps {
   onImported: () => void;
 }
 
+interface ImportResult {
+  done: ReadonlySet<string>;
+  failed: ReadonlyMap<string, string>;
+}
+
+/** 사진이 여러 장인 칼럼은 기본 15초를 넘을 수 있다. */
+const IMPORT_TIMEOUT_MS = 60_000;
+
 const reasonOf = (error: unknown) =>
   error instanceof ApiError ? error.detail : "요청을 처리하지 못했습니다.";
 
 /** 원본 사이트 칼럼 중 이 사이트에 없는 것을 골라 가져온다. 열려 있을 때만 그린다. */
 export default function ColumnImportDialog({
   onClose,
+  onImported,
 }: ColumnImportDialogProps) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const candidates = useQuery({
@@ -28,7 +40,43 @@ export default function ColumnImportDialog({
     gcTime: 0,
     refetchOnWindowFocus: false,
   });
-  const items = candidates.data?.items ?? [];
+  const [position, setPosition] = useState(0);
+  const [result, setResult] = useState<ImportResult>({
+    done: new Set(),
+    failed: new Map(),
+  });
+  // 한 건씩 보낸다. 한 건의 실패가 나머지를 막지 않는다.
+  const importing = useMutation({
+    mutationFn: async (ids: string[]) => {
+      const done = new Set(result.done);
+      const failed = new Map<string, string>();
+      for (const [index, id] of ids.entries()) {
+        setPosition(index + 1);
+        try {
+          await api
+            .post("admin/column-import", {
+              json: { id },
+              timeout: IMPORT_TIMEOUT_MS,
+            })
+            .json(columnImported);
+          done.add(id);
+        } catch (error) {
+          failed.set(id, reasonOf(error));
+        }
+      }
+      return { done, failed };
+    },
+    onSuccess: (next, ids) => {
+      setResult(next);
+      setSelected(new Set(next.failed.keys()));
+      if (next.failed.size < ids.length) onImported();
+    },
+  });
+  const running = importing.isPending;
+  const items = (candidates.data?.items ?? []).filter(
+    (item) => !result.done.has(item.id),
+  );
+  const chosen = items.filter((item) => selected.has(item.id));
   const allSelected =
     items.length > 0 && items.every((item) => selected.has(item.id));
 
@@ -39,8 +87,11 @@ export default function ColumnImportDialog({
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContentBox className="flex max-h-[85dvh] flex-col sm:max-w-lg">
+    <Dialog open onOpenChange={(open) => !open && !running && onClose()}>
+      <DialogContentBox
+        className="flex max-h-[85dvh] flex-col sm:max-w-lg"
+        showCloseButton={!running}
+      >
         <DialogHeader>
           <DialogTitle>위닝에듀 칼럼 가져오기</DialogTitle>
         </DialogHeader>
@@ -70,6 +121,7 @@ export default function ColumnImportDialog({
                 type="checkbox"
                 className="accent-primary"
                 checked={allSelected}
+                disabled={running}
                 onChange={() =>
                   setSelected(
                     new Set(allSelected ? [] : items.map((item) => item.id)),
@@ -86,6 +138,7 @@ export default function ColumnImportDialog({
                       type="checkbox"
                       className="mt-1 shrink-0 accent-primary"
                       checked={selected.has(item.id)}
+                      disabled={running}
                       onChange={() => toggle(item.id)}
                     />
                     <span className="min-w-0 wrap-break-word">
@@ -94,6 +147,11 @@ export default function ColumnImportDialog({
                         {item.category && `${item.category} | `}
                         {formatDateTimeDotted(item.created_at)}
                       </span>
+                      {result.failed.has(item.id) && (
+                        <span className="block text-xs text-destructive">
+                          {result.failed.get(item.id)}
+                        </span>
+                      )}
                     </span>
                   </label>
                 </li>
@@ -102,11 +160,33 @@ export default function ColumnImportDialog({
           </>
         )}
 
-        <div className="flex justify-end gap-2">
-          <Button variant="outline" type="button" onClick={onClose}>
+        {importing.data && !running && (
+          <p role="status">
+            {importing.variables.length - importing.data.failed.size}건을
+            가져왔습니다.
+            {importing.data.failed.size > 0 &&
+              ` ${importing.data.failed.size}건은 가져오지 못했습니다.`}
+          </p>
+        )}
+        <div className="flex items-center justify-end gap-2">
+          {running && (
+            <p aria-live="polite" className="mr-auto">
+              {position} / {importing.variables.length}
+            </p>
+          )}
+          <Button
+            variant="outline"
+            type="button"
+            disabled={running}
+            onClick={onClose}
+          >
             닫기
           </Button>
-          <Button type="button" disabled={selected.size === 0}>
+          <Button
+            type="button"
+            disabled={running || chosen.length === 0}
+            onClick={() => importing.mutate(chosen.map((item) => item.id))}
+          >
             가져오기
           </Button>
         </div>
