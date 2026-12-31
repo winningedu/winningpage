@@ -36,6 +36,7 @@ import {
 } from "@/pages/console/teachers/teacherFile";
 import type { TeacherFileRow } from "@/pages/console/teachers/types";
 import type { FormatErrorItem } from "@/pages/console/types";
+import { useIsAcademy } from "@/pages/console/useConsoleMe";
 
 type Phase =
   | { step: "input" }
@@ -49,6 +50,14 @@ type Phase =
 
 const PC_ONLY = "선생님 엑셀 일괄업로드는 PC나 태블릿에서 할 수 있어요";
 const PREVIEW_FAILED = "미리보기를 만들지 못했어요. 잠시 뒤 다시 시도해 주세요";
+
+/** 학원은 반이 있는 줄의 빈 학년 칸과 "다학년"(띄어쓰기 무시)이 다학년 학급이라 미리보기와 안내 파일에 "다학년" 으로 적는다. */
+function withMixedGrade(row: TeacherFileRow): TeacherFileRow {
+  const grade = row.grade.replace(/\s/g, "");
+  return row.className !== "" && (grade === "" || grade === "다학년")
+    ? { ...row, grade: "다학년" }
+    : row;
+}
 
 /** 형식 오류 줄의 이유를 확인 창의 항목(틀린 칸마다 하나)으로 바꾼다. 이유 문장은 줄마다 보이는 것과 같은 말이다. */
 function formatErrorItems(
@@ -92,6 +101,7 @@ function formatErrorItems(
 
 export default function TeacherExcelPage() {
   const mobile = useIsMobile();
+  const academy = useIsAcademy();
   const [phase, setPhase] = useState<Phase>({ step: "input" });
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -164,7 +174,7 @@ export default function TeacherExcelPage() {
       setError(EMPTY_TEACHER_MESSAGE);
       return;
     }
-    preview.mutate(rows);
+    preview.mutate(academy ? rows.map(withMixedGrade) : rows);
   };
 
   const apply = () => {
