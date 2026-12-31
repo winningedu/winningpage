@@ -6,7 +6,11 @@
 import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { startEarly } from "@winning/core/concurrency/startEarly.js";
-import { MAX_PASSWORD_LENGTH } from "@winning/shared/auth/login.js";
+import {
+  LOGIN_ERROR,
+  MAX_PASSWORD_LENGTH,
+} from "@winning/shared/auth/login.js";
+import { checkTempPassword } from "#api/_lib/issued-account/tempPassword.js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
 
 export interface LoginFailure {
@@ -74,6 +78,11 @@ export function lockedMessage(retryAfterSeconds: number): string {
 export const EMAIL_NOT_CONFIRMED_CODE = "EMAIL_NOT_CONFIRMED";
 export const EMAIL_NOT_CONFIRMED_MESSAGE =
   "가입이 끝나지 않은 이메일입니다. 회원가입을 다시 진행해 주세요.";
+
+export const FIRST_LOGIN_REQUIRED_MESSAGE = "새 비밀번호를 정해 주세요.";
+
+export const TEMP_PASSWORD_EXPIRED_MESSAGE =
+  "임시 비밀번호가 만료되었어요. 위닝에듀에 다시 요청해 주세요.";
 
 export const RETRY_CODE = "RETRY";
 export const RETRY_MESSAGE = "잠시 후 다시 시도해 주세요.";
@@ -263,6 +272,31 @@ export async function attemptLogin(
   if (error && isServerSideError(error)) {
     await end("error");
     return RETRY_FAILURE;
+  }
+
+  // 발급 계정은 새 비밀번호를 정하기 전까지 Auth 에 임시 비밀번호가 없어 늘 여기로 온다.
+  const temp = await checkTempPassword(admin, identifier, input.password);
+  if (temp.outcome === "failed") {
+    await end("error");
+    return RETRY_FAILURE;
+  }
+  if (temp.outcome === "expired") {
+    await end("error");
+    return {
+      ok: false,
+      status: 403,
+      code: LOGIN_ERROR.TEMP_PASSWORD_EXPIRED,
+      message: TEMP_PASSWORD_EXPIRED_MESSAGE,
+    };
+  }
+  if (temp.outcome === "match") {
+    await end("error");
+    return {
+      ok: false,
+      status: 403,
+      code: LOGIN_ERROR.FIRST_LOGIN_REQUIRED,
+      message: FIRST_LOGIN_REQUIRED_MESSAGE,
+    };
   }
 
   await end("invalid");
