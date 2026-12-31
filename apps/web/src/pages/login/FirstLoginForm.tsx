@@ -3,22 +3,39 @@
 
 import { useMutation } from "@tanstack/react-query";
 import {
+  FIRST_LOGIN_ERROR,
   type firstLoginBody,
   firstLoginResponseSchema,
 } from "@winning/shared/auth/first-login.js";
-import { type FormEvent, useEffect, useState } from "react";
+import { LOGIN_ERROR } from "@winning/shared/auth/login.js";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { z } from "zod";
 import { PrimaryButton, TextField } from "@/components/auth";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
-import { api } from "@/lib/http/client";
+import { ApiError, api } from "@/lib/http/client";
 import {
   PASSWORD_MISMATCH_ERROR,
   PASSWORD_RULE_ERROR,
   violatesPasswordRule,
 } from "@/lib/passwordRule";
 import { PWNED_PASSWORD_MESSAGE } from "@/lib/pwnedPassword";
+import { loginFailureMessage } from "@/pages/login/failureMessage";
 
 const PASSWORD_ID = "first-login-password";
+
+// 이 임시 비밀번호로는 더 할 일이 없거나, 처음부터 다시 로그인해야 하는 답.
+const RESTART_CODES: ReadonlySet<string> = new Set([
+  LOGIN_ERROR.INVALID,
+  LOGIN_ERROR.TEMP_PASSWORD_EXPIRED,
+  FIRST_LOGIN_ERROR.FIRST_LOGIN_RETRY,
+  FIRST_LOGIN_ERROR.PASSWORD_SET_SIGN_IN,
+  FIRST_LOGIN_ERROR.REISSUE_NEEDED,
+]);
+// 응답을 못 받으면 새 비밀번호가 정해졌는지 알 수 없다.
+const UNKNOWN_RESULT_MESSAGE =
+  "처리 결과를 확인하지 못했어요. 새 비밀번호로 로그인해 보고, 안 되면 받으신 비밀번호로 다시 로그인해 주세요.";
+const SESSION_FAILED_MESSAGE =
+  "비밀번호를 정했어요. 새 비밀번호로 로그인해 주세요.";
 
 interface Errors {
   password?: string;
@@ -34,6 +51,8 @@ interface Props {
   intro: string;
   /** 새 비밀번호로 받은 세션을 심고 이동한다. 심지 못하면 false. */
   onSignedIn: (session: Session) => Promise<boolean>;
+  /** 아이디 칸으로 돌아가 문구를 보인다. */
+  onRestart: (message: string) => void;
 }
 
 export default function FirstLoginForm({
@@ -41,6 +60,7 @@ export default function FirstLoginForm({
   tempPassword,
   intro,
   onSignedIn,
+  onRestart,
 }: Props) {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -52,20 +72,45 @@ export default function FirstLoginForm({
       api.post("auth/first-login", { json }).json(firstLoginResponseSchema),
   });
 
+  // 유출 확인부터 이동까지 다시 보내지 않는다.
+  const submitting = useRef(false);
+  const [sending, setSending] = useState(false);
+
+  async function save() {
+    if (await pwnedCheck.ensureChecked(password)) return;
+    try {
+      const session = await firstLogin.mutateAsync({
+        identifier,
+        tempPassword,
+        password,
+      });
+      if (!(await onSignedIn(session))) onRestart(SESSION_FAILED_MESSAGE);
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status === null) {
+        onRestart(UNKNOWN_RESULT_MESSAGE);
+      } else if (RESTART_CODES.has(error.code)) {
+        onRestart(error.detail);
+      } else if (error.code === FIRST_LOGIN_ERROR.PASSWORD_PWNED) {
+        pwnedCheck.markPwned();
+      } else {
+        setErrors({ password: loginFailureMessage(error) });
+      }
+    }
+  }
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submitting.current) return;
     const next: Errors = {};
     if (violatesPasswordRule(password)) next.password = PASSWORD_RULE_ERROR;
     else if (confirm !== password) next.confirm = PASSWORD_MISMATCH_ERROR;
     setErrors(next);
     if (next.password || next.confirm) return;
-    if (await pwnedCheck.ensureChecked(password)) return;
-    const session = await firstLogin.mutateAsync({
-      identifier,
-      tempPassword,
-      password,
-    });
-    await onSignedIn(session);
+    submitting.current = true;
+    setSending(true);
+    await save();
+    submitting.current = false;
+    setSending(false);
   }
 
   const passwordError =
@@ -88,6 +133,7 @@ export default function FirstLoginForm({
         type="password"
         label="새 비밀번호"
         autoComplete="new-password"
+        disabled={sending}
         value={password}
         onChange={(value) => {
           setPassword(value);
@@ -106,13 +152,16 @@ export default function FirstLoginForm({
         type="password"
         label="새 비밀번호 확인"
         autoComplete="new-password"
+        disabled={sending}
         value={confirm}
         onChange={setConfirm}
         helperText={errors.confirm ?? ""}
         status={errors.confirm ? "error" : "default"}
         helperRole="alert"
       />
-      <PrimaryButton type="submit">새 비밀번호로 시작하기</PrimaryButton>
+      <PrimaryButton type="submit" disabled={sending} loading={sending}>
+        {sending ? "비밀번호 저장 중..." : "새 비밀번호로 시작하기"}
+      </PrimaryButton>
     </form>
   );
 }

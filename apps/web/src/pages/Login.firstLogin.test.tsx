@@ -249,3 +249,105 @@ describe("Login 처음 로그인 - 보내기 전 검사", () => {
     expect(mocks.post).toHaveBeenCalledTimes(1);
   });
 });
+
+function refused(status: number, code: string, detail: string) {
+  return new ApiError({ status, code, detail });
+}
+
+describe("Login 처음 로그인 - 서버 거절", () => {
+  it.each([
+    [401, "INVALID", "아이디 또는 비밀번호가 올바르지 않습니다. (실패 1/5회)"],
+    [403, "TEMP_PASSWORD_EXPIRED", "위닝에듀에 다시 요청해 주세요."],
+    [409, "FIRST_LOGIN_RETRY", "다시 로그인해 주세요."],
+    [409, "PASSWORD_SET_SIGN_IN", "새 비밀번호로 로그인해 주세요."],
+    [409, "REISSUE_NEEDED", "위닝에듀에 임시 비밀번호를 다시 요청해 주세요."],
+  ])(
+    "%s %s 는 문구를 알리고 아이디 칸으로 돌아간다",
+    async (status, code, detail) => {
+      await reachNewPassword();
+      mocks.post.mockRejectedValue(refused(status, code, detail));
+
+      submitNewPassword();
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(detail);
+      expect(
+        screen.getByPlaceholderText("아이디 또는 이메일을 입력해 주세요."),
+      ).toHaveValue(ID);
+      const password = screen.getByPlaceholderText("비밀번호를 입력해 주세요.");
+      expect(password).toHaveValue("");
+      expect(password).toHaveFocus();
+      expect(password).toHaveAccessibleDescription(detail);
+      expect(screen.queryByLabelText("새 비밀번호")).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    [400, "PASSWORD_PWNED", "유출된 적 있는 비밀번호예요."],
+    [
+      400,
+      "PASSWORD_SAME_AS_TEMP",
+      "임시 비밀번호와 다른 비밀번호를 입력해 주세요.",
+    ],
+    [400, "PASSWORD_TOO_LONG", "비밀번호가 너무 깁니다."],
+    [429, "LOCKED", "10분 동안 로그인할 수 없습니다."],
+    [503, "RETRY", "잠시 후 다시 시도해 주세요."],
+  ])("%s %s 는 새 비밀번호 칸에서 알린다", async (status, code, detail) => {
+    await reachNewPassword();
+    mocks.post.mockRejectedValue(refused(status, code, detail));
+
+    submitNewPassword();
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(detail);
+    expect(screen.getByLabelText("새 비밀번호")).toHaveAccessibleDescription(
+      alert.textContent ?? "",
+    );
+  });
+
+  it.each([
+    ["응답 없음", new ApiError({ status: null, code: "TIMEOUT", detail: "x" })],
+    ["알 수 없는 실패", new Error("boom")],
+  ])(
+    "%s이면 저장 여부를 모른다고 알리고 아이디 칸으로 돌아간다",
+    async (_name, error) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      await reachNewPassword();
+      mocks.post.mockRejectedValue(error);
+
+      submitNewPassword();
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "처리 결과를 확인하지 못했어요. 새 비밀번호로 로그인해 보고, 안 되면 받으신 비밀번호로 다시 로그인해 주세요.",
+      );
+    },
+  );
+
+  it("세션을 심지 못하면 새 비밀번호로 로그인하라고 알린다", async () => {
+    await reachNewPassword();
+    mocks.post.mockResolvedValue(SESSION);
+    mocks.setSession.mockResolvedValue({ error: new Error("x") });
+
+    submitNewPassword();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "비밀번호를 정했어요. 새 비밀번호로 로그인해 주세요.",
+    );
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it("보내는 동안 버튼과 칸을 잠가 두 번 보내지 않는다", async () => {
+    await reachNewPassword();
+    mocks.post.mockReturnValue(new Promise(() => {}));
+
+    submitNewPassword();
+
+    const button = screen.getByRole("button", { name: /비밀번호/ });
+    expect(button).toBeDisabled();
+    expect(screen.getByLabelText("새 비밀번호")).toBeDisabled();
+    expect(screen.getByLabelText("새 비밀번호 확인")).toBeDisabled();
+    fireEvent.submit(button);
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(2));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(mocks.post).toHaveBeenCalledTimes(2);
+  });
+});

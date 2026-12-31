@@ -4,6 +4,7 @@ import {
   loginResponseSchema,
 } from "@winning/shared/auth/login.js";
 import { type FormEvent, useState } from "react";
+import { flushSync } from "react-dom";
 import { useNavigate, useSearchParams } from "react-router";
 import {
   AuthLayout,
@@ -214,6 +215,15 @@ export default function Login() {
           tempPassword={password}
           intro={firstLoginIntro}
           onSignedIn={enterSession}
+          onRestart={(restartMessage) => {
+            // 비밀번호 칸이 다시 그려진 뒤에 초점을 옮긴다.
+            flushSync(() => {
+              setFirstLoginIntro(null);
+              setPassword("");
+              setMessage(restartMessage);
+            });
+            document.getElementById("login-password")?.focus();
+          }}
         />
       ) : (
         <form
@@ -244,6 +254,7 @@ export default function Login() {
             // TextField가 내부에서 truthy 체크만 하므로 ""는 undefined와 동일하게 렌더된다.
             helperText={message}
             status={message ? "error" : "default"}
+            helperRole={message ? "alert" : "status"}
           />
 
           {showKakaoHint && (
