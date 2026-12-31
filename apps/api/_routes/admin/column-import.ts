@@ -101,6 +101,21 @@ export const columnImport = adminFactory
       string,
       unknown
     >;
+    const same = must(
+      await c.var.supabaseAdmin
+        .from("galleries")
+        .select("id")
+        .eq("title", row.title)
+        .limit(1),
+      "column title check",
+    ) as unknown[];
+    if (same.length > 0) {
+      throw new ProblemError(
+        409,
+        "같은 제목의 칼럼이 이미 있습니다.",
+        COLUMN_IMPORT_CODE.ALREADY_EXISTS,
+      );
+    }
     // 조회수는 옮기지 않고(새 행은 0), 공개 목록이 쓰는 작성일은 원본 값을 지킨다.
     const payload = Object.fromEntries(
       [...SECTIONS.galleries.columns, "created_at"]

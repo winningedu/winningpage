@@ -258,3 +258,18 @@ describe("칼럼 이미지", () => {
     expect(inserts()).toHaveLength(0);
   });
 });
+
+describe("POST 거절", () => {
+  test("같은 제목이 있으면 409 이고 아무것도 쓰지 않는다", async () => {
+    existing = [{ title: "칼럼 1", is_active: false }];
+    source = [sourceRow(1, { image_urls: [`${OTHER_BANNERS}/admin/b.png`] })];
+    serveImages(png);
+
+    const r = await importColumn(sourceRow(1).id);
+
+    expect(r.status).toBe(409);
+    expect(problemCode(r.body)).toBe("COLUMN_ALREADY_EXISTS");
+    expect(inserts()).toHaveLength(0);
+    expect(storage.names("banners")).toHaveLength(0);
+  });
+});
