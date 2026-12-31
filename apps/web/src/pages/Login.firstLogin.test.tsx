@@ -399,3 +399,43 @@ describe("Login 처음 로그인 - 초점과 오류 지우기", () => {
     },
   );
 });
+
+describe("Login 처음 로그인 - 고치면 오류가 사라진다", () => {
+  function type(label: string, value: string) {
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
+
+  it("새 비밀번호를 고치면 그 칸의 규칙 오류를 지운다", async () => {
+    await reachNewPassword();
+    submitNewPassword("abc");
+    await screen.findByRole("alert");
+
+    type("새 비밀번호", "abcd");
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("새 비밀번호")).toBeValid();
+  });
+
+  it("새 비밀번호를 고치면 서버가 알린 오류도 지운다", async () => {
+    await reachNewPassword();
+    mocks.post.mockRejectedValue(
+      refused(503, "RETRY", "잠시 후 다시 시도해 주세요."),
+    );
+    submitNewPassword();
+    await screen.findByRole("alert");
+
+    type("새 비밀번호", `${NEXT}a`);
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("확인 칸을 고치면 불일치 오류를 지운다", async () => {
+    await reachNewPassword();
+    submitNewPassword(NEXT, `${NEXT}x`);
+    await screen.findByRole("alert");
+
+    type("새 비밀번호 확인", NEXT);
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});

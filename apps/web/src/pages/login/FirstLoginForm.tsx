@@ -151,6 +151,7 @@ export default function FirstLoginForm({
         value={password}
         onChange={(value) => {
           setPassword(value);
+          setErrors(({ password: _cleared, ...rest }) => rest);
           pwnedCheck.reset();
         }}
         onBlur={() => {
@@ -168,7 +169,10 @@ export default function FirstLoginForm({
         autoComplete="new-password"
         readOnly={sending}
         value={confirm}
-        onChange={setConfirm}
+        onChange={(value) => {
+          setConfirm(value);
+          setErrors(({ confirm: _cleared, ...rest }) => rest);
+        }}
         helperText={errors.confirm ?? ""}
         status={errors.confirm ? "error" : "default"}
         helperRole="alert"
