@@ -16,6 +16,7 @@ import {
   isPasswordRuleCode,
   PASSWORD_MISMATCH_ERROR,
   PASSWORD_RULE_ERROR,
+  SAVE_FAILED_MESSAGE,
   violatesPasswordRule,
 } from "@/lib/passwordRule";
 import {
@@ -24,7 +25,6 @@ import {
 } from "@/lib/pwnedPassword";
 import { supabase } from "@/lib/supabase";
 import { afterFirstPasswordPath } from "@/pages/console/ConsoleGate";
-import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
 import TextField from "@/pages/console/TextField";
 import { useToast } from "@/pages/console/Toast";
 import { useConsoleMe } from "@/pages/console/useConsoleMe";

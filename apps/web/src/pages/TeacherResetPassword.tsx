@@ -20,6 +20,7 @@ import { ApiError, api } from "@/lib/http/client";
 import {
   PASSWORD_MISMATCH_ERROR,
   PASSWORD_RULE_ERROR,
+  SAVE_FAILED_MESSAGE,
   violatesPasswordRule,
 } from "@/lib/passwordRule";
 import {
@@ -33,7 +34,6 @@ import {
   PASSWORD_PWNED_CODE,
   PWNED_PASSWORD_MESSAGE,
 } from "@/lib/pwnedPassword";
-import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
 
 type FieldStatus = "default" | "error" | "success";
 

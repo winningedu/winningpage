@@ -120,6 +120,19 @@ export default function Login() {
     return true;
   }
 
+  // 새 비밀번호 칸을 접고 아이디 칸으로 돌아간다.
+  function restartLogin(restartMessage: string) {
+    // 칸이 다시 그려진 뒤에 초점을 옮긴다. 보일 문구가 있으면 아이디는 그대로라 비밀번호 칸이다.
+    flushSync(() => {
+      setFirstLoginIntro(null);
+      setPassword("");
+      setMessage(restartMessage);
+    });
+    document
+      .getElementById(restartMessage ? "login-password" : "login-email")
+      ?.focus();
+  }
+
   async function handleLogin(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
@@ -215,17 +228,7 @@ export default function Login() {
           tempPassword={password}
           intro={firstLoginIntro}
           onSignedIn={enterSession}
-          onRestart={(restartMessage) => {
-            // 비밀번호 칸이 다시 그려진 뒤에 초점을 옮긴다.
-            flushSync(() => {
-              setFirstLoginIntro(null);
-              setPassword("");
-              setMessage(restartMessage);
-            });
-            document
-              .getElementById(restartMessage ? "login-password" : "login-email")
-              ?.focus();
-          }}
+          onRestart={restartLogin}
         />
       ) : (
         <form

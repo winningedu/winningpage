@@ -5,6 +5,8 @@ import { MAX_PASSWORD_LENGTH } from "@winning/shared/auth/login.js";
 
 export const PASSWORD_RULE_ERROR = "8자 이상, 영문과 숫자를 함께 써 주세요";
 export const PASSWORD_MISMATCH_ERROR = "새 비밀번호가 서로 다릅니다.";
+export const SAVE_FAILED_MESSAGE =
+  "저장하지 못했어요. 잠시 뒤 다시 시도해 주세요";
 
 export function violatesPasswordRule(password: string): boolean {
   return (

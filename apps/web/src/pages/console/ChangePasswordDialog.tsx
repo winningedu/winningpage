@@ -17,6 +17,7 @@ import { ApiError, api } from "@/lib/http/client";
 import {
   isPasswordRuleCode,
   PASSWORD_MISMATCH_ERROR,
+  SAVE_FAILED_MESSAGE,
   violatesPasswordRule,
 } from "@/lib/passwordRule";
 import {
@@ -25,7 +26,6 @@ import {
 } from "@/lib/pwnedPassword";
 import { supabase } from "@/lib/supabase";
 import Notice from "@/pages/console/Notice";
-import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
 import TextField from "@/pages/console/TextField";
 import { useToast } from "@/pages/console/Toast";
 
