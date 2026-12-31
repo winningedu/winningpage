@@ -473,6 +473,26 @@ describe("POST /api/console/teachers/import", () => {
     });
   });
 
+  test("학원의 다학년 행은 '다학년' 이든 빈 학년 칸이든 학년 null 로 등록한다", async () => {
+    kit.state.rows.tenants = () => ({ org_type: "사기업", school_year: 2026 });
+
+    const r = await run([
+      row({ grade: "다학년", className: "A" }),
+      row({ grade: "", className: "B" }),
+    ]);
+
+    expect(importResponseSchema.parse(r.body).rows).toEqual([
+      { index: 0, verdict: "shared_login", applied: true },
+      { index: 1, verdict: "shared_login", applied: true },
+    ]);
+    expect(registerCalls.map((c) => c.p_classes)).toEqual([
+      [
+        { grade: null, name: "A" },
+        { grade: null, name: "B" },
+      ],
+    ]);
+  });
+
   describe("실행 기록과 멱등성", () => {
     const FINISHED_RUN = {
       id: "run-1",

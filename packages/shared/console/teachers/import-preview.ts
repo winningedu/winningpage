@@ -28,6 +28,7 @@ export const importReasonSchema = z.enum([
   "grade",
   "class",
   "group_without_class",
+  "mixed_class_conflict",
 ]);
 
 /** 행 내용의 옳고 그름은 서버 판정이 맡는다. 학년, 그룹, 반은 비워 보내도 된다. */
