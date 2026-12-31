@@ -24,7 +24,10 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => ({
 const outbound = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("#api/_lib/outbound.js", () => ({ outboundFetch: outbound.fetch }));
 
-import { columnImportList } from "@winning/shared/column-import/contract.js";
+import {
+  columnImported,
+  columnImportList,
+} from "@winning/shared/column-import/contract.js";
 import { app } from "#api/_routes/app.js";
 
 const handler = { app, path: "/api/admin/column-import" };
@@ -58,6 +61,10 @@ function galleries(query: Query) {
       rows = rows.filter((row) => row[column] === value);
     }
   }
+  const inserted = argsOf(query, "insert")?.[0] as Record<string, unknown>;
+  if (inserted) {
+    return { data: { id: "new-id", ...inserted }, error: null };
+  }
   const range = argsOf(query, "range") as [number, number] | undefined;
   return {
     data: range ? rows.slice(range[0], range[1] + 1) : rows.slice(0, 1000),
@@ -75,6 +82,12 @@ function grant(level: "view" | "edit") {
 }
 
 const admin = () => kit.admin as ReturnType<typeof createAdminFake>;
+const inserts = () =>
+  queriesOn(admin(), "galleries")
+    .map((query) => argsOf(query, "insert")?.[0])
+    .filter((row) => row !== undefined);
+const importColumn = (id: string) =>
+  callRoute(handler, { method: "POST", body: { id } });
 
 beforeEach(() => {
   kit.site = "schoolmentor";
@@ -166,5 +179,31 @@ describe("원본 사이트를 읽지 못할 때", () => {
       detail:
         "원본 사이트의 칼럼을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
     });
+  });
+});
+
+describe("POST /api/admin/column-import", () => {
+  test("고른 칼럼을 조회수 없이 원래 날짜로 넣고 201 이다", async () => {
+    source = [
+      sourceRow(1, { updated_at: "2026-12-05T00:00:00+00:00" }),
+      sourceRow(2),
+    ];
+
+    const r = await importColumn(sourceRow(1).id);
+
+    expect(r.status).toBe(201);
+    expect(r.body).toEqual({ id: "new-id", title: "칼럼 1" });
+    expect(columnImported.parse(r.body)).toEqual(r.body);
+    expect(inserts()).toEqual([
+      {
+        title: "칼럼 1",
+        category: "입시",
+        content: "<p>본문 1</p>",
+        content_json: null,
+        image_urls: [],
+        is_active: true,
+        created_at: sourceRow(1).created_at,
+      },
+    ]);
   });
 });

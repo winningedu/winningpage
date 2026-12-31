@@ -4,10 +4,14 @@
 
 import {
   COLUMN_IMPORT_CODE,
+  columnImportBody,
+  type columnImported,
   type columnImportList,
   columnSource,
 } from "@winning/shared/column-import/contract.js";
 import type { z } from "zod";
+import { writeFailure } from "#api/_lib/admin-sections/query.js";
+import { SECTIONS } from "#api/_lib/admin-sections/registry.js";
 import { must } from "#api/_lib/db/must.js";
 import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
 import { admin } from "#api/_lib/hono/admin.js";
@@ -17,6 +21,7 @@ import {
   notFound,
   ProblemError,
 } from "#api/_lib/hono/problem.js";
+import { validate } from "#api/_lib/hono/validate.js";
 import { outboundFetch } from "#api/_lib/outbound.js";
 import { siteConfigOrClosed } from "#api/_lib/site.js";
 import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
@@ -88,4 +93,29 @@ export const columnImport = adminFactory
       }));
     return c.json({ items } satisfies z.output<typeof columnImportList>);
   })
-  .all("/", methodNotAllowed("GET"));
+  .post("/", guard, validate("json", columnImportBody), async (c) => {
+    const source = await readSource(sourceUrlOrNotFound());
+    const { id } = c.req.valid("json");
+    const row = source.find((item) => item.id === id) as Record<
+      string,
+      unknown
+    >;
+    // 조회수는 옮기지 않고(새 행은 0), 공개 목록이 쓰는 작성일은 원본 값을 지킨다.
+    const payload = Object.fromEntries(
+      [...SECTIONS.galleries.columns, "created_at"]
+        .filter((column) => column !== "view_count" && column in row)
+        .map((column) => [column, row[column]]),
+    );
+    const { data, error } = await c.var.supabaseAdmin
+      .from("galleries")
+      .insert(payload)
+      .select("id, title")
+      .single();
+    if (error) throw writeFailure(error, "column import");
+    const { id: newId, title } = data;
+    return c.json(
+      { id: newId, title } satisfies z.output<typeof columnImported>,
+      201,
+    );
+  })
+  .all("/", methodNotAllowed("GET", "POST"));
