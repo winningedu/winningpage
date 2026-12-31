@@ -704,12 +704,14 @@ export default function ProfileTab({
 
       {/* 이메일 — 변경 플로우(인증 메일 등) 백엔드 미구현. */}
       {issuedAccount ? (
-        <ProfileField
-          label="아이디"
-          value={profileQuery.data?.username ?? ""}
-          readOnly
-          className="mb-5"
-        />
+        profileQuery.data?.username && (
+          <ProfileField
+            label="아이디"
+            value={profileQuery.data.username}
+            readOnly
+            className="mb-5"
+          />
+        )
       ) : (
         <ProfileField
           label="이메일"

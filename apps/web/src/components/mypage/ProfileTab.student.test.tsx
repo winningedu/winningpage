@@ -349,6 +349,20 @@ describe("ProfileTab 발급 계정", () => {
     },
   );
 
+  it("아이디를 받지 못하면 빈 아이디 칸도 이메일 칸도 그리지 않는다", async () => {
+    mocks.get.mockImplementation(async (path: string) =>
+      path === "mypage/profile"
+        ? { ...PROFILE, email: null }
+        : GET_BY_PATH[path],
+    );
+    renderTab({ email: SYNTHETIC });
+
+    await screen.findByText("김학부모");
+    await screen.findByText(/가나고/);
+    expect(screen.queryByLabelText("아이디")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("이메일")).not.toBeInTheDocument();
+  });
+
   it("일반 회원은 이메일과 변경 버튼이 그대로다", async () => {
     renderTab();
 
