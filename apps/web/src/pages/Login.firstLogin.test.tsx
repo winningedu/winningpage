@@ -356,3 +356,46 @@ describe("Login 처음 로그인 - 서버 거절", () => {
     expect(mocks.post).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("Login 처음 로그인 - 초점과 오류 지우기", () => {
+  it.each([
+    ["규칙 위반", "abc", "abc", "새 비밀번호"],
+    ["불일치", NEXT, `${NEXT}x`, "새 비밀번호 확인"],
+  ])(
+    "검사에 걸리면(%s) 첫 잘못된 칸으로 초점을 옮긴다",
+    async (_name, password, confirm, label) => {
+      await reachNewPassword();
+
+      submitNewPassword(password, confirm);
+
+      await waitFor(() =>
+        expect(screen.getByLabelText(label)).toHaveFocus(),
+      );
+    },
+  );
+
+  it.each([
+    ["유출 확인", () => mocks.pwned.mockResolvedValue("pwned")],
+    [
+      "서버 거절",
+      () =>
+        mocks.post.mockRejectedValue(
+          refused(503, "RETRY", "잠시 후 다시 시도해 주세요."),
+        ),
+    ],
+  ])(
+    "%s에 걸리면 새 비밀번호 칸으로 초점을 옮긴다",
+    async (_name, arrange) => {
+      await reachNewPassword();
+      arrange();
+      screen.getByLabelText("새 비밀번호 확인").focus();
+
+      submitNewPassword();
+
+      await screen.findByRole("alert");
+      await waitFor(() =>
+        expect(screen.getByLabelText("새 비밀번호")).toHaveFocus(),
+      );
+    },
+  );
+});

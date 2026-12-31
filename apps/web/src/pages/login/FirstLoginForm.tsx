@@ -22,6 +22,7 @@ import { PWNED_PASSWORD_MESSAGE } from "@/lib/pwnedPassword";
 import { loginFailureMessage } from "@/pages/login/failureMessage";
 
 const PASSWORD_ID = "first-login-password";
+const CONFIRM_ID = "first-login-confirm";
 
 // 이 임시 비밀번호로는 더 할 일이 없거나, 처음부터 다시 로그인해야 하는 답.
 const RESTART_CODES: ReadonlySet<string> = new Set([
@@ -76,8 +77,15 @@ export default function FirstLoginForm({
   const submitting = useRef(false);
   const [sending, setSending] = useState(false);
 
+  function focusField(id: string) {
+    document.getElementById(id)?.focus();
+  }
+
   async function save() {
-    if (await pwnedCheck.ensureChecked(password)) return;
+    if (await pwnedCheck.ensureChecked(password)) {
+      focusField(PASSWORD_ID);
+      return;
+    }
     try {
       const session = await firstLogin.mutateAsync({
         identifier,
@@ -90,10 +98,13 @@ export default function FirstLoginForm({
         onRestart(UNKNOWN_RESULT_MESSAGE);
       } else if (RESTART_CODES.has(error.code)) {
         onRestart(error.detail);
-      } else if (error.code === FIRST_LOGIN_ERROR.PASSWORD_PWNED) {
-        pwnedCheck.markPwned();
       } else {
-        setErrors({ password: loginFailureMessage(error) });
+        if (error.code === FIRST_LOGIN_ERROR.PASSWORD_PWNED) {
+          pwnedCheck.markPwned();
+        } else {
+          setErrors({ password: loginFailureMessage(error) });
+        }
+        focusField(PASSWORD_ID);
       }
     }
   }
@@ -105,7 +116,10 @@ export default function FirstLoginForm({
     if (violatesPasswordRule(password)) next.password = PASSWORD_RULE_ERROR;
     else if (confirm !== password) next.confirm = PASSWORD_MISMATCH_ERROR;
     setErrors(next);
-    if (next.password || next.confirm) return;
+    if (next.password || next.confirm) {
+      focusField(next.password ? PASSWORD_ID : CONFIRM_ID);
+      return;
+    }
     submitting.current = true;
     setSending(true);
     await save();
@@ -147,7 +161,7 @@ export default function FirstLoginForm({
         helperRole={passwordError ? "alert" : "status"}
       />
       <TextField
-        id="first-login-confirm"
+        id={CONFIRM_ID}
         name="new-password-confirm"
         type="password"
         label="새 비밀번호 확인"
