@@ -18,6 +18,11 @@ import { useCooldown } from "@/hooks/useCooldown";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
 import { ApiError, api } from "@/lib/http/client";
 import {
+  PASSWORD_MISMATCH_ERROR,
+  PASSWORD_RULE_ERROR,
+  violatesPasswordRule,
+} from "@/lib/passwordRule";
+import {
   isValidMobile,
   normalizePhone,
   PHONE_RESEND_COOLDOWN_SECONDS,
@@ -28,12 +33,7 @@ import {
   PASSWORD_PWNED_CODE,
   PWNED_PASSWORD_MESSAGE,
 } from "@/lib/pwnedPassword";
-import {
-  PASSWORD_MISMATCH_ERROR,
-  PASSWORD_RULE_ERROR,
-  SAVE_FAILED_MESSAGE,
-  violatesPasswordRule,
-} from "@/pages/console/passwordRule";
+import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
 
 type FieldStatus = "default" | "error" | "success";
 
