@@ -11,7 +11,7 @@ import { must } from "#api/_lib/db/must.js";
 import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
-import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
 import { outboundFetch } from "#api/_lib/outbound.js";
 import { siteConfigOrClosed } from "#api/_lib/site.js";
 import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
@@ -21,6 +21,13 @@ const guard = admin({
   unhandledMessage: "칼럼 가져오기를 처리하지 못했습니다.",
   logLabel: "[admin/column-import]",
 });
+
+/** 이 배포의 원본 주소. 값이 없는 사이트에는 이 라우트가 없다. */
+function sourceUrlOrNotFound() {
+  const url = siteConfigOrClosed().columnSourceUrl;
+  if (!url) throw notFound("페이지");
+  return url;
+}
 
 async function readSource(baseUrl: string) {
   const response = await outboundFetch(`${baseUrl}/api/board/columns`, {
@@ -50,8 +57,7 @@ async function readTitles(db: ReturnType<typeof createSupabaseAdmin>) {
 export const columnImport = adminFactory
   .createApp()
   .get("/", guard, async (c) => {
-    const sourceUrl = siteConfigOrClosed().columnSourceUrl as string;
-    const source = await readSource(sourceUrl);
+    const source = await readSource(sourceUrlOrNotFound());
     const titles = await readTitles(c.var.supabaseAdmin);
     const items = source
       .filter((row) => !titles.has(row.title))

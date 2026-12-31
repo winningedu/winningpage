@@ -113,3 +113,15 @@ describe("GET /api/admin/column-import", () => {
     ]);
   });
 });
+
+describe("원본 사이트가 없는 사이트", () => {
+  test("GET 은 404 이고 바깥을 부르지 않는다", async () => {
+    kit.site = "winning";
+
+    const r = await callRoute(handler);
+
+    expect(r.status).toBe(404);
+    expect(problemCode(r.body)).toBe("NOT_FOUND");
+    expect(outbound.fetch).not.toHaveBeenCalled();
+  });
+});
