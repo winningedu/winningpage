@@ -43,7 +43,7 @@ const guard = user({
 });
 
 const PROFILE_COLUMNS =
-  "id, name, email, phone, guardian_phone, region, school_type, school_name, member_type, role, birth_date, gender, time_zone, marketing_agreed, ads_agreed";
+  "id, name, email, username, phone, guardian_phone, region, school_type, school_name, member_type, role, birth_date, gender, time_zone, marketing_agreed, ads_agreed";
 
 const BIRTH_DATE_PROBLEMS: Record<string, ProblemError> = {
   WC160: new ProblemError(

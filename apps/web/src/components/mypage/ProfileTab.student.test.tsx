@@ -95,7 +95,11 @@ const GET_BY_PATH: Record<string, unknown> = {
   "mypage/tenant": { tenant: { name: "가온학원" } },
 };
 
-function renderTab({ isParent = false, enrollment = {} } = {}) {
+function renderTab({
+  isParent = false,
+  enrollment = {},
+  email = "a@example.com",
+} = {}) {
   return render(
     <QueryClientProvider
       client={
@@ -109,7 +113,7 @@ function renderTab({ isParent = false, enrollment = {} } = {}) {
     >
       <MemoryRouter>
         <ProfileTab
-          user={{ id: "u1", email: "a@example.com" }}
+          user={{ id: "u1", email }}
           profile={{ id: "u1", name: "김학생" }}
           isParent={isParent}
           isTeacher={false}
@@ -306,5 +310,51 @@ describe("ProfileTab 코드 라벨", () => {
 
     expect(await screen.findByText(label)).toBeInTheDocument();
     site.key = "winning";
+  });
+});
+
+describe("ProfileTab 발급 계정", () => {
+  const SYNTHETIC = "wp27abcd@teacher.schoolmentor.kr";
+
+  function mockIssuedProfile() {
+    mocks.get.mockImplementation(async (path: string) =>
+      path === "mypage/profile"
+        ? { ...PROFILE, email: null, username: "wp27ABCD" }
+        : GET_BY_PATH[path],
+    );
+  }
+
+  it.each([
+    ["학생", false],
+    ["학부모", true],
+  ])(
+    "%s은 이메일 칸 대신 아이디를 보이고 이메일 변경 버튼이 없다",
+    async (_name, isParent) => {
+      mockIssuedProfile();
+      renderTab({ isParent, email: SYNTHETIC });
+
+      await waitFor(() =>
+        expect(screen.getByLabelText("아이디")).toHaveValue("wp27ABCD"),
+      );
+      expect(screen.getByLabelText("아이디")).toHaveAttribute("readonly");
+      expect(screen.queryByLabelText("이메일")).not.toBeInTheDocument();
+      expect(screen.queryByDisplayValue(SYNTHETIC)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole("group", { name: "이메일" }),
+      ).not.toBeInTheDocument();
+      // 남는 변경 버튼은 휴대폰, 비밀번호(학생은 학교도)다.
+      expect(screen.getAllByRole("button", { name: "변경" })).toHaveLength(
+        isParent ? 2 : 3,
+      );
+    },
+  );
+
+  it("일반 회원은 이메일과 변경 버튼이 그대로다", async () => {
+    renderTab();
+
+    await screen.findByText("김학부모");
+    expect(screen.getByLabelText("이메일")).toHaveValue("a@example.com");
+    expect(screen.queryByLabelText("아이디")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "변경" })).toHaveLength(4);
   });
 });
