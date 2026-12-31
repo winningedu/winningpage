@@ -133,7 +133,7 @@ export default function FirstLoginForm({
         type="password"
         label="새 비밀번호"
         autoComplete="new-password"
-        disabled={sending}
+        readOnly={sending}
         value={password}
         onChange={(value) => {
           setPassword(value);
@@ -152,7 +152,7 @@ export default function FirstLoginForm({
         type="password"
         label="새 비밀번호 확인"
         autoComplete="new-password"
-        disabled={sending}
+        readOnly={sending}
         value={confirm}
         onChange={setConfirm}
         helperText={errors.confirm ?? ""}

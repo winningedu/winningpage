@@ -335,16 +335,21 @@ describe("Login 처음 로그인 - 서버 거절", () => {
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 
-  it("보내는 동안 버튼과 칸을 잠가 두 번 보내지 않는다", async () => {
+  it("보내는 동안 버튼은 잠그고 칸은 읽기 전용으로 두어 초점을 잃지 않고 두 번 보내지 않는다", async () => {
     await reachNewPassword();
     mocks.post.mockReturnValue(new Promise(() => {}));
 
+    const confirm = screen.getByLabelText("새 비밀번호 확인");
+    confirm.focus();
     submitNewPassword();
 
-    const button = screen.getByRole("button", { name: /비밀번호/ });
+    const button = screen.getByRole("button", { name: "비밀번호 저장 중..." });
     expect(button).toBeDisabled();
-    expect(screen.getByLabelText("새 비밀번호")).toBeDisabled();
-    expect(screen.getByLabelText("새 비밀번호 확인")).toBeDisabled();
+    for (const input of [screen.getByLabelText("새 비밀번호"), confirm]) {
+      expect(input).toHaveAttribute("readonly");
+      expect(input).toBeEnabled();
+    }
+    expect(confirm).toHaveFocus();
     fireEvent.submit(button);
     await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(2));
     await new Promise((resolve) => setTimeout(resolve, 20));
