@@ -92,8 +92,8 @@ const inserts = () =>
   queriesOn(admin(), "galleries")
     .map((query) => argsOf(query, "insert")?.[0])
     .filter((row) => row !== undefined);
-const importColumn = (id: string) =>
-  callRoute(handler, { method: "POST", body: { id } });
+const importColumn = (id: string, publish = false) =>
+  callRoute(handler, { method: "POST", body: { id, publish } });
 
 beforeEach(() => {
   kit.site = "schoolmentor";
@@ -361,8 +361,34 @@ describe("감사 기록", () => {
         action: "create",
         resource_key: "galleries",
         target_id: "new-id",
-        meta: { target: "칼럼 1" },
+        meta: { target: "칼럼 1", after: { publish: false } },
       },
     ]);
+  });
+});
+
+describe("POST 의 공개 여부", () => {
+  test("publish 가 없으면 400 이고 쓰지 않는다", async () => {
+    const r = await callRoute(handler, {
+      method: "POST",
+      body: { id: sourceRow(1).id },
+    });
+
+    expect(r.status).toBe(400);
+    expect(problemCode(r.body)).toBe("VALIDATION_FAILED");
+    expect(inserts()).toHaveLength(0);
+  });
+
+  test("publish 가 true 면 원본이 숨긴 행이어도 공개로 넣고 감사에 남긴다", async () => {
+    source = [sourceRow(1, { is_active: false })];
+
+    const r = await importColumn(sourceRow(1).id, true);
+
+    expect(r.status).toBe(201);
+    expect(inserts()).toMatchObject([{ is_active: true }]);
+    const audit = queriesOn(admin(), "admin_access_logs").map(
+      (query) => argsOf(query, "insert")?.[0],
+    );
+    expect(audit).toMatchObject([{ meta: { after: { publish: true } } }]);
   });
 });

@@ -98,7 +98,7 @@ export const columnImport = adminFactory
   })
   .post("/", guard, validate("json", columnImportBody), async (c) => {
     const source = await readSource(sourceUrlOrNotFound());
-    const { id } = c.req.valid("json");
+    const { id, publish } = c.req.valid("json");
     const found = source.find((item) => item.id === id);
     if (!found) {
       throw new ProblemError(
@@ -129,8 +129,8 @@ export const columnImport = adminFactory
         .filter((column) => column !== "view_count" && column in row)
         .map((column) => [column, row[column]]),
     );
-    // 관리자가 확인하기 전에는 보이지 않게 임시저장(is_active false)으로 넣는다.
-    payload.is_active = false;
+    // 공개 여부는 원본이 아니라 관리자가 고른 값이다. false 면 임시저장이다.
+    payload.is_active = publish;
     // 원본의 image_url 은 이미 지워진 파일을 가리키기도 해서, image_urls 가 있으면 첫 항목을 대표 이미지로 쓴다.
     const [firstImage] = Array.isArray(payload.image_urls)
       ? payload.image_urls
@@ -149,7 +149,11 @@ export const columnImport = adminFactory
       .single();
     if (error) throw writeFailure(error, "column import");
     const { id: newId, title } = data;
-    addAuditDetail(c, { targetId: newId, target: title });
+    addAuditDetail(c, {
+      targetId: newId,
+      target: title,
+      after: { publish },
+    });
     return c.json(
       { id: newId, title } satisfies z.output<typeof columnImported>,
       201,

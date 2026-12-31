@@ -34,8 +34,11 @@ export const columnImportList = z.object({
   ),
 });
 
-/** POST 본문. 원본 사이트의 칼럼 id 하나. */
-export const columnImportBody = z.object({ id: z.uuid() });
+/** POST 본문. 원본 사이트의 칼럼 id 하나. publish 가 false 면 임시저장으로 넣는다. 빠뜨려 공개되지 않게 필수다. */
+export const columnImportBody = z.object({
+  id: z.uuid(),
+  publish: z.boolean(),
+});
 
 /** POST 201. 이 사이트에 만든 행. */
 export const columnImported = z.object({ id: z.string(), title: z.string() });
