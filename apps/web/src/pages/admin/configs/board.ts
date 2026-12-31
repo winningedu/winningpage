@@ -2,13 +2,14 @@ import { site } from "@/config/site";
 import { FAQ_CATEGORIES } from "@/data/faqCategories";
 import { blocksToPlainText } from "@/lib/blockToPlainText";
 import { parseYoutubeVideoId } from "@/lib/youtube";
-import type { FieldOption } from "@/pages/admin/types";
+import type { BooleanLabels, FieldOption } from "@/pages/admin/types";
 import { fetchColumnCategories } from "@/pages/column/columnData";
 
 interface BoardColumn {
   key: string;
   label: string;
   type?: "boolean" | "imageList" | "fileList" | "date" | "truncate";
+  booleanLabels?: BooleanLabels;
 }
 
 interface BoardImageSpec {
@@ -34,6 +35,7 @@ interface BoardField {
     | "blockEditor";
   required?: boolean;
   readOnly?: boolean;
+  booleanLabels?: BooleanLabels;
   options?: FieldOption[];
   loadOptions?: () => Promise<FieldOption[]>;
   accept?: string;
@@ -106,6 +108,9 @@ function parseVideoDuration(value: unknown): number | null {
     ? seconds
     : Number.NaN;
 }
+
+/** 교육칼럼의 is_active 를 부르는 이름. 가져온 글은 임시저장으로 들어온다. */
+const COLUMN_STATUS_LABELS = { on: "공개", off: "임시저장" };
 
 export const boardConfigs: Record<string, BoardConfig> = {
   notices: {
@@ -262,16 +267,22 @@ export const boardConfigs: Record<string, BoardConfig> = {
       { key: "content", label: "본문", type: "truncate" },
       { key: "category", label: "카테고리" },
       { key: "is_featured", label: "인기", type: "boolean" },
-      { key: "is_active", label: "노출", type: "boolean" },
+      {
+        key: "is_active",
+        label: "상태",
+        type: "boolean",
+        booleanLabels: COLUMN_STATUS_LABELS,
+      },
       { key: "created_at", label: "작성일", type: "date" },
       { key: "view_count", label: "조회수" },
     ],
     fields: [
       {
         key: "is_active",
-        label: "노출 여부",
+        label: "상태",
         type: "radioBoolean",
         required: true,
+        booleanLabels: COLUMN_STATUS_LABELS,
       },
       { key: "title", label: "제목", type: "text", required: true },
       {

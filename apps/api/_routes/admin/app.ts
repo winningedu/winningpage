@@ -6,6 +6,7 @@ import { accessLogs } from "#api/_routes/admin/access-logs.js";
 import { admission } from "#api/_routes/admin/admission.js";
 import { aiTelemetry } from "#api/_routes/admin/ai-telemetry.js";
 import { aiTelemetryPricing } from "#api/_routes/admin/ai-telemetry-pricing.js";
+import { columnImport } from "#api/_routes/admin/column-import.js";
 import { coupons } from "#api/_routes/admin/coupons.js";
 import { growthGrant } from "#api/_routes/admin/growth-grant.js";
 import { growthRecover } from "#api/_routes/admin/growth-recover.js";
@@ -66,6 +67,7 @@ export const admin = createAdminApp()
   .route("/admission", admission)
   .route("/ai-telemetry", aiTelemetry)
   .route("/ai-telemetry-pricing", aiTelemetryPricing)
+  .route("/column-import", columnImport)
   .route("/coupons", coupons)
   .route("/growth-grant", growthGrant)
   .route("/growth-recover", growthRecover)

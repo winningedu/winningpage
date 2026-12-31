@@ -65,3 +65,9 @@ select role_id, resource_key, level from public.admin_role_permissions where res
 select * from public.admin_member_permissions where resource_key = 'winningSetukDb';
 
 commit;
+
+-- 실행 기록
+-- 메뉴, 역할 권한, 구성원 권한, 접근 기록 순서의 행 수.
+-- 2026-12-29 dev(gjowqdiopinhixfivnkx): 2회 실행. 두 번째 실행은 바뀐 행 0.
+-- 2026-12-30 Winning prod(ykrpjcsubmbenfcnwlzd): 1회 실행, exit 0. 1, 1, 0, 0 에서 0, 0, 0, 1.
+-- 2026-12-30 Schoolmentor prod(aalujumpwlnwlemnqrus): 1회 실행, exit 0. 1, 1, 0, 0 에서 0, 0, 0, 1.

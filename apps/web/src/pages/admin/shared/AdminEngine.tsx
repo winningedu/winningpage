@@ -71,6 +71,7 @@ import {
   truncateText,
 } from "@/pages/admin/shared/csvExport";
 import type {
+  BooleanLabels,
   FieldOption,
   ListFilter,
   OptionSearch,
@@ -208,6 +209,8 @@ export interface AdminField<T extends AdminRow = AdminRow> {
   type?: AdminFieldType;
   required?: boolean;
   options?: AdminOption[];
+  // true, false 를 부르는 이름. 없으면 "사용", "미사용"이다.
+  booleanLabels?: BooleanLabels;
   // select 선택지를 폼이 열릴 때 불러와야 하는 필드(예: tenants). 불러온 값이 options 를
   // 대체하고, 실패하면 빈 선택지로 둔다(저장된 값 자체는 건드리지 않는다).
   loadOptions?: () => Promise<AdminOption[]>;
@@ -620,7 +623,7 @@ function AdminInput<T extends AdminRow = AdminRow>({
             onChange={() => onChange(field.key, true)}
             disabled={disabled}
           />
-          사용
+          {field.booleanLabels?.on ?? "사용"}
         </label>
 
         <label className="inline-flex items-center gap-2 text-sm font-bold">
@@ -631,7 +634,7 @@ function AdminInput<T extends AdminRow = AdminRow>({
             onChange={() => onChange(field.key, false)}
             disabled={disabled}
           />
-          미사용
+          {field.booleanLabels?.off ?? "미사용"}
         </label>
       </div>
     );
@@ -1482,6 +1485,7 @@ export function AdminForm<T extends AdminRow = AdminRow>({
                               form[field.key],
                               field.type,
                               field.options,
+                              field.booleanLabels,
                             )
                           )}
                         </div>
@@ -2228,6 +2232,7 @@ export function AdminTable<T extends AdminRow = AdminRow>({
                         row[column.key],
                         column.type,
                         loadedOptions[column.key] ?? column.options,
+                        column.booleanLabels,
                       )
                     )}
                   </TableCell>
