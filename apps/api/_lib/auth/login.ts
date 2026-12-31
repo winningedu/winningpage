@@ -14,6 +14,17 @@ import { SYNTHETIC_DOMAIN } from "@winning/shared/auth/synthetic-email.js";
 import { checkTempPassword } from "#api/_lib/issued-account/tempPassword.js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
 
+interface Attempt {
+  ok: true;
+  /** 로그인에 쓸 Auth 이메일. 모르는 식별자면 null. */
+  email: string | null;
+  /** 틀린 추측이 아니었다. 이번에 센 것을 취소한다. */
+  cancel: () => PromiseLike<unknown>;
+  succeed: () => PromiseLike<unknown>;
+  /** 실패로 세고 401(잠금이 걸렸으면 429)을 돌려준다. */
+  fail: () => Promise<LoginFailure>;
+}
+
 export interface LoginFailure {
   ok: false;
   status: number;
@@ -166,17 +177,6 @@ async function resolveAuthEmail(
     email: typeof data === "string" && data ? data : null,
     failed: false,
   };
-}
-
-interface Attempt {
-  ok: true;
-  /** 로그인에 쓸 Auth 이메일. 모르는 식별자면 null. */
-  email: string | null;
-  /** 틀린 추측이 아니었다. 이번에 센 것을 취소한다. */
-  cancel: () => PromiseLike<unknown>;
-  succeed: () => PromiseLike<unknown>;
-  /** 실패로 세고 401(잠금이 걸렸으면 429)을 돌려준다. */
-  fail: () => Promise<LoginFailure>;
 }
 
 /** 비밀번호를 견주기 전에 계정을 정하고 시도를 먼저 센다. 로그인과 처음 로그인이 같은 잠금을 쓴다. */

@@ -21,24 +21,6 @@ import {
 import { PWNED_PASSWORD_MESSAGE } from "@/lib/pwnedPassword";
 import { loginFailureMessage } from "@/pages/login/failureMessage";
 
-const PASSWORD_ID = "first-login-password";
-const CONFIRM_ID = "first-login-confirm";
-const INTRO_ID = "first-login-intro";
-
-// 이 임시 비밀번호로는 더 할 일이 없거나, 처음부터 다시 로그인해야 하는 답.
-const RESTART_CODES: ReadonlySet<string> = new Set([
-  LOGIN_ERROR.INVALID,
-  LOGIN_ERROR.TEMP_PASSWORD_EXPIRED,
-  FIRST_LOGIN_ERROR.FIRST_LOGIN_RETRY,
-  FIRST_LOGIN_ERROR.PASSWORD_SET_SIGN_IN,
-  FIRST_LOGIN_ERROR.REISSUE_NEEDED,
-]);
-// 응답을 못 받으면 새 비밀번호가 정해졌는지 알 수 없다.
-const UNKNOWN_RESULT_MESSAGE =
-  "처리 결과를 확인하지 못했어요. 새 비밀번호로 로그인해 보고, 안 되면 받으신 비밀번호로 다시 로그인해 주세요.";
-const SESSION_FAILED_MESSAGE =
-  "비밀번호를 정했어요. 새 비밀번호로 로그인해 주세요.";
-
 interface Errors {
   password?: string;
   confirm?: string;
@@ -56,6 +38,24 @@ interface Props {
   /** 아이디 칸으로 돌아가 문구를 보인다. 빈 문구면 아무것도 보이지 않는다. */
   onRestart: (message: string) => void;
 }
+
+const PASSWORD_ID = "first-login-password";
+const CONFIRM_ID = "first-login-confirm";
+const INTRO_ID = "first-login-intro";
+
+// 이 임시 비밀번호로는 더 할 일이 없거나, 처음부터 다시 로그인해야 하는 답.
+const RESTART_CODES: ReadonlySet<string> = new Set([
+  LOGIN_ERROR.INVALID,
+  LOGIN_ERROR.TEMP_PASSWORD_EXPIRED,
+  FIRST_LOGIN_ERROR.FIRST_LOGIN_RETRY,
+  FIRST_LOGIN_ERROR.PASSWORD_SET_SIGN_IN,
+  FIRST_LOGIN_ERROR.REISSUE_NEEDED,
+]);
+// 응답을 못 받으면 새 비밀번호가 정해졌는지 알 수 없다.
+const UNKNOWN_RESULT_MESSAGE =
+  "처리 결과를 확인하지 못했어요. 새 비밀번호로 로그인해 보고, 안 되면 받으신 비밀번호로 다시 로그인해 주세요.";
+const SESSION_FAILED_MESSAGE =
+  "비밀번호를 정했어요. 새 비밀번호로 로그인해 주세요.";
 
 export default function FirstLoginForm({
   identifier,
