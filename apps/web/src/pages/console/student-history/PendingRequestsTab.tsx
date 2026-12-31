@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/table";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { ApiError, api } from "@/lib/http/client";
+import { SAVE_FAILED_MESSAGE } from "@/lib/passwordRule";
 import { cn } from "@/lib/utils";
 import Chip from "@/pages/console/Chip";
 import { PENDING_COUNT_KEY } from "@/pages/console/ConsoleLayout";
@@ -31,7 +32,6 @@ import EmptyMessage from "@/pages/console/EmptyMessage";
 import LoadMore from "@/pages/console/LoadMore";
 import NameCell from "@/pages/console/NameCell";
 import Notice from "@/pages/console/Notice";
-import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
 import { slotLabel } from "@/pages/console/slotLabel";
 import RejectDialog from "@/pages/console/student-history/RejectDialog";
 import { useToast } from "@/pages/console/Toast";

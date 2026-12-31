@@ -110,7 +110,7 @@ export default function KakaoLanding() {
           notice: null,
           toast: {
             tone: "error",
-            text: "위닝에듀에서 가입한 뒤 이용해 주세요",
+            text: "받으신 아이디와 비밀번호로 로그인해 주세요",
           },
         });
         return;

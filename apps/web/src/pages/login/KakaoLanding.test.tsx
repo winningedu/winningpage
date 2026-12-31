@@ -287,7 +287,7 @@ describe("KakaoLanding 프리미엄 사이트(COM-019)", () => {
 
     await landedAt("/login");
     expect(
-      await screen.findByText("위닝에듀에서 가입한 뒤 이용해 주세요"),
+      await screen.findByText("받으신 아이디와 비밀번호로 로그인해 주세요"),
     ).toBeInTheDocument();
     expect(mocks.get).not.toHaveBeenCalled();
   });

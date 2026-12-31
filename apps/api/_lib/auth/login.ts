@@ -10,6 +10,7 @@ import {
   LOGIN_ERROR,
   MAX_PASSWORD_LENGTH,
 } from "@winning/shared/auth/login.js";
+import { SYNTHETIC_DOMAIN } from "@winning/shared/auth/synthetic-email.js";
 import { checkTempPassword } from "#api/_lib/issued-account/tempPassword.js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
 
@@ -58,9 +59,8 @@ export interface LoginInput {
   }>;
 }
 
-export { MAX_PASSWORD_LENGTH };
+export { MAX_PASSWORD_LENGTH, SYNTHETIC_DOMAIN };
 
-export const SYNTHETIC_DOMAIN = "teacher.schoolmentor.kr";
 export const MAX_FAILS = 5;
 
 export const INVALID_CODE = "INVALID";
@@ -186,12 +186,13 @@ export async function openAttempt(
   ip: string | null,
 ): Promise<Attempt | LoginFailure> {
   // 먼저 계정을 정한다. 잠금 열쇠는 계정의 인증 이메일이다. 아이디와 이메일 두 가지로 입력해도 같은 열쇠를 쓰므로
-  // 추측 횟수가 두 배가 되지 않는다. 계정을 모르는 식별자는 식별자 자체가 열쇠다(응답은 아는 계정과 같다).
+  // 추측 횟수가 두 배가 되지 않는다. 계정을 모르는 식별자는 이메일과 겹치지 않는 열쇠를 쓴다(응답은 아는 계정과 같다).
+  // 겹치면 아이디에 이어 그 합성 주소를 보낸 실패 횟수가 아는 아이디에서만 늘어, 아이디가 있는지 드러난다.
   // 실패는 (계정, IP) 쌍마다 5회, 계정 전체 50회로 센다. 남이 다른 IP 에서 틀려도 주인의 IP 는 잠기지 않는다.
   const resolved = await resolveAuthEmail(admin, identifier);
   if (resolved.failed) return RETRY_FAILURE;
   const email = resolved.email;
-  const accountKey = email ?? identifier;
+  const accountKey = email ?? `unknown:${identifier}`;
   const hashes = {
     p_account_hash: hashParam(accountKey),
     p_pair_hash: pairHashParam(accountKey, ip),

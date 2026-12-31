@@ -21,6 +21,7 @@ import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { site } from "@/config/site";
 import { ApiError, api } from "@/lib/http/client";
+import { SAVE_FAILED_MESSAGE } from "@/lib/passwordRule";
 import { cn } from "@/lib/utils";
 import FormatErrorDialog, {
   dropSubject,
@@ -32,7 +33,6 @@ import RolloverPreviewTable, {
 } from "@/pages/console/import-setup/RolloverPreviewTable";
 import TemplateLink from "@/pages/console/import-setup/TemplateLink";
 import Notice from "@/pages/console/Notice";
-import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
 import { useToast } from "@/pages/console/Toast";
 import type { FormatErrorItem, GradeLabeler } from "@/pages/console/types";
 import { useGradeLabel, useIsAcademy } from "@/pages/console/useConsoleMe";

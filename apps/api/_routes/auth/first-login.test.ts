@@ -388,6 +388,42 @@ describe("POST /api/auth/first-login", () => {
     expect(state.updateUser).not.toHaveBeenCalled();
   });
 
+  test("IP 당 10분에 60회까지 세고 넘으면 429 이며 계정을 보지 않는다", async () => {
+    state.rpcErrors = { fn_take_ip_attempt: { code: "WC109" } };
+
+    const r = await firstLogin();
+
+    expect(r.status).toBe(429);
+    expect(r.body).toMatchObject({
+      status: 429,
+      code: "RATE_LIMITED",
+      detail: "요청이 너무 많아요. 10분 뒤에 다시 시도해 주세요.",
+    });
+    expect(state.rpc.mock.calls).toEqual([
+      [
+        "fn_take_ip_attempt",
+        {
+          p_scope: "first-login",
+          p_ip: "203.0.113.50",
+          p_max: 60,
+          p_window_seconds: 600,
+        },
+      ],
+    ]);
+    expect(state.read).not.toHaveBeenCalled();
+    expect(vi.mocked(scrypt)).not.toHaveBeenCalled();
+  });
+
+  test("한도를 세지 못하면 500 이고 계정을 보지 않는다", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    state.rpcErrors = { fn_take_ip_attempt: { code: "XX000" } };
+
+    const r = await firstLogin();
+
+    expect(r.status).toBe(500);
+    expect(rpcNames()).toEqual(["fn_take_ip_attempt"]);
+  });
+
   test("GET 은 405 다", async () => {
     const response = await app.request("/api/auth/first-login");
 

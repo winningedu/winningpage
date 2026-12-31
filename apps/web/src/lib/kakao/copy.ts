@@ -29,6 +29,7 @@ export const KAKAO_COPY = {
   linkSubmit: "로그인하고 카카오 연결",
   linkSubmitting: "연결 중...",
   linkOtherMethod: "다른 방법으로 로그인",
+  linkIssuedLoginFirst: "받으신 아이디와 비밀번호로 먼저 로그인해 주세요.",
   linkDone: "카카오 연결이 완료됐어요. 다음부터 카카오로 로그인할 수 있어요.",
   otherKakaoLinked:
     "이 계정에는 다른 카카오 계정이 연결되어 있어요. 마이페이지에서 연결을 해제한 뒤 다시 연결해 주세요.",

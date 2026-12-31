@@ -14,6 +14,7 @@ import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogTitle } from "@/components/ui/dialog";
 import { ApiError, api } from "@/lib/http/client";
+import { SAVE_FAILED_MESSAGE } from "@/lib/passwordRule";
 import {
   CONFLICT_MESSAGE,
   NUMBER_INVALID_MESSAGE,
@@ -22,7 +23,6 @@ import {
 } from "@/pages/console/enrollmentEdit";
 import FilterSelect from "@/pages/console/FilterSelect";
 import Notice from "@/pages/console/Notice";
-import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
 import TextField from "@/pages/console/TextField";
 import { useToast } from "@/pages/console/Toast";
 import {

@@ -19,6 +19,8 @@ export const FIRST_LOGIN_ERROR = {
   PASSWORD_SET_SIGN_IN: "PASSWORD_SET_SIGN_IN",
   /** 409. 임시 비밀번호를 다시 발급받아야 한다. */
   REISSUE_NEEDED: "REISSUE_NEEDED",
+  /** 429. 같은 IP 에서 처음 로그인 요청이 너무 많다. */
+  RATE_LIMITED: "RATE_LIMITED",
 } as const;
 
 export const firstLoginBody = z.object({

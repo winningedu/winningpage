@@ -83,6 +83,11 @@ describe("GET /api/mypage/profile", () => {
     expect(kit.calls).toHaveLength(1);
     expect(kit.calls[0]).toMatchObject({ token: GOOD_TOKEN, name: "profiles" });
     expect(kit.calls[0]?.chain).toContainEqual(["eq", ["id", ME]]);
+    // 발급 계정의 내 정보는 이메일 자리에 로그인 아이디를 보인다.
+    expect(kit.calls[0]?.chain).toContainEqual([
+      "select",
+      [expect.stringContaining("username")],
+    ]);
   });
 
   test("행이 없으면 404 NOT_FOUND 다", async () => {

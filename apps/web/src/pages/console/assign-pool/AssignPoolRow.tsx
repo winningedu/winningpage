@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { ApiError, api } from "@/lib/http/client";
+import { SAVE_FAILED_MESSAGE } from "@/lib/passwordRule";
 import { cn } from "@/lib/utils";
 import Chip from "@/pages/console/Chip";
 import {
@@ -30,7 +31,6 @@ import {
   parseNumber,
 } from "@/pages/console/enrollmentEdit";
 import NameCell from "@/pages/console/NameCell";
-import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
 import { slotLabel } from "@/pages/console/slotLabel";
 import { useToast } from "@/pages/console/Toast";
 import {
