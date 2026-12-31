@@ -130,6 +130,7 @@ const INVALID_CREDENTIALS = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  state.rpc.mockReset();
   process.env.SUPABASE_URL = "http://127.0.0.1:54421";
   process.env.SUPABASE_SECRET_KEY = "sb_secret_test";
   state.beginResult = {
@@ -579,15 +580,59 @@ describe("POST /api/auth/login", () => {
     ]);
   });
 
-  test("계정이 없는 아이디는 식별자 자체를 열쇠로 쓴다", async () => {
+  test("계정이 없는 아이디는 이메일과 겹치지 않는 열쇠를 쓴다", async () => {
     state.resolvedEmail = null;
     await login({ identifier: " Nobody ", password: "pw" });
 
     expect(state.rpc).toHaveBeenCalledWith("fn_login_lock_begin", {
-      p_account_hash: sha256Param("nobody"),
+      p_account_hash: sha256Param("unknown:nobody"),
       p_pair_hash: expect.any(String),
     });
   });
+
+  // 아는 아이디만 합성 주소와 열쇠를 나눠 가지면, 두 번째 응답의 실패 횟수로 아이디가 있는지 알 수 있다.
+  test.each([
+    ["있는 발급 아이디", "wp27abcd", "wp27abcd@teacher.schoolmentor.kr"],
+    ["없는 발급 아이디", "wp27abcd", null],
+    [
+      "있는 선생님 아이디",
+      "abcd2345efgh67",
+      "abcd2345efgh67@teacher.schoolmentor.kr",
+    ],
+    ["없는 선생님 아이디", "abcd2345efgh67", null],
+  ])(
+    "%s: 아이디에 이어 합성 주소를 보내도 실패 횟수는 늘지 않는다",
+    async (_name, id, resolvedEmail) => {
+      const counts = new Map<string, number>();
+      state.rpc.mockImplementation((name: string, args: unknown) => {
+        if (name !== "fn_login_lock_begin") return;
+        const key = (args as { p_pair_hash: string }).p_pair_hash;
+        const attempt_no = (counts.get(key) ?? 0) + 1;
+        counts.set(key, attempt_no);
+        state.beginResult = {
+          data: [
+            {
+              outcome: "proceed",
+              attempt_no,
+              account_attempt_no: attempt_no,
+              retry_after_s: 0,
+            },
+          ],
+          error: null,
+        };
+      });
+      state.resolvedEmail = resolvedEmail;
+
+      const first = await login({ identifier: id, password: "bad" });
+      const second = await login({
+        identifier: `${id}@teacher.schoolmentor.kr`,
+        password: "bad",
+      });
+
+      expect(first.body).toMatchObject({ failCount: 1 });
+      expect(second.body).toMatchObject({ failCount: 1 });
+    },
+  );
 
   test("5번째 실패는 429 LOCKED 로 잠금 문구를 준다", async () => {
     state.beginResult = {
