@@ -1,6 +1,7 @@
 // 같은 이메일 회원에게 비밀번호 한 번으로 로그인하고 카카오를 연결하는 화면(/login/kakao/link, copy.md 3절).
 
 import { KAKAO_ERROR } from "@winning/shared/auth/kakao.js";
+import { LOGIN_ERROR } from "@winning/shared/auth/login.js";
 import { type FormEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -80,6 +81,15 @@ export default function KakaoLink() {
             replace: true,
             state: { kakaoNotice: "error" },
           });
+          return;
+        }
+        // 발급 계정은 새 비밀번호를 여기서 받지 않는다. 로그인 화면에서 먼저 정한다.
+        if (
+          error instanceof ApiError &&
+          (error.code === LOGIN_ERROR.FIRST_LOGIN_REQUIRED ||
+            error.code === LOGIN_ERROR.TEMP_PASSWORD_EXPIRED)
+        ) {
+          setMessage(KAKAO_COPY.linkIssuedLoginFirst);
           return;
         }
         // 서버가 답한 실패는 그 문구를 그대로 보여 준다.
