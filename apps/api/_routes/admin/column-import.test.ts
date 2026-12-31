@@ -1,0 +1,115 @@
+// GET, POST /api/admin/column-import: 원본 사이트의 칼럼 중 이 사이트에 없는 것을 보여 주고 하나씩 복사한다.
+
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  argsOf,
+  callRoute,
+  createAdminFake,
+  problemCode,
+  type Query,
+  queriesOn,
+} from "#api/_lib/adminRoute.testkit.js";
+
+const kit = vi.hoisted(() => ({
+  admin: null as unknown,
+  site: "schoolmentor",
+}));
+
+vi.mock("#api/_lib/supabaseAdmin.js", () => ({
+  getEnv: () => kit.site,
+  isSupabaseConfigError: () => false,
+  createSupabaseAdmin: () => kit.admin,
+}));
+
+const outbound = vi.hoisted(() => ({ fetch: vi.fn() }));
+vi.mock("#api/_lib/outbound.js", () => ({ outboundFetch: outbound.fetch }));
+
+import { columnImportList } from "@winning/shared/column-import/contract.js";
+import { app } from "#api/_routes/app.js";
+
+const handler = { app, path: "/api/admin/column-import" };
+const SOURCE = "https://www.winningedu.com/api/board/columns";
+
+const sourceRow = (n: number, extra: Record<string, unknown> = {}) => ({
+  id: `00000000-0000-4000-8000-00000000000${n}`,
+  title: `칼럼 ${n}`,
+  category: "입시",
+  content: `<p>본문 ${n}</p>`,
+  content_json: null,
+  image_urls: [],
+  is_active: true,
+  view_count: 120,
+  created_at: `2026-12-0${n}T00:00:00+00:00`,
+  ...extra,
+});
+
+let source: unknown[];
+let existing: { title: string; is_active: boolean }[];
+
+/** 이 사이트의 galleries. 건 필터(eq)와 범위(range)를 그대로 적용한다. */
+function galleries(query: Query) {
+  let rows = existing;
+  for (const { method, args } of query.calls) {
+    if (method === "eq") {
+      const [column, value] = args as [
+        keyof (typeof existing)[number],
+        unknown,
+      ];
+      rows = rows.filter((row) => row[column] === value);
+    }
+  }
+  const range = argsOf(query, "range") as [number, number] | undefined;
+  return {
+    data: range ? rows.slice(range[0], range[1] + 1) : rows.slice(0, 1000),
+    error: null,
+  };
+}
+
+function grant(level: "view" | "edit") {
+  const fake = createAdminFake({
+    permissions: [{ resource_key: "galleries", level }],
+    tables: { galleries },
+  });
+  kit.admin = fake;
+  return fake;
+}
+
+const admin = () => kit.admin as ReturnType<typeof createAdminFake>;
+
+beforeEach(() => {
+  kit.site = "schoolmentor";
+  source = [sourceRow(1), sourceRow(2), sourceRow(3)];
+  existing = [];
+  grant("edit");
+  outbound.fetch.mockReset();
+  outbound.fetch.mockImplementation(async () =>
+    Response.json({ items: source }),
+  );
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("GET /api/admin/column-import", () => {
+  test("제목이 같은 행이 있으면 숨긴 행이어도 빼고 최신순으로 준다", async () => {
+    existing = [{ title: "칼럼 2", is_active: false }];
+
+    const r = await callRoute(handler);
+
+    expect(r.status).toBe(200);
+    expect(columnImportList.parse(r.body)).toEqual(r.body);
+    expect(r.body).toEqual({
+      items: [3, 1].map((n) => ({
+        id: sourceRow(n).id,
+        title: `칼럼 ${n}`,
+        category: "입시",
+        created_at: sourceRow(n).created_at,
+      })),
+    });
+    expect(outbound.fetch.mock.calls).toEqual([
+      [SOURCE, { direct: true, redirect: "error" }],
+    ]);
+  });
+});

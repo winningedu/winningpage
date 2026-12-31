@@ -15,6 +15,8 @@ export interface SiteConfig {
   manifest: string;
   // 서비스 소개 화면의 브라우저 목업 주소창에 보일 사이트 주소.
   homeUrl: string;
+  // 칼럼을 가져오는 원본 사이트 주소. 없으면 가져오기 라우트는 404 이고 버튼을 두지 않는다.
+  columnSourceUrl?: string;
   // index.html의 meta description과 Open Graph 값. og:url과 og:image 절대 주소는 homeUrl에서 만든다.
   seo: { description: string; ogImage: string };
   // 칼럼 게시판의 사용자 노출 이름(제목, 홈 링크, 빈 안내).
@@ -244,6 +246,7 @@ export const SITES: Record<SiteKey, SiteConfig> = {
     },
     manifest: "/schoolmentor/site.webmanifest",
     homeUrl: "https://www.schoolmentor.kr",
+    columnSourceUrl: "https://www.winningedu.com",
     seo: {
       description:
         "스쿨멘토는 학습진단, 목표관리, 수행평가, 성장설계, 자기평가, 심화탐구를 한곳에서 제공하는 학습 플랫폼입니다. 학생 한 명, 한 명의 가능성을 데이터와 전문성으로 증명합니다.",

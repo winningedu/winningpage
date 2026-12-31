@@ -1,0 +1,67 @@
+// /api/admin/column-import: 원본 사이트(site.columnSourceUrl)의 칼럼 중 이 사이트에 없는 것을 보여 준다.
+// 요청 검증과 응답 모양은 packages/shared/column-import/contract.ts 를 따른다. 권한은 교육칼럼(galleries) 메뉴다.
+// 이미 있는 행은 고치지 않는다. 같은 제목이 있으면(숨긴 행 포함) 같은 칼럼으로 본다.
+
+import {
+  type columnImportList,
+  columnSource,
+} from "@winning/shared/column-import/contract.js";
+import type { z } from "zod";
+import { must } from "#api/_lib/db/must.js";
+import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
+import { admin } from "#api/_lib/hono/admin.js";
+import { adminFactory } from "#api/_lib/hono/factory.js";
+import { methodNotAllowed } from "#api/_lib/hono/problem.js";
+import { outboundFetch } from "#api/_lib/outbound.js";
+import { siteConfigOrClosed } from "#api/_lib/site.js";
+import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
+
+const guard = admin({
+  permission: { key: "galleries" },
+  unhandledMessage: "칼럼 가져오기를 처리하지 못했습니다.",
+  logLabel: "[admin/column-import]",
+});
+
+async function readSource(baseUrl: string) {
+  const response = await outboundFetch(`${baseUrl}/api/board/columns`, {
+    direct: true,
+    redirect: "error",
+  });
+  return columnSource.parse(await response.json()).items;
+}
+
+/** 이 사이트의 칼럼 제목 전부(숨긴 행 포함). */
+async function readTitles(db: ReturnType<typeof createSupabaseAdmin>) {
+  const titles = new Set<string>();
+  for (let from = 0; ; from += SUPABASE_PAGE_ROWS) {
+    const rows = must(
+      await db
+        .from("galleries")
+        .select("title")
+        .order("id")
+        .range(from, from + SUPABASE_PAGE_ROWS - 1),
+      "column titles read",
+    ) as { title: string }[];
+    for (const row of rows) titles.add(row.title);
+    if (rows.length < SUPABASE_PAGE_ROWS) return titles;
+  }
+}
+
+export const columnImport = adminFactory
+  .createApp()
+  .get("/", guard, async (c) => {
+    const sourceUrl = siteConfigOrClosed().columnSourceUrl as string;
+    const source = await readSource(sourceUrl);
+    const titles = await readTitles(c.var.supabaseAdmin);
+    const items = source
+      .filter((row) => !titles.has(row.title))
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+      .map(({ id, title, category, created_at }) => ({
+        id,
+        title,
+        category,
+        created_at,
+      }));
+    return c.json({ items } satisfies z.output<typeof columnImportList>);
+  })
+  .all("/", methodNotAllowed("GET"));
