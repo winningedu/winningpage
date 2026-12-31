@@ -28,6 +28,7 @@ vi.mock("@/config/site", () => ({
 }));
 
 import ColumnImportButton from "@/pages/admin/column-import/ColumnImportButton";
+import { ConfirmAdminHost } from "@/pages/admin/shared/confirmAdmin";
 
 const PATH = "admin/column-import";
 const column = (n: number) => ({
@@ -41,6 +42,8 @@ const onRunEnd = vi.fn();
 const click = (element: Element) => fireEvent.click(element);
 
 function openDialog() {
+  // 확인창은 AdminLayout 처럼 가져오기 창 바깥에 둔다.
+  render(<ConfirmAdminHost />);
   const view = render(
     <QueryClientProvider
       client={
@@ -56,7 +59,18 @@ function openDialog() {
 
 const checkbox = (name: RegExp | string) =>
   screen.getByRole("checkbox", { name });
-const submit = () => screen.getByRole("button", { name: "가져오기" });
+const submit = () =>
+  screen.getByRole("button", { name: "임시저장으로 가져오기" });
+const publishNow = () =>
+  screen.getByRole("button", { name: "확인 없이 바로 공개" });
+/** 확인창 밖 누름까지 흉내 내려고 누름 전 과정을 보낸다. */
+const press = (element: Element) => {
+  fireEvent.pointerDown(element);
+  fireEvent.mouseDown(element);
+  fireEvent.pointerUp(element);
+  fireEvent.mouseUp(element);
+  fireEvent.click(element);
+};
 
 beforeEach(() => {
   resetApi();
@@ -71,7 +85,7 @@ describe("칼럼 가져오기 창의 목록", () => {
     openDialog();
 
     expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
-      "가져온 칼럼은 임시저장으로 들어갑니다. 공개로 바꾸기 전에는 사이트에 보이지 않습니다.",
+      "임시저장으로 가져온 칼럼은 공개로 바꾸기 전까지 사이트에 보이지 않습니다.",
     );
   });
 
@@ -266,5 +280,96 @@ describe("칼럼 가져오기 실행", () => {
 
     await screen.findByRole("status");
     expect(checkbox(/칼럼 2/)).toHaveAccessibleName(/3MB 이하/);
+  });
+});
+
+const sentBodies = () => callsTo("POST", PATH).map((call) => call.options.json);
+
+async function selectAllAndAskPublish() {
+  const view = openDialog();
+  await screen.findByText("칼럼 2");
+  click(checkbox("전체 선택"));
+  click(publishNow());
+  await screen.findByRole("alertdialog");
+  return view;
+}
+
+const importDialog = () =>
+  screen.queryByRole("dialog", {
+    name: "위닝에듀 칼럼 가져오기",
+    hidden: true,
+  });
+
+describe("확인 없이 바로 공개", () => {
+  beforeEach(() => {
+    on("POST", PATH, { id: "new", title: "새 글" });
+  });
+
+  it("임시저장 버튼은 publish 를 끄고 보낸다", async () => {
+    await selectAllAndSubmit();
+    await screen.findByRole("status");
+
+    expect(sentBodies()).toEqual([
+      { id: column(2).id, publish: false },
+      { id: column(1).id, publish: false },
+    ]);
+  });
+
+  it("책임을 알리고 묻고, 확인하면 publish 를 켜고 보낸다", async () => {
+    await selectAllAndAskPublish();
+
+    const confirm = screen.getByRole("alertdialog");
+    expect(confirm).toHaveAccessibleName(
+      "선택한 2건을 확인 없이 바로 공개할까요?",
+    );
+    expect(confirm).toHaveAccessibleDescription(
+      "본문에 '위닝에듀' 이름이나 링크가 남아 있어도 그대로 사이트에 보입니다. 확인하지 않고 공개한 글에서 생기는 문제는 공개한 분이 직접 책임지셔야 합니다.",
+    );
+    expect(sentBodies()).toEqual([]);
+
+    press(screen.getByRole("button", { name: "바로 공개" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "2건을 바로 공개했습니다.",
+    );
+    expect(screen.getByRole("status")).not.toHaveTextContent("임시저장");
+    expect(sentBodies()).toEqual([
+      { id: column(2).id, publish: true },
+      { id: column(1).id, publish: true },
+    ]);
+    expect(importDialog()).toBeInTheDocument();
+  });
+
+  it("취소하면 아무것도 보내지 않고 창과 선택을 둔다", async () => {
+    await selectAllAndAskPublish();
+
+    press(screen.getByRole("button", { name: "취소" }));
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(importDialog()).toBeInTheDocument();
+    expect(checkbox(/칼럼 1/)).toBeChecked();
+    expect(checkbox(/칼럼 2/)).toBeChecked();
+    expect(sentBodies()).toEqual([]);
+  });
+
+  it("확인창에서 Esc 를 눌러도 가져오기 창은 남는다", async () => {
+    await selectAllAndAskPublish();
+
+    fireEvent.keyDown(screen.getByRole("alertdialog"), { key: "Escape" });
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(importDialog()).toBeInTheDocument();
+    expect(sentBodies()).toEqual([]);
+  });
+
+  it("묻는 사이에 가져오기 창이 사라지면 확인해도 보내지 않는다", async () => {
+    const view = await selectAllAndAskPublish();
+
+    view.unmount();
+    click(screen.getByRole("button", { name: "바로 공개" }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(sentBodies()).toEqual([]);
+    expect(onRunEnd).not.toHaveBeenCalled();
   });
 });

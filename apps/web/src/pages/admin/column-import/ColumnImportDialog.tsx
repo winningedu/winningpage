@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { api } from "@/lib/http/client";
+import { confirmAdmin } from "@/pages/admin/shared/confirmAdmin";
 import { problemDetail } from "@/pages/admin/shared/problemDetail";
 
 interface ColumnImportDialogProps {
@@ -24,6 +25,11 @@ interface ColumnImportDialogProps {
 interface ImportResult {
   done: ReadonlySet<string>;
   failed: ReadonlyMap<string, string>;
+}
+
+interface ImportRun {
+  ids: string[];
+  publish: boolean;
 }
 
 /** 사진이 여러 장인 칼럼은 기본 15초를 넘을 수 있다. */
@@ -61,7 +67,7 @@ export default function ColumnImportDialog({
   }, []);
   // 한 건씩 보낸다. 한 건의 실패가 나머지를 막지 않는다.
   const importing = useMutation({
-    mutationFn: async (ids: string[]) => {
+    mutationFn: async ({ ids, publish }: ImportRun) => {
       const done = new Set(result.done);
       const failed = new Map<string, string>();
       for (const [index, id] of ids.entries()) {
@@ -70,7 +76,7 @@ export default function ColumnImportDialog({
         try {
           await api
             .post("admin/column-import", {
-              json: { id },
+              json: { id, publish },
               timeout: IMPORT_TIMEOUT_MS,
             })
             .json(columnImported);
@@ -89,6 +95,8 @@ export default function ColumnImportDialog({
     },
   });
   const running = importing.isPending;
+  // 확인창은 이 창 바깥에 있어, 거기서 누르거나 Esc 를 눌러도 이 창은 닫지 않는다.
+  const [confirming, setConfirming] = useState(false);
   const items = (candidates.data?.items ?? []).filter(
     (item) => !result.done.has(item.id),
   );
@@ -102,8 +110,26 @@ export default function ColumnImportDialog({
     setSelected(next);
   }
 
+  async function publishNow(ids: string[]) {
+    setConfirming(true);
+    const confirmed = await confirmAdmin({
+      title: `선택한 ${ids.length}건을 확인 없이 바로 공개할까요?`,
+      description:
+        "본문에 '위닝에듀' 이름이나 링크가 남아 있어도 그대로 사이트에 보입니다. 확인하지 않고 공개한 글에서 생기는 문제는 공개한 분이 직접 책임지셔야 합니다.",
+      confirmLabel: "바로 공개",
+      destructive: true,
+    });
+    setConfirming(false);
+    if (confirmed && !unmounted.current) {
+      importing.mutate({ ids, publish: true });
+    }
+  }
+
   return (
-    <Dialog open onOpenChange={(open) => !open && !running && onClose()}>
+    <Dialog
+      open
+      onOpenChange={(open) => !open && !running && !confirming && onClose()}
+    >
       <DialogContentBox
         className="flex max-h-[85dvh] flex-col sm:max-w-lg"
         showCloseButton={!running}
@@ -111,8 +137,8 @@ export default function ColumnImportDialog({
         <DialogHeader>
           <DialogTitle>위닝에듀 칼럼 가져오기</DialogTitle>
           <DialogDescription>
-            가져온 칼럼은 임시저장으로 들어갑니다. 공개로 바꾸기 전에는 사이트에
-            보이지 않습니다.
+            임시저장으로 가져온 칼럼은 공개로 바꾸기 전까지 사이트에 보이지
+            않습니다.
           </DialogDescription>
         </DialogHeader>
 
@@ -182,16 +208,18 @@ export default function ColumnImportDialog({
 
         {importing.data && !running && (
           <p role="status">
-            {importing.variables.length - importing.data.failed.size}건을
-            임시저장으로 가져왔습니다. 목록에서 확인한 뒤 공개로 바꿔 주세요.
+            {importing.variables.ids.length - importing.data.failed.size}건을{" "}
+            {importing.variables.publish
+              ? "바로 공개했습니다."
+              : "임시저장으로 가져왔습니다. 목록에서 확인한 뒤 공개로 바꿔 주세요."}
             {importing.data.failed.size > 0 &&
               ` ${importing.data.failed.size}건은 가져오지 못했습니다.`}
           </p>
         )}
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {running && (
             <p aria-live="polite" className="mr-auto">
-              {position} / {importing.variables.length}
+              {position} / {importing.variables.ids.length}
             </p>
           )}
           <Button
@@ -203,11 +231,24 @@ export default function ColumnImportDialog({
             닫기
           </Button>
           <Button
+            variant="outline"
             type="button"
             disabled={running || chosen.length === 0}
-            onClick={() => importing.mutate(chosen.map((item) => item.id))}
+            onClick={() => publishNow(chosen.map((item) => item.id))}
           >
-            가져오기
+            확인 없이 바로 공개
+          </Button>
+          <Button
+            type="button"
+            disabled={running || chosen.length === 0}
+            onClick={() =>
+              importing.mutate({
+                ids: chosen.map((item) => item.id),
+                publish: false,
+              })
+            }
+          >
+            임시저장으로 가져오기
           </Button>
         </div>
       </DialogContentBox>
