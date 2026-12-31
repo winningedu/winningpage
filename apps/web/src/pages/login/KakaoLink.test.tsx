@@ -239,6 +239,26 @@ describe("KakaoLink 제출 실패", () => {
     },
   );
 
+  it.each(["FIRST_LOGIN_REQUIRED", "TEMP_PASSWORD_EXPIRED"])(
+    "403 %s 는 받은 아이디로 먼저 로그인하라고 안내한다",
+    async (code) => {
+      mocks.post.mockRejectedValue(
+        new ApiError({ status: 403, code, detail: "서버 문구" }),
+      );
+      renderLink();
+
+      await submitPassword();
+
+      expect(
+        await screen.findByText(
+          "받으신 아이디와 비밀번호로 먼저 로그인해 주세요.",
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("서버 문구")).not.toBeInTheDocument();
+      expect(screen.queryByLabelText("새 비밀번호")).not.toBeInTheDocument();
+    },
+  );
+
   it("검증 실패는 errors 첫 문구를 보인다", async () => {
     const reason = "비밀번호를 입력해 주세요.";
     mocks.post.mockRejectedValue(

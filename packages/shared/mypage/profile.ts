@@ -10,6 +10,8 @@ export const myProfileResponse = z.looseObject({
   id: z.string(),
   name: z.string().nullable(),
   email: z.string().nullable(),
+  // 발급 계정의 로그인 아이디. 내 정보가 합성 이메일 대신 보인다.
+  username: z.string().nullish(),
   phone: z.string().nullable(),
   guardian_phone: z.string().nullable(),
   region: z.string().nullable(),

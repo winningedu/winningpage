@@ -625,3 +625,23 @@ describe("프리미엄 로그인 랜딩(COM-001, COM-008, COM-016)", () => {
     expect(screen.queryByTestId("login-background")).toBeNull();
   });
 });
+
+describe("Login - 아이디를 잃은 안내", () => {
+  const HELP = "아이디나 비밀번호를 잃으셨으면 위닝에듀에 문의해 주세요";
+
+  it("프리미엄 사이트는 로그인 폼 아래에 문의 안내를 보인다", async () => {
+    state.site = "winning";
+    state.premiumSite = true;
+    renderLogin();
+
+    expect(await screen.findByText(HELP)).toBeInTheDocument();
+  });
+
+  it("본 사이트는 문의 안내가 없다", async () => {
+    state.site = "winning";
+    renderLogin();
+
+    await screen.findByRole("button", { name: "로그인" });
+    expect(screen.queryByText(HELP)).not.toBeInTheDocument();
+  });
+});
