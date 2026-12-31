@@ -12,6 +12,7 @@ import {
 import type { z } from "zod";
 import { writeFailure } from "#api/_lib/admin-sections/query.js";
 import { SECTIONS } from "#api/_lib/admin-sections/registry.js";
+import { promoteForSave } from "#api/_lib/admin-uploads/promote.js";
 import { must } from "#api/_lib/db/must.js";
 import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
 import { admin } from "#api/_lib/hono/admin.js";
@@ -106,9 +107,15 @@ export const columnImport = adminFactory
         .filter((column) => column !== "view_count" && column in row)
         .map((column) => [column, row[column]]),
     );
+    // 이미지를 먼저 옮겨, 하나라도 실패하면 행을 넣지 않는다.
+    const local = await promoteForSave(
+      c.var.supabaseAdmin,
+      SECTIONS.galleries,
+      payload,
+    );
     const { data, error } = await c.var.supabaseAdmin
       .from("galleries")
-      .insert(payload)
+      .insert(local)
       .select("id, title")
       .single();
     if (error) throw writeFailure(error, "column import");

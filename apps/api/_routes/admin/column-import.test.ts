@@ -1,6 +1,7 @@
 // GET, POST /api/admin/column-import: 원본 사이트의 칼럼 중 이 사이트에 없는 것을 보여 주고 하나씩 복사한다.
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { createFakeStorage } from "#api/_lib/admin-uploads/storageTestKit.js";
 import {
   argsOf,
   callRoute,
@@ -72,12 +73,14 @@ function galleries(query: Query) {
   };
 }
 
+let storage: ReturnType<typeof createFakeStorage>;
+
 function grant(level: "view" | "edit") {
   const fake = createAdminFake({
     permissions: [{ resource_key: "galleries", level }],
     tables: { galleries },
   });
-  kit.admin = fake;
+  kit.admin = { ...fake, storage: storage.storage };
   return fake;
 }
 
@@ -93,6 +96,7 @@ beforeEach(() => {
   kit.site = "schoolmentor";
   source = [sourceRow(1), sourceRow(2), sourceRow(3)];
   existing = [];
+  storage = createFakeStorage();
   grant("edit");
   outbound.fetch.mockReset();
   outbound.fetch.mockImplementation(async () =>
@@ -205,5 +209,52 @@ describe("POST /api/admin/column-import", () => {
         created_at: sourceRow(1).created_at,
       },
     ]);
+  });
+});
+
+const OTHER_BANNERS =
+  "https://abcdefghij0123456789.supabase.co/storage/v1/object/public/banners";
+const OWN_BANNERS = "https://storage.test/storage/v1/object/public/banners";
+
+/** 원본 목록 요청에는 목록을, 이미지 주소에는 imageResponse 를 준다. */
+function serveImages(imageResponse: () => Response) {
+  outbound.fetch.mockImplementation(async (url: string) =>
+    url === SOURCE ? Response.json({ items: source }) : imageResponse(),
+  );
+}
+
+const png = () =>
+  new Response("png", { headers: { "content-type": "image/png" } });
+
+describe("칼럼 이미지", () => {
+  const columnWithImages = () =>
+    sourceRow(1, {
+      content: `<img src="${OTHER_BANNERS}/column-body/a.png">`,
+      content_json: [{ props: { url: `${OTHER_BANNERS}/column-body/a.png` } }],
+      image_urls: [`${OTHER_BANNERS}/admin/b.png`],
+    });
+
+  test("이 사이트 banners 로 복사한 주소로 저장한다", async () => {
+    source = [columnWithImages()];
+    serveImages(png);
+
+    const r = await importColumn(sourceRow(1).id);
+
+    expect(r.status).toBe(201);
+    const saved = JSON.stringify(inserts());
+    expect(saved).not.toContain("supabase.co");
+    expect(saved).toContain(`${OWN_BANNERS}/column-body/`);
+    expect(saved).toContain(`${OWN_BANNERS}/admin/`);
+    expect(storage.names("banners")).toHaveLength(2);
+  });
+
+  test("복사에 실패하면 503 이고 행을 넣지 않는다", async () => {
+    source = [columnWithImages()];
+    serveImages(() => new Response("", { status: 500 }));
+
+    const r = await importColumn(sourceRow(1).id);
+
+    expect(r.status).toBe(503);
+    expect(inserts()).toHaveLength(0);
   });
 });
