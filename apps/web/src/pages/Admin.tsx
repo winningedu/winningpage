@@ -74,11 +74,6 @@ import {
   AdmissionListSummary,
   AdmissionResultsListSummary,
 } from "@/pages/admin/admission/AdmissionPanels";
-// 쿠폰관리는 제네릭 CRUD 로 표현되지 않는다(파생 사용 건수 · NULL=무제한 3상태
-// 입력 · slug 사전중복검사 · 사용이력 드릴다운 + void RPC). config.custom +
-// customComponentKey(CUSTOM_COMPONENT_REGISTRY 조회)로 붙인다 — premiumBookPages 선례와 같은 방식이다.
-// Admin.jsx 가 5,700줄이라 컴포넌트 본체는 별도 파일에 둔다(이 파일이 그 파일을
-// import 하므로 역방향 import 는 만들지 않는다 — 순환 참조 방지).
 import ColumnImportButton from "@/pages/admin/column-import/ColumnImportButton";
 import { adminSettingsConfigs } from "@/pages/admin/configs/adminSettings";
 import { admissionConfigs } from "@/pages/admin/configs/admission";
@@ -90,6 +85,11 @@ import { memberConfigs } from "@/pages/admin/configs/member";
 import { productsConfigs } from "@/pages/admin/configs/products";
 import { revenueConfigs } from "@/pages/admin/configs/revenue";
 import { winningConfigs } from "@/pages/admin/configs/winning";
+// 쿠폰관리는 제네릭 CRUD 로 표현되지 않는다(파생 사용 건수 · NULL=무제한 3상태
+// 입력 · slug 사전중복검사 · 사용이력 드릴다운 + void RPC). config.custom +
+// customComponentKey(CUSTOM_COMPONENT_REGISTRY 조회)로 붙인다 — premiumBookPages 선례와 같은 방식이다.
+// Admin.jsx 가 5,700줄이라 컴포넌트 본체는 별도 파일에 둔다(이 파일이 그 파일을
+// import 하므로 역방향 import 는 만들지 않는다 — 순환 참조 방지).
 import CouponAdmin from "@/pages/admin/coupons/CouponAdmin";
 import {
   createSectionRow,
