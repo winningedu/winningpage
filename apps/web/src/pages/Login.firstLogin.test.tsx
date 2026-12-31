@@ -1,0 +1,149 @@
+// 발급 계정의 처음 로그인: 임시 비밀번호로 로그인하면 같은 자리에서 새 비밀번호를 정하고 바로 들어간다.
+import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "@/lib/http/client";
+import Login from "@/pages/Login";
+
+const mocks = vi.hoisted(() => ({
+  post: vi.fn(),
+  setSession: vi.fn(),
+  replace: vi.fn(),
+  pwned: vi.fn(),
+}));
+
+vi.mock("@/config/site", () => ({
+  site: {
+    features: { premiumSite: false },
+    key: "winning",
+    findPasswordLabel: "비밀번호 찾기",
+    siteName: "위닝에듀",
+    brandName: "위닝에듀",
+  },
+}));
+
+vi.mock("@/lib/http/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/http/client")>()),
+  api: {
+    post: (...args: unknown[]) => ({
+      json: async (schema: { parse: (value: unknown) => unknown }) =>
+        schema.parse(await mocks.post(...args)),
+    }),
+  },
+}));
+
+vi.mock("@/lib/pwnedPassword", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/pwnedPassword")>()),
+  checkPwnedPassword: mocks.pwned,
+}));
+
+vi.mock("@/hooks/useSignupEnabled", () => ({ useSignupEnabled: () => false }));
+
+vi.mock("@/lib/supabase", () => ({
+  supabase: {
+    auth: {
+      getSession: async () => ({ data: { session: null } }),
+      setSession: mocks.setSession,
+    },
+  },
+}));
+
+const ID = "wp27abcd";
+const TEMP = "temp2345ab";
+const NEXT = "newpass123";
+
+const SESSION = {
+  session: { access_token: "at", refresh_token: "rt", expires_at: 99 },
+  mustChangePassword: false,
+  isTeacher: false,
+};
+
+const REQUIRED = new ApiError({
+  status: 403,
+  code: "FIRST_LOGIN_REQUIRED",
+  detail: "새 비밀번호를 정해 주세요.",
+});
+
+let currentUrl = "";
+let historyState: unknown = null;
+
+function LocationProbe() {
+  const location = useLocation();
+  currentUrl = location.pathname + location.search;
+  historyState = location.state;
+  return null;
+}
+
+function renderLogin(entry = "/login") {
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { mutations: { retry: false } } })
+      }
+    >
+      <MemoryRouter initialEntries={[entry]}>
+        <LocationProbe />
+        <Routes>
+          <Route path="/login" element={<Login />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+/** 임시 비밀번호로 로그인해 새 비밀번호 칸이 나온 상태까지 간다. */
+async function reachNewPassword(entry?: string) {
+  mocks.post.mockRejectedValueOnce(REQUIRED);
+  renderLogin(entry);
+  fireEvent.change(
+    await screen.findByPlaceholderText("아이디 또는 이메일을 입력해 주세요."),
+    { target: { value: ID } },
+  );
+  fireEvent.change(screen.getByPlaceholderText("비밀번호를 입력해 주세요."), {
+    target: { value: TEMP },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "로그인" }));
+  await screen.findByLabelText("새 비밀번호");
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.post.mockReset();
+  mocks.pwned.mockResolvedValue("ok");
+  mocks.setSession.mockResolvedValue({ error: null });
+  localStorage.clear();
+  sessionStorage.clear();
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: { ...window.location, replace: mocks.replace },
+  });
+});
+
+describe("Login 처음 로그인", () => {
+  it("아이디와 비밀번호 칸 대신 새 비밀번호 두 칸과 버튼 하나를 보이고 첫 칸에 초점을 둔다", async () => {
+    await reachNewPassword();
+
+    const next = screen.getByLabelText("새 비밀번호");
+    const confirm = screen.getByLabelText("새 비밀번호 확인");
+    for (const input of [next, confirm]) {
+      expect(input).toHaveAttribute("type", "password");
+      expect(input).toHaveAttribute("autocomplete", "new-password");
+    }
+    expect(next).toHaveFocus();
+    expect(next).toHaveAccessibleDescription(
+      "8자 이상, 영문과 숫자를 함께 써 주세요",
+    );
+    expect(screen.getByText("새 비밀번호를 정해 주세요.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "새 비밀번호로 시작하기" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByPlaceholderText("아이디 또는 이메일을 입력해 주세요."),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "로그인" }),
+    ).not.toBeInTheDocument();
+  });
+});
