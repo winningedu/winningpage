@@ -128,6 +128,54 @@ describe("find-account-by-phone accounts", () => {
   });
 });
 
+describe("find-account-by-phone 발급 계정", () => {
+  const student = {
+    id: "p9",
+    email: "kid@example.com",
+    username: "kid",
+    phone: null,
+    guardian_phone: "01012345678",
+    member_type: "student",
+    tenant_id: "t-school",
+  };
+  const issued = (email: string | null) => ({
+    id: "p10",
+    email,
+    username: "wp27abcd",
+    phone: "01012345678",
+    member_type: "parent",
+    tenant_id: null,
+  });
+
+  test.each([
+    ["이메일이 비어 있는", null],
+    ["합성 이메일이 든", "wp27abcd@teacher.schoolmentor.kr"],
+  ])(
+    "%s 발급 학부모가 있어도 그 번호로 가입한 기존 학생을 찾는다",
+    async (_name, email) => {
+      db.tables.profiles = [issued(email), student];
+
+      const res = await find();
+
+      expect(res.body).toMatchObject({
+        found: true,
+        via: "guardian_phone",
+        masked_emails: ["ki****@ex***.com"],
+        accounts: [{ maskedEmail: "ki****@ex***.com" }],
+      });
+      expect((res.body as { accounts: unknown[] }).accounts).toHaveLength(1);
+    },
+  );
+
+  test("합성 이메일을 가진 발급 계정만 있으면 found false 다", async () => {
+    db.tables.profiles = [issued("WP27ABCD@teacher.schoolmentor.kr")];
+
+    const res = await find();
+
+    expect(res.body).toMatchObject({ found: false });
+  });
+});
+
 describe("find-account-by-phone 응답과 실패", () => {
   test("번호가 휴대폰 형식이 아니면 400 invalid_phone", async () => {
     const res = await request({ phone: "123" });

@@ -13,6 +13,9 @@
 // 정보와 "이 번호를 학부모 번호로 등록한 계정이 있다"는 정보가 응답 하나에
 // 뒤섞여 오해를 준다.
 //
+// 발급 계정(이메일이 없거나 합성 주소)은 결과에 넣지 않는다. 이런 행을 먼저 뺀 뒤에 본인 번호와 학부모 번호를
+// 고르므로, 학부모를 발급해도 그 번호로 가입한 기존 학생이 그대로 나온다.
+//
 // 인증 필수(로그인 아님, 휴대폰 인증)
 //   프론트가 /api/send-phone-code(purpose:'find_account'), 그다음 /api/verify-phone-code로
 //   이 번호가 본인 것임을 이미 증명한 뒤에만 이 라우트를 호출한다. 여기서는 그 인증이
@@ -36,6 +39,7 @@ import {
   findAccountByPhoneBody,
   type findAccountByPhoneResponseSchema,
 } from "@winning/shared/account/find-account-by-phone.js";
+import { isSyntheticEmail } from "@winning/shared/auth/synthetic-email.js";
 import type { z } from "zod";
 import { toHyphenated } from "#api/_lib/account/toHyphenated.js";
 import { publicFactory } from "#api/_lib/hono/factory.js";
@@ -83,6 +87,20 @@ function maskEmail(email: string): string {
 /** 앞 3글자만 남기고 나머지를 *로 가린다(결정 80). */
 function maskUsername(username: string): string {
   return username.slice(0, 3) + "*".repeat(Math.max(username.length - 3, 0));
+}
+
+/** 결과에 쓸 이메일. 선생님이 아닌 계정의 합성 주소(발급 계정)는 빈 값과 같다. */
+function contactEmail(row: ProfileMatch): string | null {
+  if (row.member_type !== "teacher" && isSyntheticEmail(row.email)) return null;
+  return row.email;
+}
+
+/** 이메일도 선생님 아이디도 없는 행은 보여 줄 것이 없어, 번호를 고르기 전에 뺀다. */
+function showable(rows: ProfileMatch[] | null): ProfileMatch[] {
+  return (rows ?? []).filter(
+    (row) =>
+      contactEmail(row) || (row.member_type === "teacher" && row.username),
+  );
 }
 
 const guard = publicRoute({
@@ -181,7 +199,7 @@ export const findAccountByPhone = publicFactory
 
     if (byPhoneError) throw byPhoneError;
 
-    let matches = byPhone ?? [];
+    let matches = showable(byPhone);
     let via: "phone" | "guardian_phone" = "phone";
 
     if (matches.length === 0) {
@@ -190,12 +208,12 @@ export const findAccountByPhone = publicFactory
 
       if (byGuardianPhoneError) throw byGuardianPhoneError;
 
-      matches = byGuardianPhone ?? [];
+      matches = showable(byGuardianPhone);
       via = "guardian_phone";
     }
 
     const emails = matches
-      .map((row) => row.email)
+      .map(contactEmail)
       .filter((email): email is string => Boolean(email));
 
     const [firstEmail] = emails;
@@ -214,8 +232,9 @@ export const findAccountByPhone = publicFactory
         const tenantName = row.tenants?.name ?? null;
         if (row.member_type === "teacher" && row.username)
           return [{ maskedId: maskUsername(row.username), tenantName }];
-        if (!row.email) return [];
-        return [{ maskedEmail: maskEmail(row.email), tenantName }];
+        const email = contactEmail(row);
+        if (!email) return [];
+        return [{ maskedEmail: maskEmail(email), tenantName }];
       }),
       via,
     } satisfies Response);

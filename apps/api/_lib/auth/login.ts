@@ -10,6 +10,7 @@ import {
   LOGIN_ERROR,
   MAX_PASSWORD_LENGTH,
 } from "@winning/shared/auth/login.js";
+import { SYNTHETIC_DOMAIN } from "@winning/shared/auth/synthetic-email.js";
 import { checkTempPassword } from "#api/_lib/issued-account/tempPassword.js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
 
@@ -58,9 +59,8 @@ export interface LoginInput {
   }>;
 }
 
-export { MAX_PASSWORD_LENGTH };
+export { MAX_PASSWORD_LENGTH, SYNTHETIC_DOMAIN };
 
-export const SYNTHETIC_DOMAIN = "teacher.schoolmentor.kr";
 export const MAX_FAILS = 5;
 
 export const INVALID_CODE = "INVALID";
