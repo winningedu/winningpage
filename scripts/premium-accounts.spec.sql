@@ -130,7 +130,7 @@ update public.profiles set role = 'admin', email = 'ia-admin@test.local' where i
 -- ---------------------------------------------------------------------
 select pg_temp.mk_auth('kid', 'wp27abcd@issued.test.local');
 
-grant execute on function pg_temp.id(text) to service_role;
+grant execute on function pg_temp.id(text) to authenticated, service_role;
 do $$
 declare
   v_sql text := pg_temp.issue_sql('kid', 'wp27ABCD', 'student', '시험학생', '010-0000-1001', '010-0000-2001');
@@ -340,6 +340,56 @@ select pg_temp.expect('기록: 해시, 이름, 번호 없음',
     where l.resource_key = 'issuedAccounts' and l::text ~ 'hash-|시험|010[- ]?0000'), 0::bigint);
 
 -- ---------------------------------------------------------------------
+-- 발급 회원은 아이디를 스스로 바꾸지 못한다. 바꾸면 다시 발급이 그 계정을 찾지 못한다.
+-- ---------------------------------------------------------------------
+create function pg_temp.sign_in(p_k text, p_role text default 'authenticated') returns void
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', pg_temp.id(p_k), 'role', p_role)::text, true);
+  perform set_config('request.jwt.claim.sub', coalesce(pg_temp.id(p_k)::text, ''), true);
+  perform set_config('request.jwt.claim.role', p_role, true);
+end $$;
+create function pg_temp.set_own(p_k text, p_set text) returns text
+language sql as $$ select format('update public.profiles set %s where id = %L', p_set, pg_temp.id(p_k)) $$;
+create function pg_temp.username_of(p_k text) returns text
+language sql as $$ select username from public.profiles where id = pg_temp.id(p_k) $$;
+grant execute on function pg_temp.set_own(text, text) to authenticated, service_role;
+
+select pg_temp.sign_in('child2');
+set local role authenticated;
+select pg_temp.expect_error('아이디 잠금: 발급 회원 ' || x, pg_temp.set_own('child2', x), 'P0001')
+  from unnest(array['username = ''renamed-id''', 'username = ''''', 'username = null', 'username = ''wp27bcde''']) x;
+-- 같은 값을 다시 쓰는 저장과 다른 칸은 그대로 된다.
+update public.profiles set username = 'wp27BCDE', school_name = '바꾼학교' where id = pg_temp.id('child2');
+select pg_temp.expect_error('아이디 잠금: 이름과 생년월일 잠금은 그대로 ' || x, pg_temp.set_own('child2', x), 'P0001')
+  from unnest(array['name = ''바꾼이름''', 'birth_date = date ''2001-01-01''']) x;
+update public.profiles set gender = '여' where id = pg_temp.id('child2');
+select pg_temp.expect_error('아이디 잠금: 성별 잠금은 그대로', pg_temp.set_own('child2', 'gender = ''남'''), 'P0001');
+reset role;
+select pg_temp.expect('아이디 잠금: 발급 회원 아이디는 그대로', pg_temp.username_of('child2'), 'wp27BCDE');
+select pg_temp.expect('아이디 잠금: 다른 칸은 바뀐다',
+  (select school_name from public.profiles where id = pg_temp.id('child2')), '바꾼학교');
+
+select pg_temp.sign_in('ordinary');
+set local role authenticated;
+update public.profiles set username = 'ordinary-new' where id = pg_temp.id('ordinary');
+reset role;
+select pg_temp.expect('아이디 잠금: 일반 회원은 바꾼다', pg_temp.username_of('ordinary'), 'ordinary-new');
+select pg_temp.sign_in('teacher');
+set local role authenticated;
+update public.profiles set username = 'pa-teacher2' where id = pg_temp.id('teacher');
+reset role;
+select pg_temp.expect('아이디 잠금: 발급 행이 없는 선생님은 바꾼다', pg_temp.username_of('teacher'), 'pa-teacher2');
+
+select pg_temp.sign_in('dup', 'service_role');
+set local role service_role;
+update public.profiles set username = 'wp27BCDE' where id = pg_temp.id('child2');
+reset role;
+select pg_temp.expect('아이디 잠금: service_role 은 바꾼다', pg_temp.username_of('child2'), 'wp27BCDE');
+select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true),
+  set_config('request.jwt.claim.role', '', true);
+
+-- ---------------------------------------------------------------------
 -- 프로필 삭제
 -- ---------------------------------------------------------------------
 delete from public.profiles where id = pg_temp.id('kid');
@@ -360,6 +410,7 @@ with t as (
 )
 insert into public.teacher_class_assignments (teacher_id, tenant_id, class_id)
 select t.id, pg_temp.id('P'), pg_temp.id('C1') from t;
+
 insert into public.admin_members (profile_id, status) values (pg_temp.id('admin'), 'active');
 -- 권한 항목은 데이터라 로컬과 CI 에는 없다.
 insert into public.admin_resources (key, group_title, label) values ('members', '회원', '회원') on conflict (key) do nothing;

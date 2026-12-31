@@ -150,3 +150,66 @@ language sql stable security definer set search_path to 'public', 'pg_temp' as $
      and btrim(p.username) <> ''
      and lower(btrim(p.username)) = lower(btrim(p_username))
 $$;
+
+-- 20261209102710 의 본문에 발급 아이디 잠금 하나를 더했다. 트리거(BEFORE UPDATE, 열 제한 없음)와 예외(service_role, 관리자)는 그대로다.
+create or replace function public.fn_profiles_lock_identity_fields()
+returns trigger
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+declare
+  v_verified_at timestamptz;
+begin
+  if auth.role() = 'authenticated' and not public.is_admin() then
+    -- 발급 회원의 아이디는 다시 발급과 로그인이 계정을 찾는 값이다. 잘못 받은 사람이 바꾸면 다시 발급이 닿지 않는다.
+    if new.username is distinct from old.username
+       and exists (select 1 from public.issued_accounts i where i.profile_id = old.id) then
+      raise exception using errcode = 'P0001',
+        message = '발급받은 아이디는 변경할 수 없습니다.';
+    end if;
+
+    if old.name is not null and new.name is distinct from old.name then
+      raise exception using errcode = 'P0001',
+        message = '이름, 생년월일, 성별은 변경할 수 없습니다.';
+    end if;
+
+    if old.birth_date is not null and new.birth_date is distinct from old.birth_date then
+      raise exception using errcode = 'P0001',
+        message = '이름, 생년월일, 성별은 변경할 수 없습니다.';
+    end if;
+
+    if old.gender is not null and new.gender is distinct from old.gender then
+      raise exception using errcode = 'P0001',
+        message = '이름, 생년월일, 성별은 변경할 수 없습니다.';
+    end if;
+
+    if old.birth_date is null and new.birth_date is not null
+       and coalesce(current_setting('app.member_type_set_via_rpc', true), '') <> 'on' then
+      if new.member_type is distinct from 'student' then
+        raise exception using errcode = 'WC160',
+          message = 'birth_date_student_only';
+      end if;
+
+      if new.birth_date >= public.fn_local_date(now(), new.time_zone) then
+        raise exception using errcode = 'WC159',
+          message = 'birth_date_not_past';
+      end if;
+
+      select max(iv.verified_at) into v_verified_at
+        from public.identity_verifications iv
+       where iv.user_id = new.id
+         and iv.purpose = 'under14_guardian'
+         and iv.status = 'verified';
+
+      if v_verified_at is not null
+         and public.fn_age_14_reached(new.birth_date, public.fn_local_date(v_verified_at, new.time_zone)) then
+        raise exception using errcode = 'WC161',
+          message = 'birth_date_not_under14';
+      end if;
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
