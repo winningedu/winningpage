@@ -49,7 +49,6 @@ import {
   resetPasswordByPhoneBody,
   type resetPasswordResponseSchema,
 } from "@winning/shared/account/reset-password-by-phone.js";
-import { isSyntheticEmail } from "@winning/shared/auth/synthetic-email.js";
 import type { z } from "zod";
 import { toHyphenated } from "#api/_lib/account/toHyphenated.js";
 import { createLoginAuthClient } from "#api/_lib/auth/login.js";
@@ -89,6 +88,7 @@ interface ProfileMatch {
   member_type: string | null;
   role: string | null;
   tenants: { name: string } | null;
+  issued_accounts?: unknown;
 }
 
 export type ResetTarget =
@@ -164,12 +164,13 @@ async function findAllAccountsByPhone(
 }
 
 const CANDIDATE_COLUMNS =
-  "id, email, username, member_type, role, tenants!profiles_tenant_id_fkey(name)";
+  "id, email, username, member_type, role, tenants!profiles_tenant_id_fkey(name), issued_accounts(profile_id)";
 
 /**
  * 조회한 프로필에서 휴대폰 경로로 바꿀 수 있는 계정만 남긴다. 관리자(profiles.role 이 admin 이거나 admin_members 에
  * 있는 직원, 상태 무관)는 member_type 이 있어도 뺀다. member_type 이 없는 계정은 가입이 끝나지 않아 뺀다.
- * 선생님이 아닌 계정의 합성 이메일(발급 계정)은 빈 이메일과 같게 본다. 번호를 확인한 적이 없는 계정이라 바꾸지 않는다.
+ * 발급 계정(issued_accounts 행이 있음)은 번호를 확인한 적이 없어 바꾸지 않는다. 이메일은 회원이 Auth 에서 바꿀 수 있어
+ * 이메일 모양으로 가리지 않는다.
  */
 async function toCandidates(
   supabase: SupabaseClient,
@@ -197,7 +198,7 @@ async function toCandidates(
           !isAdmin(row) &&
           row.member_type &&
           row.email &&
-          (row.member_type === "teacher" || !isSyntheticEmail(row.email)),
+          [row.issued_accounts ?? []].flat().length === 0,
       )
       .map((row) => ({
         id: row.id,

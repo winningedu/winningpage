@@ -13,7 +13,7 @@
 // 정보와 "이 번호를 학부모 번호로 등록한 계정이 있다"는 정보가 응답 하나에
 // 뒤섞여 오해를 준다.
 //
-// 발급 계정(이메일이 없거나 합성 주소)은 결과에 넣지 않는다. 이런 행을 먼저 뺀 뒤에 본인 번호와 학부모 번호를
+// 발급 계정(issued_accounts 행이 있음)은 결과에 넣지 않는다. 이런 행을 먼저 뺀 뒤에 본인 번호와 학부모 번호를
 // 고르므로, 학부모를 발급해도 그 번호로 가입한 기존 학생이 그대로 나온다.
 //
 // 인증 필수(로그인 아님, 휴대폰 인증)
@@ -39,7 +39,6 @@ import {
   findAccountByPhoneBody,
   type findAccountByPhoneResponseSchema,
 } from "@winning/shared/account/find-account-by-phone.js";
-import { isSyntheticEmail } from "@winning/shared/auth/synthetic-email.js";
 import type { z } from "zod";
 import { toHyphenated } from "#api/_lib/account/toHyphenated.js";
 import { publicFactory } from "#api/_lib/hono/factory.js";
@@ -56,6 +55,7 @@ interface ProfileMatch {
   username: string | null;
   member_type: string | null;
   tenants: { name: string } | null;
+  issued_accounts?: unknown;
 }
 
 // verify-phone-code가 verified_at을 찍은 뒤 이 창 안에서만 조회를 허용한다.
@@ -89,17 +89,12 @@ function maskUsername(username: string): string {
   return username.slice(0, 3) + "*".repeat(Math.max(username.length - 3, 0));
 }
 
-/** 결과에 쓸 이메일. 선생님이 아닌 계정의 합성 주소(발급 계정)는 빈 값과 같다. */
-function contactEmail(row: ProfileMatch): string | null {
-  if (row.member_type !== "teacher" && isSyntheticEmail(row.email)) return null;
-  return row.email;
-}
-
-/** 이메일도 선생님 아이디도 없는 행은 보여 줄 것이 없어, 번호를 고르기 전에 뺀다. */
+/** 보여 줄 것이 없는 행을 번호를 고르기 전에 뺀다. 발급 계정과, 이메일도 선생님 아이디도 없는 계정이다. */
 function showable(rows: ProfileMatch[] | null): ProfileMatch[] {
   return (rows ?? []).filter(
     (row) =>
-      contactEmail(row) || (row.member_type === "teacher" && row.username),
+      [row.issued_accounts ?? []].flat().length === 0 &&
+      (row.email || (row.member_type === "teacher" && row.username)),
   );
 }
 
@@ -178,7 +173,7 @@ export const findAccountByPhone = publicFactory
       supabase
         .from("profiles")
         .select(
-          "email, username, member_type, tenants!profiles_tenant_id_fkey(name)",
+          "email, username, member_type, tenants!profiles_tenant_id_fkey(name), issued_accounts(profile_id)",
         )
         .not("member_type", "is", null)
         .or(`phone.eq.${phone},phone.eq.${hyphenated}`)
@@ -188,7 +183,7 @@ export const findAccountByPhone = publicFactory
       supabase
         .from("profiles")
         .select(
-          "email, username, member_type, tenants!profiles_tenant_id_fkey(name)",
+          "email, username, member_type, tenants!profiles_tenant_id_fkey(name), issued_accounts(profile_id)",
         )
         .not("member_type", "is", null)
         .or(`guardian_phone.eq.${phone},guardian_phone.eq.${hyphenated}`)
@@ -213,7 +208,7 @@ export const findAccountByPhone = publicFactory
     }
 
     const emails = matches
-      .map(contactEmail)
+      .map((row) => row.email)
       .filter((email): email is string => Boolean(email));
 
     const [firstEmail] = emails;
@@ -232,9 +227,8 @@ export const findAccountByPhone = publicFactory
         const tenantName = row.tenants?.name ?? null;
         if (row.member_type === "teacher" && row.username)
           return [{ maskedId: maskUsername(row.username), tenantName }];
-        const email = contactEmail(row);
-        if (!email) return [];
-        return [{ maskedEmail: maskEmail(email), tenantName }];
+        if (!row.email) return [];
+        return [{ maskedEmail: maskEmail(row.email), tenantName }];
       }),
       via,
     } satisfies Response);

@@ -5,7 +5,7 @@
 // 핸들러 테스트용 메모리 Supabase 가짜. 실제 쿼리 빌더처럼 필터를 적용해서,
 // 테스트가 "어떤 필터를 걸었는지"가 아니라 "그 결과 어떤 행이 보이는지"로
 // 동작을 검증하게 한다. 필요한 만큼만 지원한다(select, eq, is, not, or, order,
-// limit, maybeSingle, update, rpc, delete, auth.admin.updateUserById, tenants!profiles_tenant_id_fkey(name) 임베드).
+// limit, maybeSingle, update, rpc, delete, auth.admin.updateUserById, tenants!profiles_tenant_id_fkey(name), issued_accounts(profile_id) 임베드).
 
 type Row = Record<string, unknown>;
 type Filter = (row: Row) => boolean;
@@ -43,6 +43,7 @@ class Query {
   private single = false;
   private patch: Row | null = null;
   private embedTenant = false;
+  private embedIssued = false;
   private ambiguousEmbed = false;
   private returnUpdated = false;
   private deleting = false;
@@ -60,6 +61,7 @@ class Query {
     // profiles 와 tenants 는 FK 가 둘이라 힌트 없는 임베드는 PostgREST 가 PGRST201 로 거부한다.
     this.ambiguousEmbed = /tenants\(/.test(cols);
     this.embedTenant = /tenants!profiles_tenant_id_fkey\(/.test(cols);
+    this.embedIssued = /issued_accounts\(/.test(cols);
     return this;
   }
   update(patch: Row) {
@@ -145,6 +147,14 @@ class Query {
       rows = rows.map((r) => ({
         ...r,
         tenants: tenants.find((t) => t.id === r.tenant_id) ?? null,
+      }));
+    }
+    // issued_accounts 는 profile_id 가 PK 라 PostgREST 가 객체 하나 또는 null 로 준다.
+    if (this.embedIssued) {
+      const issued = this.db.tables.issued_accounts ?? [];
+      rows = rows.map((r) => ({
+        ...r,
+        issued_accounts: issued.find((i) => i.profile_id === r.id) ?? null,
       }));
     }
     return { data: this.single ? (rows[0] ?? null) : rows, error: null };

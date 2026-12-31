@@ -147,9 +147,14 @@ describe("find-account-by-phone 발급 계정", () => {
     tenant_id: null,
   });
 
+  beforeEach(() => {
+    db.tables.issued_accounts = [{ profile_id: "p10" }];
+  });
+
   test.each([
     ["이메일이 비어 있는", null],
     ["합성 이메일이 든", "wp27abcd@teacher.schoolmentor.kr"],
+    ["이메일을 직접 바꾼", "changed@example.com"],
   ])(
     "%s 발급 학부모가 있어도 그 번호로 가입한 기존 학생을 찾는다",
     async (_name, email) => {
@@ -167,8 +172,8 @@ describe("find-account-by-phone 발급 계정", () => {
     },
   );
 
-  test("합성 이메일을 가진 발급 계정만 있으면 found false 다", async () => {
-    db.tables.profiles = [issued("WP27ABCD@teacher.schoolmentor.kr")];
+  test("발급 계정만 있으면 found false 다", async () => {
+    db.tables.profiles = [issued("changed@example.com")];
 
     const res = await find();
 

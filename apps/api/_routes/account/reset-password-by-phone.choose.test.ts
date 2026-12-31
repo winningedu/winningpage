@@ -506,17 +506,27 @@ describe("reset-password-by-phone 발급 계정", () => {
     tenant_id: null,
   };
 
-  test("합성 이메일이 든 계정만 있으면 found false 이고 바꾸지 않는다", async () => {
-    db.tables.profiles = [{ ...issued }];
-
-    const res = await reset();
-    const chosen = await reset({ accountId: "issued" });
-
-    expect(res.body).toMatchObject({ found: false });
-    expect(chosen.body).toMatchObject({ code: "account_not_found" });
-    expect(db.passwordUpdates).toEqual([]);
-    expect(verification()?.consumed_at).toBeNull();
+  beforeEach(() => {
+    db.tables.issued_accounts = [{ profile_id: "issued" }];
   });
+
+  test.each([
+    ["합성 이메일 그대로인", SYNTHETIC],
+    ["이메일을 직접 바꾼", "changed@example.com"],
+  ])(
+    "%s 발급 계정만 있으면 found false 이고 바꾸지 않는다",
+    async (_n, email) => {
+      db.tables.profiles = [{ ...issued, email }];
+
+      const res = await reset();
+      const chosen = await reset({ accountId: "issued" });
+
+      expect(res.body).toMatchObject({ found: false });
+      expect(chosen.body).toMatchObject({ code: "account_not_found" });
+      expect(db.passwordUpdates).toEqual([]);
+      expect(verification()?.consumed_at).toBeNull();
+    },
+  );
 
   test("발급 학부모를 빼고 그 번호로 가입한 기존 학생만 고를 수 있다", async () => {
     db.tables.profiles = [
