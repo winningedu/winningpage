@@ -170,6 +170,29 @@ describe("POST /api/console/teachers/import-preview", () => {
       ).toEqual(["new", "class_duplicate"]);
     });
 
+    test("모든 행이 다학년이어도 이미 있는 다학년 학급의 담임과 견준다", async () => {
+      const same = await post({
+        rows: [row({ grade: "", className: "A" })],
+      });
+      const other = await post({
+        rows: [
+          row({
+            name: "박교사",
+            phone: "010-7777-8888",
+            grade: "다학년",
+            className: "A",
+          }),
+        ],
+      });
+
+      expect(
+        importPreviewResponseSchema.parse(same.body).rows[0]?.verdict,
+      ).toBe("same");
+      expect(
+        importPreviewResponseSchema.parse(other.body).rows[0]?.verdict,
+      ).toBe("changed");
+    });
+
     test("다학년 학급이 아닌 이름은 지금처럼 그 학년의 학급과 견준다", async () => {
       kit.state.rows.classes = () => [
         { id: "c-g", grade: "고1", group_id: null, name: "B" },

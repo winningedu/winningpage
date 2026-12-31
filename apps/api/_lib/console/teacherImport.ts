@@ -113,6 +113,7 @@ async function loadJudgeContext(
   phones: string[],
   names: string[],
   grades: string[],
+  hasClassName: boolean,
 ): Promise<JudgeContext> {
   // 서로 기대지 않는 읽기 넷을 함께 시작하고, 확인은 원래 순서대로 해서 먼저 실패한 읽기의 오류가 나오게 한다.
   const tenantRead = startEarly(
@@ -159,7 +160,8 @@ async function loadJudgeContext(
   const classIdByKey = new Map<string, string>();
   const mixedClassIdByKey = new Map<string, string>();
   const holderByClassId = new Map<string, ExistingTeacher>();
-  if (grades.length > 0) {
+  // 다학년 행은 학년 칸이 비어도 학급을 가리키므로 반 이름이 있으면 학급을 읽는다.
+  if (hasClassName) {
     const { data: classes, error: classError } = await admin
       .from("classes")
       .select("id, grade, group_id, name")
@@ -384,6 +386,7 @@ async function judgeAll(
     rows.map((r) => normalizePhone(r.phone)),
     rows.map((r) => r.name.trim()).filter((n) => n !== ""),
     [...new Set(rowGrades)],
+    rows.some((r) => r.className.trim() !== ""),
   );
   return judgeRows(rows, context);
 }
