@@ -1,5 +1,5 @@
 import { formatDate, formatDateTimeDotted } from "@winning/core/time/format.js";
-import type { FieldOption } from "@/pages/admin/types";
+import type { BooleanLabels, FieldOption } from "@/pages/admin/types";
 
 // CONFIGS 필드/컬럼이 공유하는 select 옵션 형태 — 문자열 그대로거나 {value,label}.
 // column.type/field.type은 이 저장소 전체 CONFIGS(다른 배치 소유분 포함)가 쓰는
@@ -11,12 +11,14 @@ interface CsvColumn {
   key: string;
   label: string;
   type?: CellType;
+  booleanLabels?: BooleanLabels;
 }
 
 export function formatValue(
   value: unknown,
   type?: CellType,
   options?: FieldOption[],
+  booleanLabels?: BooleanLabels,
 ): string {
   if (value === null || value === undefined || value === "") return "-";
 
@@ -26,6 +28,10 @@ export function formatValue(
         option && typeof option === "object" && option.value === value,
     );
     if (matched && typeof matched === "object") return matched.label;
+  }
+
+  if (booleanLabels && typeof value === "boolean") {
+    return value ? booleanLabels.on : booleanLabels.off;
   }
 
   if (type === "boolean") return value ? "사용" : "미사용";
@@ -81,8 +87,9 @@ function csvEscape(value: unknown): string {
 }
 
 // 계좌번호처럼 숫자로만 된 글자는 Excel 이 숫자로 읽어 앞자리 0 을 지운다. 따옴표 안에서 앞에 탭을 붙여 글자로 읽힌다(REV-01#18).
-function csvCell(value: unknown, type?: CellType): string {
-  const text = formatValue(value, type);
+function csvCell(value: unknown, column: Omit<CsvColumn, "label">): string {
+  const { type, booleanLabels } = column;
+  const text = formatValue(value, type, undefined, booleanLabels);
   return type === "digits" && /^\d+$/.test(text)
     ? `"\t${text}"`
     : csvEscape(text);
@@ -97,13 +104,13 @@ export function csvHeader(columns: Pick<CsvColumn, "label">[]): string {
 // 줄 문자열로 접어 모은다(43k행 × 30컬럼을 통째로 메모리에 쌓지 않기 위해).
 export function csvBody(
   rows: Record<string, unknown>[],
-  columns: Pick<CsvColumn, "key" | "type">[],
+  columns: Pick<CsvColumn, "key" | "type" | "booleanLabels">[],
 ): string {
   // CSV는 표시용이 아니라 데이터 교환용이다 — column.options를 넘기지 마라.
   // 라벨(수시/정시)로 내보내면 Supabase 재업로드 시 category CHECK 제약을 위반한다.
   return rows
     .map((row) =>
-      columns.map((column) => csvCell(row[column.key], column.type)).join(","),
+      columns.map((column) => csvCell(row[column.key], column)).join(","),
     )
     .join("\n");
 }
