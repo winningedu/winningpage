@@ -6,6 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import Notice from "@/pages/console/Notice";
 import { readTeacherFile } from "@/pages/console/teachers/teacherFile";
+import { useIsAcademy } from "@/pages/console/useConsoleMe";
 
 interface ExcelUploadProps {
   text: string;
@@ -22,6 +23,7 @@ export default function ExcelUpload({
   onText,
   onUpload,
 }: ExcelUploadProps) {
+  const academy = useIsAcademy();
   const inputRef = useRef<HTMLInputElement>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [over, setOver] = useState(false);
@@ -53,9 +55,11 @@ export default function ExcelUpload({
             양식 내려받기(.xlsx)
           </a>
           <p className="text-app-label text-ink-sub">
-            양식 5칸: 선생님 이름, 전화번호, 학년, 그룹, 반. 학년은 중1~고3 중
-            하나, 반은 3 또는 A처럼 '반' 글자 없이 적어요. 예시 2행이 들어
-            있어요
+            {`양식 5칸: 선생님 이름, 전화번호, 학년, 그룹, 반. ${
+              academy
+                ? "학년은 중1~고3 중 하나 또는 다학년으로 적고, 비워 두면 다학년으로 등록돼요. 반은"
+                : "학년은 중1~고3 중 하나, 반은"
+            } 3 또는 A처럼 '반' 글자 없이 적어요. 예시 2행이 들어 있어요`}
           </p>
         </div>
       </section>

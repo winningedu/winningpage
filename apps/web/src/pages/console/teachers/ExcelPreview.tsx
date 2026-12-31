@@ -15,13 +15,14 @@ import Notice from "@/pages/console/Notice";
 import {
   type ApplyMode,
   isErrorVerdict,
-  REASON_LABEL,
   type Reason,
+  reasonLabel,
   VERDICT_LABEL,
   type Verdict,
 } from "@/pages/console/teachers/excelImport";
 import type { TeacherFileRow } from "@/pages/console/teachers/types";
 import type { ChipTone } from "@/pages/console/types";
+import { useIsAcademy } from "@/pages/console/useConsoleMe";
 
 interface ExcelPreviewProps {
   rows: TeacherFileRow[];
@@ -59,6 +60,7 @@ export default function ExcelPreview({
   onApply,
   onCancel,
 }: ExcelPreviewProps) {
+  const academy = useIsAcademy();
   const errors = verdicts.filter(isErrorVerdict).length;
   const applicable = verdicts.filter(
     (v) =>
@@ -108,7 +110,7 @@ export default function ExcelPreview({
                       key={reason}
                       className="text-app-caption text-ink-danger"
                     >
-                      {REASON_LABEL[reason]}
+                      {reasonLabel(reason, academy)}
                     </p>
                   ))}
                 </TableCell>

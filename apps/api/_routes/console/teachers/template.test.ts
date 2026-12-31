@@ -40,7 +40,7 @@ describe("W15 teacher-roster.xlsx", () => {
     expect(rows[2]).toEqual(["임채원", "010-4321-8765", "고1", "ACE1", "A"]);
   });
 
-  test("columns carry data validation: 학년 list of six grades, 반 custom rule (no 반 character), 전화번호 text format", () => {
+  test("columns carry data validation: 학년 list of six grades and 다학년 with an academy-only input prompt, 반 custom rule (no 반 character), 전화번호 text format", () => {
     const xml = execFileSync(
       "unzip",
       ["-p", TEMPLATE, "xl/worksheets/sheet1.xml"],
@@ -53,7 +53,11 @@ describe("W15 teacher-roster.xlsx", () => {
       rules.find((r) => r.includes(`sqref="${sqref}"`)) ?? "";
 
     expect(rule("C2:C500")).toContain('type="list"');
-    expect(rule("C2:C500")).toContain("중1,중2,중3,고1,고2,고3");
+    expect(rule("C2:C500")).toContain(
+      '<formula1>"중1,중2,중3,고1,고2,고3,다학년"</formula1>',
+    );
+    expect(rule("C2:C500")).toContain('showInputMessage="1"');
+    expect(rule("C2:C500")).toContain("다학년은 학원만");
     expect(rule("E2:E500")).toContain('type="custom"');
     expect(rule("E2:E500")).toContain(
       '<formula1>ISERROR(SEARCH("반",E2))</formula1>',

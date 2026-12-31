@@ -170,6 +170,29 @@ describe("POST /api/console/teachers/import-preview", () => {
       ).toEqual(["new", "class_duplicate"]);
     });
 
+    test("모든 행이 다학년이어도 이미 있는 다학년 학급의 담임과 견준다", async () => {
+      const same = await post({
+        rows: [row({ grade: "", className: "A" })],
+      });
+      const other = await post({
+        rows: [
+          row({
+            name: "박교사",
+            phone: "010-7777-8888",
+            grade: "다학년",
+            className: "A",
+          }),
+        ],
+      });
+
+      expect(
+        importPreviewResponseSchema.parse(same.body).rows[0]?.verdict,
+      ).toBe("same");
+      expect(
+        importPreviewResponseSchema.parse(other.body).rows[0]?.verdict,
+      ).toBe("changed");
+    });
+
     test("다학년 학급이 아닌 이름은 지금처럼 그 학년의 학급과 견준다", async () => {
       kit.state.rows.classes = () => [
         { id: "c-g", grade: "고1", group_id: null, name: "B" },
@@ -295,6 +318,127 @@ describe("POST /api/console/teachers/import-preview", () => {
       expect(
         importPreviewResponseSchema.parse(good.body).rows.map((x) => x.verdict),
       ).toEqual(["new", "new", "new", "new"]);
+    });
+  });
+
+  describe("학원의 다학년 칸: '다학년' 이나 빈 학년 칸에 반이 있으면 다학년 학급이다", () => {
+    beforeEach(() => {
+      kit.state.rows.tenants = () => ({
+        org_type: "사기업",
+        school_year: 2026,
+      });
+    });
+
+    const judged = async (rows: Record<string, string>[]) =>
+      importPreviewResponseSchema.parse((await post({ rows })).body).rows;
+
+    test.each(["다학년", " 다 학년 ", ""])(
+      "학년 '%s' 은 유효하다",
+      async (grade) => {
+        expect(await judged([row({ grade })])).toEqual([
+          { index: 0, verdict: "new" },
+        ]);
+      },
+    );
+
+    test("그 밖의 글은 학년 오류, 반 없는 '다학년' 은 반 오류이다", async () => {
+      expect(
+        await judged([
+          row({ grade: "고4" }),
+          row({ grade: "다학년", className: "" }),
+        ]),
+      ).toEqual([
+        { index: 0, verdict: "format_error", reasons: ["grade"] },
+        { index: 1, verdict: "format_error", reasons: ["class"] },
+      ]);
+    });
+
+    test("학교는 '다학년' 과 빈 학년 칸이 학년 오류이다", async () => {
+      kit.state.rows.tenants = () => ({ org_type: "학교", school_year: 2026 });
+
+      expect(
+        await judged([row({ grade: "다학년" }), row({ grade: "" })]),
+      ).toEqual([
+        { index: 0, verdict: "format_error", reasons: ["grade"] },
+        { index: 1, verdict: "format_error", reasons: ["grade"] },
+      ]);
+    });
+  });
+
+  describe("학원의 다학년 학급과 학년 학급의 이름이 겹치면 만들 수 없다(mixed_class_conflict)", () => {
+    const conflict = (index: number) => ({
+      index,
+      verdict: "format_error",
+      reasons: ["mixed_class_conflict"],
+    });
+    const second = (over: Record<string, string>) =>
+      row({ name: "이교사", phone: "010-3333-4444", ...over });
+    const judged = async (rows: Record<string, string>[]) =>
+      importPreviewResponseSchema.parse((await post({ rows })).body).rows;
+
+    beforeEach(() => {
+      kit.state.rows.tenants = () => ({
+        org_type: "사기업",
+        school_year: 2026,
+      });
+    });
+
+    test("이번 학년도에 같은 그룹과 이름의 학년 학급이 있는 다학년 행", async () => {
+      kit.state.rows.classes = () => [
+        { id: "c-g", grade: "고1", group_id: null, name: "A" },
+      ];
+
+      expect(
+        await judged([
+          row({ grade: "다학년", className: "a" }),
+          second({ grade: "", className: "B" }),
+        ]),
+      ).toEqual([conflict(0), { index: 1, verdict: "new" }]);
+    });
+
+    test("파일 안에서 다학년과 학년으로 갈리는 행은 모두, 그룹이 다르면 상관없다", async () => {
+      kit.state.rows.class_groups = () => [{ id: "g1", name: "ACE" }];
+
+      expect(
+        await judged([
+          row({ grade: "고1", className: "A" }),
+          second({ grade: "", className: "A" }),
+          row({
+            name: "박교사",
+            phone: "010-7777-8888",
+            group: "ACE",
+            className: "A",
+          }),
+        ]),
+      ).toEqual([conflict(0), conflict(1), { index: 2, verdict: "new" }]);
+    });
+
+    test("이미 다학년 학급이 있으면 학년 행도 그 학급으로 가고 뒤 행은 학급 중복이다", async () => {
+      kit.state.rows.classes = () => [
+        { id: "c-m", grade: null, group_id: null, name: "A" },
+      ];
+
+      expect(
+        await judged([
+          row({ grade: "고1", className: "A" }),
+          second({ grade: "", className: "A" }),
+        ]),
+      ).toEqual([
+        { index: 0, verdict: "new" },
+        { index: 1, verdict: "class_duplicate" },
+      ]);
+    });
+
+    test("다른 오류로 빠지는 행은 겹침에 넣지 않는다", async () => {
+      expect(
+        await judged([
+          row({ grade: "고1", className: "A" }),
+          second({ name: "", grade: "", className: "A" }),
+        ]),
+      ).toEqual([
+        { index: 0, verdict: "new" },
+        { index: 1, verdict: "format_error", reasons: ["name"] },
+      ]);
     });
   });
 

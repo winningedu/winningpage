@@ -544,3 +544,111 @@ describe("W15 적용", () => {
     ).toBeTruthy();
   });
 });
+
+describe("W15 학원의 다학년", () => {
+  const academyMe = {
+    ...adminMe,
+    tenant: { ...adminMe.tenant, orgType: "캠퍼스" },
+  };
+
+  const upload = async (text: string) => {
+    renderRoutes(routes, "/teacher/teachers/excel");
+    await screen.findByText("1. 양식 내려받기");
+    paste(text);
+    fireEvent.click(screen.getByRole("button", { name: "올리기" }));
+    await screen.findByText("3. 행 판정 미리보기");
+  };
+
+  it("비워 둔 학년 칸도 다학년 행은 미리보기와 안내 파일에 '다학년' 으로 보인다", async () => {
+    stubPage({
+      "GET /api/console/me": { body: academyMe },
+      [PREVIEW]: { body: verdictsBody("new", "new", "new") },
+      [IMPORT]: {
+        body: {
+          runId: "run-1",
+          replayed: false,
+          counts: {
+            total: 3,
+            created: 1,
+            updated: 0,
+            accounts: 1,
+            errors: 0,
+            skipped: 0,
+          },
+          rows: [],
+          accounts: [
+            {
+              loginId: "SM26HB83K7MPQ2",
+              tempPassword: "Ab3!xYz9Qk",
+              rowIndexes: [0],
+              sendStatus: "sent",
+            },
+          ],
+        },
+      },
+    });
+
+    await upload(
+      "박지훈\t010-1234-5678\t\t\tA\n최유나\t010-1111-2222\t다 학년\t\tB\n정하나\t010-3333-4444\t\t\t",
+    );
+
+    const cells = screen
+      .getAllByRole("row")
+      .slice(1)
+      .map((r) => within(r).getAllByRole("cell")[3]?.textContent);
+    expect(cells).toEqual(["다학년", "다학년", ""]);
+    fireEvent.click(screen.getByRole("button", { name: "적용" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "안내 파일 내려받기" }),
+    );
+    await waitFor(() =>
+      expect(mocks.download).toHaveBeenCalledWith([
+        expect.objectContaining({ grade: "다학년", className: "A" }),
+      ]),
+    );
+  });
+
+  it("학교는 빈 학년 칸을 적은 그대로 보인다", async () => {
+    stubPage({ [PREVIEW]: { body: verdictsBody("format_error") } });
+
+    await upload("박지훈\t010-1234-5678\t\t\tA");
+
+    expect(
+      within(screen.getAllByRole("row")[1] as HTMLElement).getAllByRole(
+        "cell",
+      )[3]?.textContent,
+    ).toBe("");
+  });
+
+  it("학원의 올리기 안내와 학년 오류 문구는 다학년을 알려 준다", async () => {
+    stubPage({
+      "GET /api/console/me": { body: academyMe },
+      [PREVIEW]: {
+        body: {
+          rows: [{ index: 0, verdict: "format_error", reasons: ["grade"] }],
+        },
+      },
+    });
+    renderRoutes(routes, "/teacher/teachers/excel");
+
+    expect(
+      await screen.findByText(
+        "양식 5칸: 선생님 이름, 전화번호, 학년, 그룹, 반. 학년은 중1~고3 중 하나 또는 다학년으로 적고, 비워 두면 다학년으로 등록돼요. 반은 3 또는 A처럼 '반' 글자 없이 적어요. 예시 2행이 들어 있어요",
+      ),
+    ).toBeTruthy();
+    paste("박지훈\t010-1234-5678\t고4\t\tA");
+    fireEvent.click(screen.getByRole("button", { name: "올리기" }));
+
+    expect(
+      await screen.findByText(
+        '1행 박지훈: 학년 "고4"는 중1~고3 중 하나 또는 다학년으로 적어요. 비워 두면 다학년으로 등록돼요',
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    expect(
+      await screen.findByText(
+        "학년은 중1~고3 중 하나 또는 다학년으로 적어요. 비워 두면 다학년으로 등록돼요",
+      ),
+    ).toBeTruthy();
+  });
+});

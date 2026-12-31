@@ -64,6 +64,8 @@ interface JudgeContext {
   classIdByKey: Map<string, string>;
   /** 학년 없는 다학년 학급(학원): `${그룹id 또는 빈 문자열}|${반 이름 소문자}` 에서 학급 id. */
   mixedClassIdByKey: Map<string, string>;
+  /** 이번 학년도 학년 학급의 `${그룹id 또는 빈 문자열}|${반 이름 소문자}`. */
+  gradedClassKeys: Set<string>;
   holderByClassId: Map<string, ExistingTeacher>;
 }
 
@@ -71,11 +73,14 @@ interface PreparedLine {
   index: number;
   name: string;
   phone: string;
-  grade: string;
+  /** 다학년 학급 행이면 null. */
+  grade: string | null;
   className: string;
   groupId: string | null;
   classKey: string | null;
   classId: string | null;
+  /** 반이 있는 행의 `${그룹id 또는 빈 문자열}|${반 이름 소문자}`(학년과 무관). */
+  nameKey: string | null;
 }
 
 type ImportResult =
@@ -100,6 +105,8 @@ function classKeyOf(grade: string, groupId: string | null, name: string) {
 const mixedKeyOf = (groupId: string | null, name: string) =>
   `${groupId ?? ""}|${name.toLowerCase()}`;
 
+const isMixedToken = (cell: string) => cell.replace(/\s/g, "") === "다학년";
+
 function normalizePhone(raw: string): string {
   return raw.replace(/\D/g, "");
 }
@@ -110,6 +117,7 @@ async function loadJudgeContext(
   phones: string[],
   names: string[],
   grades: string[],
+  hasClassName: boolean,
 ): Promise<JudgeContext> {
   // 서로 기대지 않는 읽기 넷을 함께 시작하고, 확인은 원래 순서대로 해서 먼저 실패한 읽기의 오류가 나오게 한다.
   const tenantRead = startEarly(
@@ -155,8 +163,10 @@ async function loadJudgeContext(
 
   const classIdByKey = new Map<string, string>();
   const mixedClassIdByKey = new Map<string, string>();
+  const gradedClassKeys = new Set<string>();
   const holderByClassId = new Map<string, ExistingTeacher>();
-  if (grades.length > 0) {
+  // 다학년 행은 학년 칸이 비어도 학급을 가리키므로 반 이름이 있으면 학급을 읽는다.
+  if (hasClassName) {
     const { data: classes, error: classError } = await admin
       .from("classes")
       .select("id, grade, group_id, name")
@@ -167,8 +177,10 @@ async function loadJudgeContext(
     for (const c of classRows) {
       if (c.grade === null) {
         mixedClassIdByKey.set(mixedKeyOf(c.group_id, c.name), c.id);
-      } else if (grades.includes(c.grade)) {
-        classIdByKey.set(classKeyOf(c.grade, c.group_id, c.name), c.id);
+      } else {
+        gradedClassKeys.add(mixedKeyOf(c.group_id, c.name));
+        if (grades.includes(c.grade))
+          classIdByKey.set(classKeyOf(c.grade, c.group_id, c.name), c.id);
       }
     }
 
@@ -227,11 +239,40 @@ async function loadJudgeContext(
     phonesByName,
     classIdByKey,
     mixedClassIdByKey,
+    gradedClassKeys,
     holderByClassId,
   };
 }
 
-/** 형식, 그룹, 전화번호, 학급 중복 순으로 본다. 학급 중복은 앞선 오류 행을 뺀 행끼리 비교한다. */
+/**
+ * 다학년 행이 있는 그룹과 반 이름이 학년 학급(이번 학년도 또는 파일 안)과 겹치면 다학년 학급을 만들 수 없어(WC105) 그 행 모두를
+ * 형식 오류로 바꾼다. 이미 다학년 학급이 있으면 행이 그 학급으로 가므로 겹침이 아니다.
+ */
+function flagMixedConflicts(
+  prepared: PreparedLine[],
+  context: JudgeContext,
+  verdicts: ImportVerdict[],
+  reasons: ImportReason[][],
+) {
+  const lines = prepared.filter(
+    (row) =>
+      verdicts[row.index] === "new" &&
+      row.nameKey !== null &&
+      !context.mixedClassIdByKey.has(row.nameKey),
+  );
+  const mixedKeys = new Set<string | null>();
+  const gradedKeys = new Set<string | null>(context.gradedClassKeys);
+  for (const row of lines) {
+    (row.grade === null ? mixedKeys : gradedKeys).add(row.nameKey);
+  }
+  for (const row of lines) {
+    if (!mixedKeys.has(row.nameKey) || !gradedKeys.has(row.nameKey)) continue;
+    verdicts[row.index] = "format_error";
+    reasons[row.index] = ["mixed_class_conflict"];
+  }
+}
+
+/** 형식, 그룹, 전화번호, 다학년 학급 겹침, 학급 중복 순으로 본다. 학급 중복은 앞선 오류 행을 뺀 행끼리 비교한다. */
 function judgeRows(
   rows: ImportRowInput[],
   context: JudgeContext,
@@ -251,25 +292,31 @@ function judgeRows(
     const grade = input.grade.trim();
     const className = input.className.trim();
     const group = input.group.trim();
+    const hasClass = grade !== "" || className !== "";
+    const normalizedClass = normalizeClassName(className);
+    // 결정 118: 학년은 중1~고3 여섯 값, 반은 비거나 0 뿐인 값만 막는다. 선생님 엑셀도 학교가 아닌 기관은 다학년과 빈 학년 칸을
+    // 받는다(2026-12-31).
+    const mixed =
+      context.orgType !== "학교" &&
+      hasClass &&
+      (grade === "" || isMixedToken(grade));
     const row: PreparedLine = {
       index,
       name,
       phone,
-      grade,
+      grade: mixed ? null : grade,
       className,
       groupId: null,
       classKey: null,
       classId: null,
+      nameKey: null,
     };
     prepared.push(row);
 
-    const hasClass = grade !== "" || className !== "";
-    const normalizedClass = normalizeClassName(className);
-    // 결정 118: 학년은 중1~고3 여섯 값만, 반은 비거나 0 뿐인 값만 막는다. 학교와 학원이 같다.
     const rowReasons: ImportReason[] = [];
     if (name === "") rowReasons.push("name");
     if (!MOBILE_PATTERN.test(phone)) rowReasons.push("phone");
-    if (hasClass && !GRADES.includes(grade)) rowReasons.push("grade");
+    if (hasClass && !mixed && !GRADES.includes(grade)) rowReasons.push("grade");
     if (hasClass && normalizedClass === "") rowReasons.push("class");
     if (!hasClass && group !== "") rowReasons.push("group_without_class");
     if (rowReasons.length > 0) {
@@ -305,13 +352,17 @@ function judgeRows(
       // 적용(fn_class_ensure)이 같은 그룹과 이름의 다학년 학급을 학년 학급보다 먼저 쓰므로 미리보기도 그렇게 맞춘다.
       const mixedKey = mixedKeyOf(row.groupId, normalizedClass);
       const mixedId = context.mixedClassIdByKey.get(mixedKey);
-      row.classKey = mixedId
-        ? `mixed|${mixedKey}`
-        : classKeyOf(grade, row.groupId, normalizedClass);
+      row.nameKey = mixedKey;
+      row.classKey =
+        row.grade === null || mixedId
+          ? `mixed|${mixedKey}`
+          : classKeyOf(grade, row.groupId, normalizedClass);
       row.classId = mixedId ?? context.classIdByKey.get(row.classKey) ?? null;
     }
     verdicts.push("new");
   }
+
+  flagMixedConflicts(prepared, context, verdicts, reasons);
 
   const seen = new Set<string>();
   for (const row of prepared) {
@@ -375,6 +426,7 @@ async function judgeAll(
     rows.map((r) => normalizePhone(r.phone)),
     rows.map((r) => r.name.trim()).filter((n) => n !== ""),
     [...new Set(rowGrades)],
+    rows.some((r) => r.className.trim() !== ""),
   );
   return judgeRows(rows, context);
 }
