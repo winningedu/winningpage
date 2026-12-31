@@ -2025,7 +2025,9 @@ export function AdminSectionRoute({ section }: { section: string }) {
 
               {!config.noCreate && !config.readOnly && (
                 <div className="mt-4 flex flex-wrap justify-end gap-2">
-                  {activeKey === "galleries" && <ColumnImportButton />}
+                  {activeKey === "galleries" && (
+                    <ColumnImportButton onImported={loadRows} />
+                  )}
                   <Button
                     size="lg"
                     className="shrink-0 whitespace-nowrap"
