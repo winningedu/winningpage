@@ -365,6 +365,83 @@ describe("POST /api/console/teachers/import-preview", () => {
     });
   });
 
+  describe("학원의 다학년 학급과 학년 학급의 이름이 겹치면 만들 수 없다(mixed_class_conflict)", () => {
+    const conflict = (index: number) => ({
+      index,
+      verdict: "format_error",
+      reasons: ["mixed_class_conflict"],
+    });
+    const second = (over: Record<string, string>) =>
+      row({ name: "이교사", phone: "010-3333-4444", ...over });
+    const judged = async (rows: Record<string, string>[]) =>
+      importPreviewResponseSchema.parse((await post({ rows })).body).rows;
+
+    beforeEach(() => {
+      kit.state.rows.tenants = () => ({
+        org_type: "사기업",
+        school_year: 2026,
+      });
+    });
+
+    test("이번 학년도에 같은 그룹과 이름의 학년 학급이 있는 다학년 행", async () => {
+      kit.state.rows.classes = () => [
+        { id: "c-g", grade: "고1", group_id: null, name: "A" },
+      ];
+
+      expect(
+        await judged([
+          row({ grade: "다학년", className: "a" }),
+          second({ grade: "", className: "B" }),
+        ]),
+      ).toEqual([conflict(0), { index: 1, verdict: "new" }]);
+    });
+
+    test("파일 안에서 다학년과 학년으로 갈리는 행은 모두, 그룹이 다르면 상관없다", async () => {
+      kit.state.rows.class_groups = () => [{ id: "g1", name: "ACE" }];
+
+      expect(
+        await judged([
+          row({ grade: "고1", className: "A" }),
+          second({ grade: "", className: "A" }),
+          row({
+            name: "박교사",
+            phone: "010-7777-8888",
+            group: "ACE",
+            className: "A",
+          }),
+        ]),
+      ).toEqual([conflict(0), conflict(1), { index: 2, verdict: "new" }]);
+    });
+
+    test("이미 다학년 학급이 있으면 학년 행도 그 학급으로 가고 뒤 행은 학급 중복이다", async () => {
+      kit.state.rows.classes = () => [
+        { id: "c-m", grade: null, group_id: null, name: "A" },
+      ];
+
+      expect(
+        await judged([
+          row({ grade: "고1", className: "A" }),
+          second({ grade: "", className: "A" }),
+        ]),
+      ).toEqual([
+        { index: 0, verdict: "new" },
+        { index: 1, verdict: "class_duplicate" },
+      ]);
+    });
+
+    test("다른 오류로 빠지는 행은 겹침에 넣지 않는다", async () => {
+      expect(
+        await judged([
+          row({ grade: "고1", className: "A" }),
+          second({ name: "", grade: "", className: "A" }),
+        ]),
+      ).toEqual([
+        { index: 0, verdict: "new" },
+        { index: 1, verdict: "format_error", reasons: ["name"] },
+      ]);
+    });
+  });
+
   test("행이 없거나 200개를 넘으면 400 이다", async () => {
     for (const rows of [[], Array.from({ length: 201 }, () => row())]) {
       const r = await post({ rows });

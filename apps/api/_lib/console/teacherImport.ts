@@ -64,6 +64,8 @@ interface JudgeContext {
   classIdByKey: Map<string, string>;
   /** 학년 없는 다학년 학급(학원): `${그룹id 또는 빈 문자열}|${반 이름 소문자}` 에서 학급 id. */
   mixedClassIdByKey: Map<string, string>;
+  /** 이번 학년도 학년 학급의 `${그룹id 또는 빈 문자열}|${반 이름 소문자}`. */
+  gradedClassKeys: Set<string>;
   holderByClassId: Map<string, ExistingTeacher>;
 }
 
@@ -77,6 +79,8 @@ interface PreparedLine {
   groupId: string | null;
   classKey: string | null;
   classId: string | null;
+  /** 반이 있는 행의 `${그룹id 또는 빈 문자열}|${반 이름 소문자}`(학년과 무관). */
+  nameKey: string | null;
 }
 
 type ImportResult =
@@ -159,6 +163,7 @@ async function loadJudgeContext(
 
   const classIdByKey = new Map<string, string>();
   const mixedClassIdByKey = new Map<string, string>();
+  const gradedClassKeys = new Set<string>();
   const holderByClassId = new Map<string, ExistingTeacher>();
   // 다학년 행은 학년 칸이 비어도 학급을 가리키므로 반 이름이 있으면 학급을 읽는다.
   if (hasClassName) {
@@ -172,8 +177,10 @@ async function loadJudgeContext(
     for (const c of classRows) {
       if (c.grade === null) {
         mixedClassIdByKey.set(mixedKeyOf(c.group_id, c.name), c.id);
-      } else if (grades.includes(c.grade)) {
-        classIdByKey.set(classKeyOf(c.grade, c.group_id, c.name), c.id);
+      } else {
+        gradedClassKeys.add(mixedKeyOf(c.group_id, c.name));
+        if (grades.includes(c.grade))
+          classIdByKey.set(classKeyOf(c.grade, c.group_id, c.name), c.id);
       }
     }
 
@@ -232,11 +239,40 @@ async function loadJudgeContext(
     phonesByName,
     classIdByKey,
     mixedClassIdByKey,
+    gradedClassKeys,
     holderByClassId,
   };
 }
 
-/** 형식, 그룹, 전화번호, 학급 중복 순으로 본다. 학급 중복은 앞선 오류 행을 뺀 행끼리 비교한다. */
+/**
+ * 다학년 행이 있는 그룹과 반 이름이 학년 학급(이번 학년도 또는 파일 안)과 겹치면 다학년 학급을 만들 수 없어(WC105) 그 행 모두를
+ * 형식 오류로 바꾼다. 이미 다학년 학급이 있으면 행이 그 학급으로 가므로 겹침이 아니다.
+ */
+function flagMixedConflicts(
+  prepared: PreparedLine[],
+  context: JudgeContext,
+  verdicts: ImportVerdict[],
+  reasons: ImportReason[][],
+) {
+  const lines = prepared.filter(
+    (row) =>
+      verdicts[row.index] === "new" &&
+      row.nameKey !== null &&
+      !context.mixedClassIdByKey.has(row.nameKey),
+  );
+  const mixedKeys = new Set<string | null>();
+  const gradedKeys = new Set<string | null>(context.gradedClassKeys);
+  for (const row of lines) {
+    (row.grade === null ? mixedKeys : gradedKeys).add(row.nameKey);
+  }
+  for (const row of lines) {
+    if (!mixedKeys.has(row.nameKey) || !gradedKeys.has(row.nameKey)) continue;
+    verdicts[row.index] = "format_error";
+    reasons[row.index] = ["mixed_class_conflict"];
+  }
+}
+
+/** 형식, 그룹, 전화번호, 다학년 학급 겹침, 학급 중복 순으로 본다. 학급 중복은 앞선 오류 행을 뺀 행끼리 비교한다. */
 function judgeRows(
   rows: ImportRowInput[],
   context: JudgeContext,
@@ -273,6 +309,7 @@ function judgeRows(
       groupId: null,
       classKey: null,
       classId: null,
+      nameKey: null,
     };
     prepared.push(row);
 
@@ -315,6 +352,7 @@ function judgeRows(
       // 적용(fn_class_ensure)이 같은 그룹과 이름의 다학년 학급을 학년 학급보다 먼저 쓰므로 미리보기도 그렇게 맞춘다.
       const mixedKey = mixedKeyOf(row.groupId, normalizedClass);
       const mixedId = context.mixedClassIdByKey.get(mixedKey);
+      row.nameKey = mixedKey;
       row.classKey =
         row.grade === null || mixedId
           ? `mixed|${mixedKey}`
@@ -323,6 +361,8 @@ function judgeRows(
     }
     verdicts.push("new");
   }
+
+  flagMixedConflicts(prepared, context, verdicts, reasons);
 
   const seen = new Set<string>();
   for (const row of prepared) {
