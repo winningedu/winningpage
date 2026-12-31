@@ -74,6 +74,7 @@ import {
   AdmissionListSummary,
   AdmissionResultsListSummary,
 } from "@/pages/admin/admission/AdmissionPanels";
+import ColumnImportButton from "@/pages/admin/column-import/ColumnImportButton";
 import { adminSettingsConfigs } from "@/pages/admin/configs/adminSettings";
 import { admissionConfigs } from "@/pages/admin/configs/admission";
 import { analyticsConfigs } from "@/pages/admin/configs/analytics";
@@ -2023,7 +2024,10 @@ export function AdminSectionRoute({ section }: { section: string }) {
               </div>
 
               {!config.noCreate && !config.readOnly && (
-                <div className="mt-4 flex justify-end">
+                <div className="mt-4 flex flex-wrap justify-end gap-2">
+                  {activeKey === "galleries" && (
+                    <ColumnImportButton onRunEnd={loadRows} />
+                  )}
                   <Button
                     size="lg"
                     className="shrink-0 whitespace-nowrap"
