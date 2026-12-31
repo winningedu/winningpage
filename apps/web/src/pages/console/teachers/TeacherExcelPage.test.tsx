@@ -619,4 +619,36 @@ describe("W15 학원의 다학년", () => {
       )[3]?.textContent,
     ).toBe("");
   });
+
+  it("학원의 올리기 안내와 학년 오류 문구는 다학년을 알려 준다", async () => {
+    stubPage({
+      "GET /api/console/me": { body: academyMe },
+      [PREVIEW]: {
+        body: {
+          rows: [{ index: 0, verdict: "format_error", reasons: ["grade"] }],
+        },
+      },
+    });
+    renderRoutes(routes, "/teacher/teachers/excel");
+
+    expect(
+      await screen.findByText(
+        "양식 5칸: 선생님 이름, 전화번호, 학년, 그룹, 반. 학년은 중1~고3 중 하나 또는 다학년으로 적고, 비워 두면 다학년으로 등록돼요. 반은 3 또는 A처럼 '반' 글자 없이 적어요. 예시 2행이 들어 있어요",
+      ),
+    ).toBeTruthy();
+    paste("박지훈\t010-1234-5678\t고4\t\tA");
+    fireEvent.click(screen.getByRole("button", { name: "올리기" }));
+
+    expect(
+      await screen.findByText(
+        '1행 박지훈: 학년 "고4"는 중1~고3 중 하나 또는 다학년으로 적어요. 비워 두면 다학년으로 등록돼요',
+      ),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    expect(
+      await screen.findByText(
+        "학년은 중1~고3 중 하나 또는 다학년으로 적어요. 비워 두면 다학년으로 등록돼요",
+      ),
+    ).toBeTruthy();
+  });
 });

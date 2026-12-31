@@ -24,8 +24,8 @@ import {
   applyRows,
   EMPTY_TOTALS,
   isErrorVerdict,
-  REASON_LABEL,
   type Reason,
+  reasonLabel,
   type Verdict,
 } from "@/pages/console/teachers/excelImport";
 import IssuedPanel from "@/pages/console/teachers/IssuedPanel";
@@ -63,11 +63,12 @@ function withMixedGrade(row: TeacherFileRow): TeacherFileRow {
 function formatErrorItems(
   rows: TeacherFileRow[],
   reasons: Reason[][],
+  academy: boolean,
 ): FormatErrorItem[] {
   return rows.flatMap((row, i) =>
     (reasons[i] ?? []).map((reason) => {
       const item = { row: i + 1, name: row.name, cell: "", value: "" };
-      const label = REASON_LABEL[reason];
+      const label = reasonLabel(reason, academy);
       switch (reason) {
         case "phone":
           return row.phone === ""
@@ -140,7 +141,7 @@ export default function TeacherExcelPage() {
         verdicts: judged.map((v) => v.verdict),
         reasons,
       });
-      setErrorItems(formatErrorItems(rows, reasons));
+      setErrorItems(formatErrorItems(rows, reasons, academy));
     },
     onError: (e) => setError(failureMessage(e, PREVIEW_FAILED)),
   });
@@ -191,7 +192,7 @@ export default function TeacherExcelPage() {
     <>
       <PageHeader
         title="선생님 엑셀 일괄업로드"
-        subtitle="엑셀(.xlsx, .xls) 또는 CSV 파일로 여러 선생님의 이름, 전화번호, 학년, 반을 한 번에 등록합니다"
+        subtitle="엑셀(.xlsx, .xls) 또는 CSV 파일로 여러 선생님의 이름, 전화번호, 학년, 반을 한 번에 등록해요"
         mobileSubtitle={PC_ONLY}
       />
       <FormatErrorDialog

@@ -60,6 +60,13 @@ export const REASON_LABEL: Record<ImportReason, string> = {
     "같은 그룹과 반 이름으로 학년이 정해진 반이 있어 다학년으로 만들 수 없어요. 반 이름을 바꾸거나 그 반을 먼저 삭제해 주세요",
 };
 
+const ACADEMY_GRADE_LABEL =
+  "학년은 중1~고3 중 하나 또는 다학년으로 적어요. 비워 두면 다학년으로 등록돼요";
+
+/** 학원만 학년 오류 문구가 다학년을 알려 준다. */
+export const reasonLabel = (reason: ImportReason, academy: boolean) =>
+  academy && reason === "grade" ? ACADEMY_GRADE_LABEL : REASON_LABEL[reason];
+
 export const isErrorVerdict = (v: ImportVerdict) => ERRORS.includes(v);
 
 /** 서버가 청크 하나에 받는 행 수(MAX_IMPORT_ROWS)와 같다. */
