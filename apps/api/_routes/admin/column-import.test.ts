@@ -11,6 +11,9 @@ import {
   queriesOn,
 } from "#api/_lib/adminRoute.testkit.js";
 
+// 감사 행은 기본 설정이 끄므로 여기서는 실제 모듈을 쓴다.
+vi.unmock("#api/_lib/accessLog/adminWrite.js");
+
 const kit = vi.hoisted(() => ({
   admin: null as unknown,
   site: "schoolmentor",
@@ -343,5 +346,23 @@ describe("대표 이미지", () => {
     const [saved] = inserts() as { image_url: string; image_urls: string[] }[];
     expect(saved?.image_url).toContain(`${OWN_BANNERS}/admin/`);
     expect(saved?.image_urls).toEqual([]);
+  });
+});
+
+describe("감사 기록", () => {
+  test("만든 칼럼의 id 와 제목을 남긴다", async () => {
+    await importColumn(sourceRow(1).id);
+
+    const rows = queriesOn(admin(), "admin_access_logs").map(
+      (query) => argsOf(query, "insert")?.[0],
+    );
+    expect(rows).toMatchObject([
+      {
+        action: "create",
+        resource_key: "galleries",
+        target_id: "new-id",
+        meta: { target: "칼럼 1" },
+      },
+    ]);
   });
 });

@@ -17,7 +17,7 @@ import { SECTIONS } from "#api/_lib/admin-sections/registry.js";
 import { promoteForSave } from "#api/_lib/admin-uploads/promote.js";
 import { must } from "#api/_lib/db/must.js";
 import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
-import { admin } from "#api/_lib/hono/admin.js";
+import { addAuditDetail, admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
 import {
   methodNotAllowed,
@@ -147,6 +147,7 @@ export const columnImport = adminFactory
       .single();
     if (error) throw writeFailure(error, "column import");
     const { id: newId, title } = data;
+    addAuditDetail(c, { targetId: newId, target: title });
     return c.json(
       { id: newId, title } satisfies z.output<typeof columnImported>,
       201,
