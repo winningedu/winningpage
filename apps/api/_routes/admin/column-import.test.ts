@@ -279,7 +279,10 @@ describe("POST 가 쓰지 않는 경우", () => {
     const r = await importColumn(sourceRow(9).id);
 
     expect(r.status).toBe(404);
-    expect(problemCode(r.body)).toBe("NOT_FOUND");
+    expect(r.body).toMatchObject({
+      code: "NOT_FOUND",
+      detail: "원본 사이트에서 칼럼을 찾을 수 없습니다.",
+    });
     expect(inserts()).toHaveLength(0);
   });
 

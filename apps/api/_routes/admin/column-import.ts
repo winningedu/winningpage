@@ -10,6 +10,7 @@ import {
   type columnImportList,
   columnSource,
 } from "@winning/shared/column-import/contract.js";
+import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import type { z } from "zod";
 import { writeFailure } from "#api/_lib/admin-sections/query.js";
 import { SECTIONS } from "#api/_lib/admin-sections/registry.js";
@@ -99,7 +100,13 @@ export const columnImport = adminFactory
     const source = await readSource(sourceUrlOrNotFound());
     const { id } = c.req.valid("json");
     const found = source.find((item) => item.id === id);
-    if (!found) throw notFound("칼럼");
+    if (!found) {
+      throw new ProblemError(
+        404,
+        "원본 사이트에서 칼럼을 찾을 수 없습니다.",
+        PROBLEM_CODE.NOT_FOUND,
+      );
+    }
     const row: Record<string, unknown> = found;
     const same = must(
       await c.var.supabaseAdmin
