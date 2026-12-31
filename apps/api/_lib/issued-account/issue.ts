@@ -12,28 +12,6 @@ import {
 import { mobileDigits, ownNumber } from "#api/_lib/issued-account/phones.js";
 import type { Actor } from "#api/_lib/issued-account/types.js";
 
-export const issueSchema = z.object({
-  key: z.string().min(1),
-  yearDigits: z.string().regex(/^\d{2}$/),
-  role: z.enum(["student", "parent"]),
-  name: z.string().trim().min(1),
-  phone: z.string().nullable(),
-  /** 학생의 학부모 번호. 본인 번호가 없을 때만 저장한다. */
-  guardianPhone: z.string().nullable(),
-  schoolName: z.string().nullable(),
-  birthDate: z.iso.date().nullable(),
-  timeZone: z.string().min(1),
-  /** 발급 파일에 먼저 적어 둔 아이디와 임시 비밀번호. 없으면 만든다. */
-  credential: z
-    .object({
-      loginId: z
-        .string()
-        .refine((id) => ISSUED_ID_PATTERN.test(id.toLowerCase())),
-      tempPassword: z.string().min(1),
-    })
-    .optional(),
-});
-
 export type IssueFailure =
   | "INVALID_INPUT"
   | "AUTH_FAILED"
@@ -56,6 +34,28 @@ interface Issued {
 export type IssueOutcome =
   | (Issued & { status: "issued" | "unknown" })
   | { status: "failed"; key: string; code: IssueFailure };
+
+export const issueSchema = z.object({
+  key: z.string().min(1),
+  yearDigits: z.string().regex(/^\d{2}$/),
+  role: z.enum(["student", "parent"]),
+  name: z.string().trim().min(1),
+  phone: z.string().nullable(),
+  /** 학생의 학부모 번호. 본인 번호가 없을 때만 저장한다. */
+  guardianPhone: z.string().nullable(),
+  schoolName: z.string().nullable(),
+  birthDate: z.iso.date().nullable(),
+  timeZone: z.string().min(1),
+  /** 발급 파일에 먼저 적어 둔 아이디와 임시 비밀번호. 없으면 만든다. */
+  credential: z
+    .object({
+      loginId: z
+        .string()
+        .refine((id) => ISSUED_ID_PATTERN.test(id.toLowerCase())),
+      tempPassword: z.string().min(1),
+    })
+    .optional(),
+});
 
 const ID_ATTEMPTS = 5;
 // fn_issue_account 와 그 제약이 던지는 코드. 받았으면 트랜잭션은 되돌려졌다.
