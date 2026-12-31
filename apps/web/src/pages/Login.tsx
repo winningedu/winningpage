@@ -256,6 +256,12 @@ export default function Login() {
         </PrimaryButton>
       </form>
 
+      {site.features.premiumSite && (
+        <p className="break-keep text-center text-xs font-medium text-ink">
+          아이디나 비밀번호를 잃으셨으면 위닝에듀에 문의해 주세요
+        </p>
+      )}
+
       {/* 간편 로그인(카카오). 구분선 양옆 선과 글자, 그 아래 공식 카카오 버튼.
           redirect 는 원본 값을 넘기고, 돌아온 화면(KakaoLanding)이 safeRedirect 를 적용한다. */}
       <div className="flex w-full items-center gap-3 text-xs font-medium text-ink-sub sm:text-sm">
