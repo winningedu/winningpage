@@ -167,9 +167,7 @@ describe("Login 처음 로그인 - 새 비밀번호 저장", () => {
 
     submitNewPassword();
 
-    await waitFor(() =>
-      expect(mocks.replace).toHaveBeenCalledWith("/mypage"),
-    );
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/mypage"));
     expect(mocks.pwned).toHaveBeenCalledWith(NEXT);
     expect(mocks.post).toHaveBeenLastCalledWith("auth/first-login", {
       json: { identifier: ID, tempPassword: TEMP, password: NEXT },
@@ -201,5 +199,53 @@ describe("Login 처음 로그인 - 새 비밀번호 저장", () => {
     expect(left).not.toContain(TEMP);
     expect(left).not.toContain(NEXT);
     for (const spy of logs) spy.mockRestore();
+  });
+});
+
+describe("Login 처음 로그인 - 보내기 전 검사", () => {
+  it.each([
+    ["8자 미만", "abc123"],
+    ["숫자 없음", "abcdefgh"],
+    ["영문 없음", "12345678"],
+  ])("규칙에 어긋나면(%s) 오류를 알리고 보내지 않는다", async (_n, value) => {
+    await reachNewPassword();
+
+    submitNewPassword(value);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "8자 이상, 영문과 숫자를 함께 써 주세요",
+    );
+    const next = screen.getByLabelText("새 비밀번호");
+    expect(next).toBeInvalid();
+    expect(next).toHaveAccessibleDescription(
+      "8자 이상, 영문과 숫자를 함께 써 주세요",
+    );
+    expect(mocks.post).toHaveBeenCalledTimes(1);
+  });
+
+  it("두 칸이 다르면 확인 칸에 알리고 보내지 않는다", async () => {
+    await reachNewPassword();
+
+    submitNewPassword(NEXT, `${NEXT}x`);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "새 비밀번호가 서로 다릅니다.",
+    );
+    expect(
+      screen.getByLabelText("새 비밀번호 확인"),
+    ).toHaveAccessibleDescription("새 비밀번호가 서로 다릅니다.");
+    expect(mocks.post).toHaveBeenCalledTimes(1);
+  });
+
+  it("유출된 비밀번호면 알리고 보내지 않는다", async () => {
+    await reachNewPassword();
+    mocks.pwned.mockResolvedValue("pwned");
+
+    submitNewPassword();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "유출된 적 있는 비밀번호예요. 다른 비밀번호를 입력해 주세요.",
+    );
+    expect(mocks.post).toHaveBeenCalledTimes(1);
   });
 });

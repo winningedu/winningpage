@@ -50,6 +50,8 @@ interface TextFieldOwnProps {
   actionDisabled?: boolean;
   helperText?: string;
   status?: TextFieldStatus;
+  /** 안내 줄의 role. 바로 알려야 하는 오류는 "alert". */
+  helperRole?: "status" | "alert";
   /** wrapper(가장 바깥 div)에 적용되는 className. `<input>` 자체의 클래스는 컴포넌트가
    *  내부에서 계산한다(SIZE_CLASSES 등) — 그래서 네이티브 className과 시맨틱이 다르다. */
   className?: string;
@@ -87,6 +89,7 @@ export default function TextField({
   actionDisabled = false,
   helperText,
   status = "default", // 'default' | 'error' | 'success'
+  helperRole = "status",
   disabled = false,
   className = "",
   ...rest
@@ -148,7 +151,7 @@ export default function TextField({
       {helperText && (
         <p
           id={`${fieldId}-helper`}
-          role="status"
+          role={helperRole}
           className={`auth-message-enter mt-2 break-keep text-xs ${STATUS_TEXT_CLASSES[status] || STATUS_TEXT_CLASSES.default}`}
         >
           {helperText}

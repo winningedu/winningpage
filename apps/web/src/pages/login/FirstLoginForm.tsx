@@ -11,9 +11,19 @@ import type { z } from "zod";
 import { PrimaryButton, TextField } from "@/components/auth";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
 import { api } from "@/lib/http/client";
+import {
+  PASSWORD_MISMATCH_ERROR,
+  PASSWORD_RULE_ERROR,
+  violatesPasswordRule,
+} from "@/lib/passwordRule";
+import { PWNED_PASSWORD_MESSAGE } from "@/lib/pwnedPassword";
 
-const RULE_HINT = "8자 이상, 영문과 숫자를 함께 써 주세요";
 const PASSWORD_ID = "first-login-password";
+
+interface Errors {
+  password?: string;
+  confirm?: string;
+}
 
 type Session = z.output<typeof firstLoginResponseSchema>;
 
@@ -35,6 +45,7 @@ export default function FirstLoginForm({
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
 
+  const [errors, setErrors] = useState<Errors>({});
   const pwnedCheck = usePwnedPasswordCheck();
   const firstLogin = useMutation({
     mutationFn: (json: z.input<typeof firstLoginBody>) =>
@@ -43,6 +54,11 @@ export default function FirstLoginForm({
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const next: Errors = {};
+    if (violatesPasswordRule(password)) next.password = PASSWORD_RULE_ERROR;
+    else if (confirm !== password) next.confirm = PASSWORD_MISMATCH_ERROR;
+    setErrors(next);
+    if (next.password || next.confirm) return;
     if (await pwnedCheck.ensureChecked(password)) return;
     const session = await firstLogin.mutateAsync({
       identifier,
@@ -52,12 +68,19 @@ export default function FirstLoginForm({
     await onSignedIn(session);
   }
 
+  const passwordError =
+    errors.password ?? (pwnedCheck.pwned ? PWNED_PASSWORD_MESSAGE : null);
+
   useEffect(() => {
     document.getElementById(PASSWORD_ID)?.focus();
   }, []);
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex w-full flex-col gap-3">
+    <form
+      noValidate
+      onSubmit={handleSubmit}
+      className="flex w-full flex-col gap-3"
+    >
       <p className="break-keep text-sm font-medium text-ink">{intro}</p>
       <TextField
         id={PASSWORD_ID}
@@ -66,8 +89,16 @@ export default function FirstLoginForm({
         label="새 비밀번호"
         autoComplete="new-password"
         value={password}
-        onChange={setPassword}
-        helperText={RULE_HINT}
+        onChange={(value) => {
+          setPassword(value);
+          pwnedCheck.reset();
+        }}
+        onBlur={() => {
+          if (!violatesPasswordRule(password)) pwnedCheck.checkOnBlur(password);
+        }}
+        helperText={passwordError ?? PASSWORD_RULE_ERROR}
+        status={passwordError ? "error" : "default"}
+        helperRole={passwordError ? "alert" : "status"}
       />
       <TextField
         id="first-login-confirm"
@@ -77,6 +108,9 @@ export default function FirstLoginForm({
         autoComplete="new-password"
         value={confirm}
         onChange={setConfirm}
+        helperText={errors.confirm ?? ""}
+        status={errors.confirm ? "error" : "default"}
+        helperRole="alert"
       />
       <PrimaryButton type="submit">새 비밀번호로 시작하기</PrimaryButton>
     </form>
