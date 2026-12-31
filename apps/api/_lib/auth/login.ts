@@ -6,7 +6,11 @@
 import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { startEarly } from "@winning/core/concurrency/startEarly.js";
-import { MAX_PASSWORD_LENGTH } from "@winning/shared/auth/login.js";
+import {
+  LOGIN_ERROR,
+  MAX_PASSWORD_LENGTH,
+} from "@winning/shared/auth/login.js";
+import { checkTempPassword } from "#api/_lib/issued-account/tempPassword.js";
 import { getEnv } from "#api/_lib/supabaseAdmin.js";
 
 export interface LoginFailure {
@@ -75,14 +79,26 @@ export const EMAIL_NOT_CONFIRMED_CODE = "EMAIL_NOT_CONFIRMED";
 export const EMAIL_NOT_CONFIRMED_MESSAGE =
   "가입이 끝나지 않은 이메일입니다. 회원가입을 다시 진행해 주세요.";
 
+export const FIRST_LOGIN_REQUIRED_MESSAGE = "새 비밀번호를 정해 주세요.";
+
+export const TEMP_PASSWORD_EXPIRED_MESSAGE =
+  "임시 비밀번호가 만료되었어요. 위닝에듀에 다시 요청해 주세요.";
+
 export const RETRY_CODE = "RETRY";
 export const RETRY_MESSAGE = "잠시 후 다시 시도해 주세요.";
 
-const RETRY_FAILURE = {
+export const RETRY_FAILURE = {
   ok: false,
   status: 503,
   code: RETRY_CODE,
   message: RETRY_MESSAGE,
+} as const;
+
+export const TEMP_PASSWORD_EXPIRED_FAILURE = {
+  ok: false,
+  status: 403,
+  code: LOGIN_ERROR.TEMP_PASSWORD_EXPIRED,
+  message: TEMP_PASSWORD_EXPIRED_MESSAGE,
 } as const;
 
 // 인증 서버 쪽 사정(429, 5xx, 네트워크)이면 비밀번호가 틀린 것이 아니다.
@@ -152,12 +168,23 @@ async function resolveAuthEmail(
   };
 }
 
-export async function attemptLogin(
-  admin: SupabaseClient,
-  input: LoginInput,
-): Promise<LoginResult> {
-  const identifier = normalizeIdentifier(input.identifier);
+interface Attempt {
+  ok: true;
+  /** 로그인에 쓸 Auth 이메일. 모르는 식별자면 null. */
+  email: string | null;
+  /** 틀린 추측이 아니었다. 이번에 센 것을 취소한다. */
+  cancel: () => PromiseLike<unknown>;
+  succeed: () => PromiseLike<unknown>;
+  /** 실패로 세고 401(잠금이 걸렸으면 429)을 돌려준다. */
+  fail: () => Promise<LoginFailure>;
+}
 
+/** 비밀번호를 견주기 전에 계정을 정하고 시도를 먼저 센다. 로그인과 처음 로그인이 같은 잠금을 쓴다. */
+export async function openAttempt(
+  admin: SupabaseClient,
+  identifier: string,
+  ip: string | null,
+): Promise<Attempt | LoginFailure> {
   // 먼저 계정을 정한다. 잠금 열쇠는 계정의 인증 이메일이다. 아이디와 이메일 두 가지로 입력해도 같은 열쇠를 쓰므로
   // 추측 횟수가 두 배가 되지 않는다. 계정을 모르는 식별자는 식별자 자체가 열쇠다(응답은 아는 계정과 같다).
   // 실패는 (계정, IP) 쌍마다 5회, 계정 전체 50회로 센다. 남이 다른 IP 에서 틀려도 주인의 IP 는 잠기지 않는다.
@@ -167,7 +194,7 @@ export async function attemptLogin(
   const accountKey = email ?? identifier;
   const hashes = {
     p_account_hash: hashParam(accountKey),
-    p_pair_hash: pairHashParam(accountKey, input.ip),
+    p_pair_hash: pairHashParam(accountKey, ip),
   };
 
   const { data, error: beginError } = await admin.rpc(
@@ -186,6 +213,15 @@ export async function attemptLogin(
   )?.[0];
   if (beginError || !begin) return RETRY_FAILURE;
 
+  const locked = (): LoginFailure => ({
+    ok: false,
+    status: 429,
+    code: LOCKED_CODE,
+    message: lockedMessage(begin.retry_after_s),
+    retryAfterSeconds: begin.retry_after_s,
+  });
+  if (begin.outcome === "locked") return locked();
+
   // error 는 begin 이 돌려준 번호로 이번 시도를 취소한다.
   const end = (p_outcome: "success" | "invalid" | "error") =>
     admin.rpc("fn_login_lock_end", {
@@ -197,15 +233,34 @@ export async function attemptLogin(
       }),
     });
 
-  if (begin.outcome === "locked") {
-    return {
-      ok: false,
-      status: 429,
-      code: LOCKED_CODE,
-      message: lockedMessage(begin.retry_after_s),
-      retryAfterSeconds: begin.retry_after_s,
-    };
-  }
+  return {
+    ok: true,
+    email,
+    cancel: () => end("error"),
+    succeed: () => end("success"),
+    fail: async () => {
+      await end("invalid");
+      // 쌍 5번째나 계정 50번째 실패는 begin 이 이미 10분 잠금을 걸었다(retry_after_s > 0). 어느 쪽인지는 알리지 않는다.
+      if (begin.retry_after_s > 0) return locked();
+      return {
+        ok: false,
+        status: 401,
+        code: INVALID_CODE,
+        message: invalidMessage(begin.attempt_no),
+        extra: { failCount: begin.attempt_no },
+      };
+    },
+  };
+}
+
+export async function attemptLogin(
+  admin: SupabaseClient,
+  input: LoginInput,
+): Promise<LoginResult> {
+  const identifier = normalizeIdentifier(input.identifier);
+  const attempt = await openAttempt(admin, identifier, input.ip);
+  if (!attempt.ok) return attempt;
+  const { email } = attempt;
 
   let signed: Awaited<ReturnType<LoginInput["signIn"]>>["data"];
   let error: Awaited<ReturnType<LoginInput["signIn"]>>["error"];
@@ -226,7 +281,7 @@ export async function attemptLogin(
 
   if (!error && signed.session && signed.user) {
     // 잠금 해제와 교사 행 읽기는 서로 기다리지 않아 함께 시작한다. 해제는 성공 경로마다 부른다.
-    const ended = startEarly(end("success"));
+    const ended = startEarly(attempt.succeed());
     const teacherRead = startEarly(
       admin
         .from("teachers")
@@ -251,7 +306,7 @@ export async function attemptLogin(
 
   // GoTrue 는 비밀번호가 맞을 때만 email_not_confirmed 를 준다. 틀린 비밀번호가 아니므로 실패로 세지 않는다.
   if (error?.code === "email_not_confirmed") {
-    await end("error");
+    await attempt.cancel();
     return {
       ok: false,
       status: 403,
@@ -261,26 +316,29 @@ export async function attemptLogin(
   }
 
   if (error && isServerSideError(error)) {
-    await end("error");
+    await attempt.cancel();
     return RETRY_FAILURE;
   }
 
-  await end("invalid");
-  // 쌍 5번째나 계정 50번째 실패는 begin 이 이미 10분 잠금을 걸었다(retry_after_s > 0). 어느 쪽인지는 알리지 않는다.
-  if (begin.retry_after_s > 0) {
+  // 발급 계정은 새 비밀번호를 정하기 전까지 Auth 에 임시 비밀번호가 없어 늘 여기로 온다.
+  const temp = await checkTempPassword(admin, identifier, input.password);
+  if (temp.outcome === "failed") {
+    await attempt.cancel();
+    return RETRY_FAILURE;
+  }
+  if (temp.outcome === "expired") {
+    await attempt.cancel();
+    return TEMP_PASSWORD_EXPIRED_FAILURE;
+  }
+  if (temp.outcome === "match") {
+    await attempt.cancel();
     return {
       ok: false,
-      status: 429,
-      code: LOCKED_CODE,
-      message: lockedMessage(begin.retry_after_s),
-      retryAfterSeconds: begin.retry_after_s,
+      status: 403,
+      code: LOGIN_ERROR.FIRST_LOGIN_REQUIRED,
+      message: FIRST_LOGIN_REQUIRED_MESSAGE,
     };
   }
-  return {
-    ok: false,
-    status: 401,
-    code: INVALID_CODE,
-    message: invalidMessage(begin.attempt_no),
-    extra: { failCount: begin.attempt_no },
-  };
+
+  return attempt.fail();
 }

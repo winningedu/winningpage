@@ -14,6 +14,9 @@ export const LOGIN_ERROR = {
   EMAIL_NOT_CONFIRMED: "EMAIL_NOT_CONFIRMED",
   RETRY: "RETRY",
   CLIENT_IP_MISSING: "CLIENT_IP_MISSING",
+  /** 발급 계정의 임시 비밀번호가 맞다. 화면은 새 비밀번호를 받아 /api/auth/first-login 으로 보낸다. */
+  FIRST_LOGIN_REQUIRED: "FIRST_LOGIN_REQUIRED",
+  TEMP_PASSWORD_EXPIRED: "TEMP_PASSWORD_EXPIRED",
 } as const;
 
 /** 요청 IP 를 못 읽으면 잠금 열쇠(계정, IP 쌍)를 만들 수 없어 막는다. send-phone-code 와 같은 문구다. */
