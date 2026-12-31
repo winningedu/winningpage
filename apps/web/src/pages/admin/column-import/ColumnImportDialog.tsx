@@ -7,7 +7,12 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { api } from "@/lib/http/client";
 import { problemDetail } from "@/pages/admin/shared/problemDetail";
 
@@ -105,6 +110,10 @@ export default function ColumnImportDialog({
       >
         <DialogHeader>
           <DialogTitle>위닝에듀 칼럼 가져오기</DialogTitle>
+          <DialogDescription>
+            가져온 칼럼은 임시저장으로 들어갑니다. 공개로 바꾸기 전에는 사이트에
+            보이지 않습니다.
+          </DialogDescription>
         </DialogHeader>
 
         {candidates.isPending && <p>칼럼을 불러오는 중입니다.</p>}
@@ -174,7 +183,7 @@ export default function ColumnImportDialog({
         {importing.data && !running && (
           <p role="status">
             {importing.variables.length - importing.data.failed.size}건을
-            가져왔습니다.
+            임시저장으로 가져왔습니다. 목록에서 확인한 뒤 공개로 바꿔 주세요.
             {importing.data.failed.size > 0 &&
               ` ${importing.data.failed.size}건은 가져오지 못했습니다.`}
           </p>

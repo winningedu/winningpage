@@ -157,6 +157,8 @@ describe("칼럼 가져오기 버튼", () => {
     fireEvent.click(screen.getByRole("button", { name: "가져오기" }));
 
     expect(await screen.findByText("가져온 칼럼")).toBeInTheDocument();
-    expect(screen.getByText(/1건을/)).toHaveTextContent("1건을 가져왔습니다.");
+    expect(screen.getByText(/1건을 임시저장으로/)).toHaveTextContent(
+      "1건을 임시저장으로 가져왔습니다.",
+    );
   });
 });

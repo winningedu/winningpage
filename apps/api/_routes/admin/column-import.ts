@@ -129,6 +129,8 @@ export const columnImport = adminFactory
         .filter((column) => column !== "view_count" && column in row)
         .map((column) => [column, row[column]]),
     );
+    // 관리자가 확인하기 전에는 보이지 않게 임시저장(is_active false)으로 넣는다.
+    payload.is_active = false;
     // 원본의 image_url 은 이미 지워진 파일을 가리키기도 해서, image_urls 가 있으면 첫 항목을 대표 이미지로 쓴다.
     const [firstImage] = Array.isArray(payload.image_urls)
       ? payload.image_urls

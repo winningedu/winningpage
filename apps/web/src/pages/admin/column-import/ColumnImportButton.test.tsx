@@ -67,6 +67,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("칼럼 가져오기 창의 목록", () => {
+  it("가져온 칼럼이 임시저장이 된다고 알린다", async () => {
+    openDialog();
+
+    expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+      "가져온 칼럼은 임시저장으로 들어갑니다. 공개로 바꾸기 전에는 사이트에 보이지 않습니다.",
+    );
+  });
+
   it("제목, 분류, 날짜를 보이고 처음에는 아무것도 고르지 않는다", async () => {
     openDialog();
 
@@ -167,7 +175,7 @@ describe("칼럼 가져오기 실행", () => {
 
     pending[1]?.();
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "2건을 가져왔습니다.",
+      "2건을 임시저장으로 가져왔습니다. 목록에서 확인한 뒤 공개로 바꿔 주세요.",
     );
     expect(onRunEnd).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("칼럼 2")).toBeNull();
@@ -209,7 +217,7 @@ describe("칼럼 가져오기 실행", () => {
     pending[1]?.();
 
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "1건을 가져왔습니다. 1건은 가져오지 못했습니다.",
+      "1건을 임시저장으로 가져왔습니다. 목록에서 확인한 뒤 공개로 바꿔 주세요. 1건은 가져오지 못했습니다.",
     );
     expect(checkbox(/칼럼 2/)).toHaveAccessibleName(
       /같은 제목의 칼럼이 이미 있습니다/,
@@ -225,7 +233,7 @@ describe("칼럼 가져오기 실행", () => {
     await selectAllAndSubmit();
 
     expect(await screen.findByRole("status")).toHaveTextContent(
-      "0건을 가져왔습니다. 2건은 가져오지 못했습니다.",
+      "0건을 임시저장으로 가져왔습니다. 목록에서 확인한 뒤 공개로 바꿔 주세요. 2건은 가져오지 못했습니다.",
     );
     expect(onRunEnd).toHaveBeenCalledTimes(1);
   });

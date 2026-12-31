@@ -208,7 +208,7 @@ describe("POST /api/admin/column-import", () => {
         content: "<p>본문 1</p>",
         content_json: null,
         image_urls: [],
-        is_active: true,
+        is_active: false,
         created_at: sourceRow(1).created_at,
       },
     ]);
