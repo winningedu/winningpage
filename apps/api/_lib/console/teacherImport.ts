@@ -71,7 +71,8 @@ interface PreparedLine {
   index: number;
   name: string;
   phone: string;
-  grade: string;
+  /** 다학년 학급 행이면 null. */
+  grade: string | null;
   className: string;
   groupId: string | null;
   classKey: string | null;
@@ -253,18 +254,6 @@ function judgeRows(
     const grade = input.grade.trim();
     const className = input.className.trim();
     const group = input.group.trim();
-    const row: PreparedLine = {
-      index,
-      name,
-      phone,
-      grade,
-      className,
-      groupId: null,
-      classKey: null,
-      classId: null,
-    };
-    prepared.push(row);
-
     const hasClass = grade !== "" || className !== "";
     const normalizedClass = normalizeClassName(className);
     // 결정 118: 학년은 중1~고3 여섯 값, 반은 비거나 0 뿐인 값만 막는다. 선생님 엑셀도 학교가 아닌 기관은 다학년과 빈 학년 칸을
@@ -273,6 +262,18 @@ function judgeRows(
       context.orgType !== "학교" &&
       hasClass &&
       (grade === "" || isMixedToken(grade));
+    const row: PreparedLine = {
+      index,
+      name,
+      phone,
+      grade: mixed ? null : grade,
+      className,
+      groupId: null,
+      classKey: null,
+      classId: null,
+    };
+    prepared.push(row);
+
     const rowReasons: ImportReason[] = [];
     if (name === "") rowReasons.push("name");
     if (!MOBILE_PATTERN.test(phone)) rowReasons.push("phone");
@@ -312,9 +313,10 @@ function judgeRows(
       // 적용(fn_class_ensure)이 같은 그룹과 이름의 다학년 학급을 학년 학급보다 먼저 쓰므로 미리보기도 그렇게 맞춘다.
       const mixedKey = mixedKeyOf(row.groupId, normalizedClass);
       const mixedId = context.mixedClassIdByKey.get(mixedKey);
-      row.classKey = mixedId
-        ? `mixed|${mixedKey}`
-        : classKeyOf(grade, row.groupId, normalizedClass);
+      row.classKey =
+        row.grade === null || mixedId
+          ? `mixed|${mixedKey}`
+          : classKeyOf(grade, row.groupId, normalizedClass);
       row.classId = mixedId ?? context.classIdByKey.get(row.classKey) ?? null;
     }
     verdicts.push("new");
