@@ -273,3 +273,40 @@ describe("POST 거절", () => {
     expect(storage.names("banners")).toHaveLength(0);
   });
 });
+
+describe("POST 가 쓰지 않는 경우", () => {
+  test("원본에 없는 id 는 404", async () => {
+    const r = await importColumn(sourceRow(9).id);
+
+    expect(r.status).toBe(404);
+    expect(problemCode(r.body)).toBe("NOT_FOUND");
+    expect(inserts()).toHaveLength(0);
+  });
+
+  test("원본 사이트를 읽지 못하면 503", async () => {
+    outbound.fetch.mockRejectedValue(new TypeError("fetch failed"));
+
+    const r = await importColumn(sourceRow(1).id);
+
+    expect(r.status).toBe(503);
+    expect(problemCode(r.body)).toBe("COLUMN_SOURCE_UNAVAILABLE");
+    expect(inserts()).toHaveLength(0);
+  });
+
+  test("보기 권한만 있으면 GET 은 되고 POST 는 403", async () => {
+    grant("view");
+
+    expect((await callRoute(handler)).status).toBe(200);
+    expect((await importColumn(sourceRow(1).id)).status).toBe(403);
+    expect(inserts()).toHaveLength(0);
+  });
+
+  test("원본 주소가 없는 사이트는 404", async () => {
+    kit.site = "winning";
+
+    const r = await importColumn(sourceRow(1).id);
+
+    expect(r.status).toBe(404);
+    expect(inserts()).toHaveLength(0);
+  });
+});

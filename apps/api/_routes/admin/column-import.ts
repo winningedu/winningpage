@@ -1,4 +1,5 @@
-// /api/admin/column-import: 원본 사이트(site.columnSourceUrl)의 칼럼 중 이 사이트에 없는 것을 보여 준다.
+// /api/admin/column-import: 원본 사이트(site.columnSourceUrl)의 칼럼 중 이 사이트에 없는 것을 보여 주고 복사한다.
+// GET 은 목록, POST 는 한 건 복사다. 사진이 많은 칼럼이 있고 한 건의 실패가 다른 건에 닿지 않게 한 요청에 하나만 받는다.
 // 요청 검증과 응답 모양은 packages/shared/column-import/contract.ts 를 따른다. 권한은 교육칼럼(galleries) 메뉴다.
 // 이미 있는 행은 고치지 않는다. 같은 제목이 있으면(숨긴 행 포함) 같은 칼럼으로 본다.
 
@@ -97,15 +98,14 @@ export const columnImport = adminFactory
   .post("/", guard, validate("json", columnImportBody), async (c) => {
     const source = await readSource(sourceUrlOrNotFound());
     const { id } = c.req.valid("json");
-    const row = source.find((item) => item.id === id) as Record<
-      string,
-      unknown
-    >;
+    const found = source.find((item) => item.id === id);
+    if (!found) throw notFound("칼럼");
+    const row: Record<string, unknown> = found;
     const same = must(
       await c.var.supabaseAdmin
         .from("galleries")
         .select("id")
-        .eq("title", row.title)
+        .eq("title", found.title)
         .limit(1),
       "column title check",
     ) as unknown[];
