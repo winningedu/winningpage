@@ -23,6 +23,7 @@ const state = vi.hoisted(() => ({
   attemptNo: 1,
   retryAfter: 0,
   outcome: "proceed",
+  rpcErrors: {} as Record<string, unknown>,
   signIn: vi.fn(),
   updateUser: vi.fn(),
   rpc: vi.fn(),
@@ -67,6 +68,9 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => {
       auth: { admin: { updateUserById: state.updateUser } },
       rpc: async (name: string, args: Record<string, unknown>) => {
         state.rpc(name, args);
+        if (state.rpcErrors[name]) {
+          return { data: null, error: state.rpcErrors[name] };
+        }
         if (name === "fn_login_resolve_email") {
           const known = args.p_username === "wp27abcd" && state.row;
           return { data: known ? EMAIL : null, error: null };
@@ -164,6 +168,7 @@ beforeEach(() => {
   state.attemptNo = 1;
   state.retryAfter = 0;
   state.outcome = "proceed";
+  state.rpcErrors = {};
   state.updateUser.mockImplementation(
     async (_id: string, { password }: { password: string }) => {
       state.authPassword = password;
@@ -383,5 +388,221 @@ describe("POST /api/auth/first-login", () => {
     const response = await app.request("/api/auth/first-login");
 
     expect(response.status).toBe(405);
+  });
+});
+
+/** Auth 비밀번호 교체 한 번을 원하는 결과로 바꾼다. applied 면 바꾼 뒤에 답만 잃은 경우다. */
+function updateAnswers(error: unknown, { applied = false } = {}) {
+  state.updateUser.mockImplementationOnce(
+    async (_id: string, { password }: { password: string }) => {
+      if (applied) state.authPassword = password;
+      return { data: { user: null }, error };
+    },
+  );
+}
+
+/** 교체가 끝난 직후 다시 발급이 끼어든다(DB 새 해시 커밋). */
+function reissuedDuringUpdate() {
+  state.updateUser.mockImplementationOnce(
+    async (_id: string, { password }: { password: string }) => {
+      state.authPassword = password;
+      if (state.row) state.row.temp_password_hash = "scrypt$reissued";
+      return { data: {}, error: null };
+    },
+  );
+}
+
+describe("POST /api/auth/first-login 의 선점과 Auth 실패", () => {
+  test("자리를 못 잡으면 409 FIRST_LOGIN_RETRY 이고 Auth 를 건드리지 않는다", async () => {
+    // 견준 뒤 자리를 잡기 전에 다시 발급이 끼어들었다.
+    state.rpc.mockImplementation((name: string) => {
+      if (name === "fn_first_password_claim" && state.row) {
+        state.row.temp_password_hash = "scrypt$reissued";
+      }
+    });
+
+    const r = await firstLogin();
+
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ code: "FIRST_LOGIN_RETRY" });
+    expect(state.updateUser).not.toHaveBeenCalled();
+    expect(state.signIn).not.toHaveBeenCalled();
+    state.rpc.mockReset();
+  });
+
+  test("자리 잡기가 오류면 503 RETRY 이고 Auth 를 건드리지 않는다", async () => {
+    state.rpcErrors = { fn_first_password_claim: { code: "XX000" } };
+
+    const r = await firstLogin();
+
+    expect(r.status).toBe(503);
+    expect(state.updateUser).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [
+      "유출된 비밀번호",
+      { status: 422, code: "weak_password", reasons: ["pwned"] },
+      400,
+      "PASSWORD_PWNED",
+    ],
+    ["그 밖의 4xx", { status: 422, code: "validation_failed" }, 503, "RETRY"],
+    ["429", { status: 429, code: "over_request_rate_limit" }, 503, "RETRY"],
+  ])(
+    "Auth 가 분명히 거절하면(%s) 해시를 되돌려 같은 임시 비밀번호로 다시 할 수 있다",
+    async (_name, error, status, code) => {
+      updateAnswers(error);
+
+      const r = await firstLogin();
+
+      expect(r.status).toBe(status);
+      expect(r.body).toMatchObject({ code });
+      expect(state.row?.temp_password_hash).toBe(tempHash);
+      expect(state.signIn).not.toHaveBeenCalled();
+      expect((await firstLogin()).status).toBe(200);
+    },
+  );
+
+  test("되돌리기마저 실패하면 409 REISSUE_NEEDED 다", async () => {
+    updateAnswers({ status: 422, code: "validation_failed" });
+    state.rpcErrors = { fn_first_password_restore: { code: "XX000" } };
+
+    const r = await firstLogin();
+
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ code: "REISSUE_NEEDED" });
+  });
+
+  test.each([
+    ["5xx", { status: 502 }],
+    ["네트워크 오류", { status: 0, name: "AuthRetryableFetchError" }],
+    ["요청 시간 초과", { status: 408 }],
+    ["상태 없음", { name: "AuthUnknownError" }],
+  ])(
+    "답이 분명하지 않고(%s) 바뀌어 있으면 로그인해 세션을 준다",
+    async (_name, error) => {
+      updateAnswers(error, { applied: true });
+
+      const r = await firstLogin();
+
+      expect(r.status).toBe(200);
+      expect(rpcNames()).not.toContain("fn_first_password_restore");
+    },
+  );
+
+  test("답이 없고 로그인도 안 되면 409 REISSUE_NEEDED 이고 임시 비밀번호를 되살리지 않는다", async () => {
+    state.updateUser.mockRejectedValueOnce(new Error("timeout"));
+
+    const r = await firstLogin();
+
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ code: "REISSUE_NEEDED" });
+    expect(state.row?.temp_password_hash).toBeNull();
+    expect(rpcNames()).not.toContain("fn_first_password_restore");
+    expect((await tryLogin(TEMP)).status).toBe(401);
+  });
+
+  test("그사이 다시 발급됐으면 Auth 비밀번호를 무작위 값으로 바꾸고 409 FIRST_LOGIN_RETRY 다", async () => {
+    reissuedDuringUpdate();
+
+    const r = await firstLogin();
+
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ code: "FIRST_LOGIN_RETRY" });
+    expect(state.authPassword).not.toBe(NEW);
+    expect(state.authPassword.length).toBeGreaterThanOrEqual(32);
+    expect(state.authPassword.length).toBeLessThanOrEqual(72);
+    expect(state.signIn).not.toHaveBeenCalled();
+    expect((await tryLogin(NEW)).status).toBe(401);
+    expect((await tryLogin(TEMP)).status).toBe(401);
+  });
+
+  test("다시 읽기가 실패하면 확인할 수 없으므로 무작위 값으로 바꾸고 REISSUE_NEEDED 다", async () => {
+    state.updateUser.mockImplementationOnce(
+      async (_id: string, { password }: { password: string }) => {
+        state.authPassword = password;
+        state.readError = { code: "XX000" };
+        return { data: {}, error: null };
+      },
+    );
+
+    const r = await firstLogin();
+
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ code: "REISSUE_NEEDED" });
+    expect(state.authPassword).not.toBe(NEW);
+    expect(state.signIn).not.toHaveBeenCalled();
+  });
+
+  test("무작위 값으로 바꾸지 못하면 409 REISSUE_NEEDED 다", async () => {
+    reissuedDuringUpdate();
+    state.updateUser.mockResolvedValueOnce({
+      data: { user: null },
+      error: { status: 500 },
+    });
+
+    const r = await firstLogin();
+
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ code: "REISSUE_NEEDED" });
+    expect(state.signIn).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [
+      "오류 응답",
+      () =>
+        state.signIn.mockResolvedValueOnce({
+          data: { user: null, session: null },
+          error: { status: 500 },
+        }),
+    ],
+    ["예외", () => state.signIn.mockRejectedValueOnce(new Error("network"))],
+  ])(
+    "마지막 로그인만 실패하면(%s) 409 PASSWORD_SET_SIGN_IN 이다",
+    async (_name, arrange) => {
+      arrange();
+
+      const r = await firstLogin();
+
+      expect(r.status).toBe(409);
+      expect(r.body).toMatchObject({ code: "PASSWORD_SET_SIGN_IN" });
+      expect(state.authPassword).toBe(NEW);
+    },
+  );
+
+  test("다른 비밀번호로 두 번 보내면 자리를 잡은 요청의 비밀번호만 남고 그 요청이 세션을 받는다", async () => {
+    const passwords = ["First2345x", "Second234x"];
+
+    const results = await Promise.all(passwords.map((p) => firstLogin(p)));
+
+    expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    const winner = results.findIndex((r) => r.status === 200);
+    expect(results[1 - winner]?.body).toMatchObject({
+      code: "FIRST_LOGIN_RETRY",
+    });
+    expect(state.updateUser).toHaveBeenCalledTimes(1);
+    expect(state.authPassword).toBe(passwords[winner]);
+  });
+
+  test("어떤 실패도 비밀번호와 해시를 로그나 응답에 남기지 않는다", async () => {
+    const spies = (["log", "info", "warn", "error"] as const).map((level) =>
+      vi.spyOn(console, level).mockImplementation(() => {}),
+    );
+
+    updateAnswers({ status: 422, message: NEW });
+    const rejected = await firstLogin();
+    state.updateUser.mockRejectedValueOnce(new Error(`failed ${NEW}`));
+    const unknown = await firstLogin();
+
+    const output = JSON.stringify([
+      spies.flatMap((spy) => spy.mock.calls.map((call) => call.map(String))),
+      rejected.body,
+      unknown.body,
+    ]);
+    for (const secret of [NEW, TEMP, tempHash]) {
+      expect(output).not.toContain(secret);
+    }
+    for (const spy of spies) spy.mockRestore();
   });
 });
