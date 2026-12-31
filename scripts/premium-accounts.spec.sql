@@ -346,4 +346,64 @@ delete from public.profiles where id = pg_temp.id('kid');
 select pg_temp.expect('삭제: 발급 행도 지워진다',
   (select count(*) from public.issued_accounts where profile_id = pg_temp.id('kid')), 0::bigint);
 
+-- ---------------------------------------------------------------------
+-- 한 가족: 자녀 둘, 학부모 하나. 서버(issued-account/family.ts)가 하는 순서를 service_role 로 따라 한다.
+-- ---------------------------------------------------------------------
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+values ('PBPPPPPP', 'ia-premium', '서울', '학원', 'B', 'Asia/Kathmandu', 2026);
+update public.tenants set product_kind = '프리미엄' where code = 'PBPPPPPP';
+insert into fx select 'P', id from public.tenants where code = 'PBPPPPPP';
+insert into public.classes (tenant_id, school_year, grade, group_id, name) values (pg_temp.id('P'), 2026, null, null, 'C1');
+insert into fx select 'C1', id from public.classes where tenant_id = pg_temp.id('P');
+with t as (
+  insert into public.teachers (tenant_id, name, phone, role) values (pg_temp.id('P'), '시험컨설턴트', '01000000009', 'homeroom') returning id
+)
+insert into public.teacher_class_assignments (teacher_id, tenant_id, class_id)
+select t.id, pg_temp.id('P'), pg_temp.id('C1') from t;
+insert into public.admin_members (profile_id, status) values (pg_temp.id('admin'), 'active');
+-- 권한 항목은 데이터라 로컬과 CI 에는 없다.
+insert into public.admin_resources (key, group_title, label) values ('members', '회원', '회원') on conflict (key) do nothing;
+insert into public.admin_member_permissions (profile_id, resource_key, level) values (pg_temp.id('admin'), 'members', 'edit');
+
+select pg_temp.mk_auth('fmom', 'wp27mmmm@issued.test.local'), pg_temp.mk_auth('f1', 'wp27nnnn@issued.test.local'),
+  pg_temp.mk_auth('f2', 'wp27pppp@issued.test.local'), pg_temp.mk_auth('fmom2', 'wp27qqqq@issued.test.local');
+select pg_temp.issue('fmom', 'wp27MMMM', 'parent', '시험가족학부모', '01000008001');
+select pg_temp.issue('f1', 'wp27NNNN', 'student', '시험가족첫째', null, '01000008001');
+select pg_temp.issue('f2', 'wp27PPPP', 'student', '시험가족둘째', null, '01000008001');
+
+create function pg_temp.designate_sql(p_k text) returns text
+language sql as $$
+  select format('select public.fn_premium_designate(%L, %L, %L, %L, %L, %L, %L, %L, %L, %L, null, %L, false, true)',
+    pg_temp.id('admin'), '203.0.113.7', pg_temp.id(p_k), pg_temp.id('P'), pg_temp.id('C1'), '고1',
+    public.fn_local_date(now(), 'Asia/Kathmandu'), public.fn_local_date(now(), 'Asia/Kathmandu') + 30,
+    'Asia/Kathmandu', '01000008001', pg_temp.id('fmom'))
+$$;
+do $$
+declare
+  v_k text;
+  v_sql text;
+begin
+  foreach v_k in array array['f1', 'f2'] loop
+    v_sql := pg_temp.designate_sql(v_k);
+    set local role service_role;
+    insert into public.parent_child_links (parent_id, student_id, status, responded_at)
+    values (pg_temp.id('fmom'), pg_temp.id(v_k), 'approved', now());
+    execute v_sql;
+    reset role;
+  end loop;
+end $$;
+
+select pg_temp.expect('가족: 승인 연결 둘',
+  (select count(*) from public.parent_child_links where parent_id = pg_temp.id('fmom') and status = 'approved'), 2::bigint);
+select pg_temp.expect('가족: 계약 학부모가 같은 지정 둘',
+  (select count(*) from public.premium_designations where contract_parent_id = pg_temp.id('fmom') and released_at is null), 2::bigint);
+select pg_temp.expect('가족: 자녀의 phone 은 계속 비어 있다',
+  (select count(*) from public.profiles where id in (pg_temp.id('f1'), pg_temp.id('f2')) and phone is null and tenant_id = pg_temp.id('P')), 2::bigint);
+select pg_temp.expect_error('가족: 다시 지정은 WC192', pg_temp.designate_sql('f1'), 'WC192');
+
+-- 도중에 끊긴 뒤 학부모를 다시 발급해도 아무것도 늘지 않는다.
+select pg_temp.expect_error('가족: 학부모 다시 발급은 거절',
+  pg_temp.issue_sql('fmom2', 'wp27QQQQ', 'parent', '시험가족학부모', '01000008001'), 'WC199');
+select pg_temp.expect('가족: 거절 뒤 남은 행 없음', pg_temp.written('fmom2'), 0::bigint);
+
 rollback;
