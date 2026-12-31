@@ -7,18 +7,6 @@ import {
   mobileDigits,
   ownNumber,
 } from "#api/_lib/issued-account/phones.js";
-import type { MemberRole } from "#api/_lib/issued-account/types.js";
-
-export const rosterSchema = z.array(
-  z.object({
-    key: z.string().min(1),
-    familyKey: z.string().min(1),
-    role: z.enum(["student", "parent"]),
-    name: z.string(),
-    phone: z.string().nullable(),
-    guardianPhone: z.string().nullable(),
-  }),
-);
 
 export type ReviewReason =
   | "MISSING_VALUE"
@@ -43,7 +31,7 @@ interface Person {
   key: string;
   personKey: string;
   familyKey: string;
-  role: MemberRole;
+  role: "student" | "parent";
   name: string;
   own: string | null;
   guardian: string | null;
@@ -57,6 +45,17 @@ interface Member {
   phone: string | null;
   guardian_phone: string | null;
 }
+
+export const rosterSchema = z.array(
+  z.object({
+    key: z.string().min(1),
+    familyKey: z.string().min(1),
+    role: z.enum(["student", "parent"]),
+    name: z.string(),
+    phone: z.string().nullable(),
+    guardianPhone: z.string().nullable(),
+  }),
+);
 
 // PostgREST 는 한 번에 1000행까지만 준다(config.toml max_rows).
 const MAX_ROWS = 1000;
