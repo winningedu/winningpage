@@ -41,7 +41,7 @@ const onImported = vi.fn();
 const click = (element: Element) => fireEvent.click(element);
 
 function openDialog() {
-  render(
+  const view = render(
     <QueryClientProvider
       client={
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -51,6 +51,7 @@ function openDialog() {
     </QueryClientProvider>,
   );
   click(screen.getByRole("button", { name: "위닝에듀 칼럼 가져오기" }));
+  return view;
 }
 
 const checkbox = (name: RegExp | string) =>
@@ -144,10 +145,11 @@ const sentIds = () =>
   callsTo("POST", PATH).map((call) => (call.options.json as { id: string }).id);
 
 async function selectAllAndSubmit() {
-  openDialog();
+  const view = openDialog();
   await screen.findByText("칼럼 2");
   click(checkbox("전체 선택"));
   click(submit());
+  return view;
 }
 
 describe("칼럼 가져오기 실행", () => {
@@ -226,5 +228,18 @@ describe("칼럼 가져오기 실행", () => {
       "0건을 가져왔습니다. 2건은 가져오지 못했습니다.",
     );
     expect(onImported).not.toHaveBeenCalled();
+  });
+
+  it("화면을 벗어나 창이 사라지면 다음 칼럼을 보내지 않는다", async () => {
+    const pending = holdPosts();
+    const view = await selectAllAndSubmit();
+    await screen.findByText("1 / 2");
+
+    view.unmount();
+    pending[0]?.();
+    // 남은 요청이 있었다면 보냈을 만큼 비동기 작업을 흘려보낸다.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(sentIds()).toEqual([column(2).id]);
   });
 });

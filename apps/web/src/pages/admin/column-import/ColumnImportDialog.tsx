@@ -4,7 +4,7 @@ import {
   columnImported,
   columnImportList,
 } from "@winning/shared/column-import/contract.js";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -45,12 +45,21 @@ export default function ColumnImportDialog({
     done: new Set(),
     failed: new Map(),
   });
+  // 뒤로 가기 등으로 창이 사라지면 남은 것을 보내지 않는다. 다시 연 창의 실행과 겹치면 같은 칼럼이 두 번 들어간다.
+  const unmounted = useRef(false);
+  useEffect(() => {
+    unmounted.current = false;
+    return () => {
+      unmounted.current = true;
+    };
+  }, []);
   // 한 건씩 보낸다. 한 건의 실패가 나머지를 막지 않는다.
   const importing = useMutation({
     mutationFn: async (ids: string[]) => {
       const done = new Set(result.done);
       const failed = new Map<string, string>();
       for (const [index, id] of ids.entries()) {
+        if (unmounted.current) break;
         setPosition(index + 1);
         try {
           await api
