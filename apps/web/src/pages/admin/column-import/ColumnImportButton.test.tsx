@@ -37,7 +37,7 @@ const column = (n: number) => ({
   created_at: `2026-12-0${n}T03:00:00+00:00`,
 });
 
-const onImported = vi.fn();
+const onRunEnd = vi.fn();
 const click = (element: Element) => fireEvent.click(element);
 
 function openDialog() {
@@ -47,7 +47,7 @@ function openDialog() {
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <ColumnImportButton onImported={onImported} />
+      <ColumnImportButton onRunEnd={onRunEnd} />
     </QueryClientProvider>,
   );
   click(screen.getByRole("button", { name: "위닝에듀 칼럼 가져오기" }));
@@ -60,7 +60,7 @@ const submit = () => screen.getByRole("button", { name: "가져오기" });
 
 beforeEach(() => {
   resetApi();
-  onImported.mockReset();
+  onRunEnd.mockReset();
   on("GET", PATH, { items: [column(2), column(1)] });
 });
 
@@ -159,7 +159,7 @@ describe("칼럼 가져오기 실행", () => {
 
     expect(await screen.findByText("1 / 2")).toBeInTheDocument();
     expect(sentIds()).toEqual([column(2).id]);
-    expect(onImported).not.toHaveBeenCalled();
+    expect(onRunEnd).not.toHaveBeenCalled();
 
     pending[0]?.();
     expect(await screen.findByText("2 / 2")).toBeInTheDocument();
@@ -169,7 +169,7 @@ describe("칼럼 가져오기 실행", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       "2건을 가져왔습니다.",
     );
-    expect(onImported).toHaveBeenCalledTimes(1);
+    expect(onRunEnd).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("칼럼 2")).toBeNull();
     expect(screen.getByText("가져올 칼럼이 없습니다.")).toBeInTheDocument();
   });
@@ -215,10 +215,10 @@ describe("칼럼 가져오기 실행", () => {
       /같은 제목의 칼럼이 이미 있습니다/,
     );
     expect(screen.queryByText("칼럼 1")).toBeNull();
-    expect(onImported).toHaveBeenCalledTimes(1);
+    expect(onRunEnd).toHaveBeenCalledTimes(1);
   });
 
-  it("모두 실패하면 목록을 다시 받지 않는다", async () => {
+  it("모두 실패해도 서버에 들어갔을 수 있어 목록을 다시 받게 한다", async () => {
     on("POST", PATH, () => {
       throw new FakeApiError(503, "X", "원본을 읽지 못했습니다.");
     });
@@ -227,7 +227,7 @@ describe("칼럼 가져오기 실행", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(
       "0건을 가져왔습니다. 2건은 가져오지 못했습니다.",
     );
-    expect(onImported).not.toHaveBeenCalled();
+    expect(onRunEnd).toHaveBeenCalledTimes(1);
   });
 
   it("화면을 벗어나 창이 사라지면 다음 칼럼을 보내지 않는다", async () => {

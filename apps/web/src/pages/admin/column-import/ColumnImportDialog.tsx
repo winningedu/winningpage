@@ -12,7 +12,7 @@ import { ApiError, api } from "@/lib/http/client";
 
 interface ColumnImportDialogProps {
   onClose: () => void;
-  onImported: () => void;
+  onRunEnd: () => void;
 }
 
 interface ImportResult {
@@ -29,7 +29,7 @@ const reasonOf = (error: unknown) =>
 /** 원본 사이트 칼럼 중 이 사이트에 없는 것을 골라 가져온다. 열려 있을 때만 그린다. */
 export default function ColumnImportDialog({
   onClose,
-  onImported,
+  onRunEnd,
 }: ColumnImportDialogProps) {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const candidates = useQuery({
@@ -75,10 +75,11 @@ export default function ColumnImportDialog({
       }
       return { done, failed };
     },
-    onSuccess: (next, ids) => {
+    onSuccess: (next) => {
       setResult(next);
       setSelected(new Set(next.failed.keys()));
-      if (next.failed.size < ids.length) onImported();
+      // 시간 초과로 실패해도 서버에는 들어갔을 수 있어 결과와 상관없이 다시 받는다.
+      onRunEnd();
     },
   });
   const running = importing.isPending;
