@@ -313,3 +313,35 @@ describe("POST 가 쓰지 않는 경우", () => {
     expect(inserts()).toHaveLength(0);
   });
 });
+
+describe("대표 이미지", () => {
+  const dead = `${OTHER_BANNERS}/admin/dead.png`;
+  const alive = `${OTHER_BANNERS}/admin/alive.png`;
+
+  test("image_urls 가 있으면 첫 항목의 사본을 image_url 로도 쓴다", async () => {
+    source = [sourceRow(1, { image_url: dead, image_urls: [alive] })];
+    outbound.fetch.mockImplementation(async (url: string) => {
+      if (url === SOURCE) return Response.json({ items: source });
+      return url === dead ? new Response("", { status: 400 }) : png();
+    });
+
+    const r = await importColumn(sourceRow(1).id);
+
+    expect(r.status).toBe(201);
+    const [saved] = inserts() as { image_url: string; image_urls: string[] }[];
+    expect(saved?.image_url).toContain(`${OWN_BANNERS}/admin/`);
+    expect(saved?.image_urls).toEqual([saved?.image_url]);
+    expect(storage.names("banners")).toHaveLength(1);
+  });
+
+  test("image_urls 가 비어 있으면 원래 image_url 을 복사한다", async () => {
+    source = [sourceRow(1, { image_url: alive, image_urls: [] })];
+    serveImages(png);
+
+    await importColumn(sourceRow(1).id);
+
+    const [saved] = inserts() as { image_url: string; image_urls: string[] }[];
+    expect(saved?.image_url).toContain(`${OWN_BANNERS}/admin/`);
+    expect(saved?.image_urls).toEqual([]);
+  });
+});

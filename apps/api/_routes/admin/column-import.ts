@@ -129,7 +129,12 @@ export const columnImport = adminFactory
         .filter((column) => column !== "view_count" && column in row)
         .map((column) => [column, row[column]]),
     );
-    // 이미지를 먼저 옮겨, 하나라도 실패하면 행을 넣지 않는다.
+    // 원본의 image_url 은 이미 지워진 파일을 가리키기도 해서, image_urls 가 있으면 첫 항목을 대표 이미지로 쓴다.
+    const [firstImage] = Array.isArray(payload.image_urls)
+      ? payload.image_urls
+      : [];
+    if (typeof firstImage === "string") payload.image_url = firstImage;
+    // 이미지를 먼저 옮기고, 복사에 실패하면 행을 넣지 않는다. 원본에서 이미 없어진 이미지는 원래 주소로 남는다.
     const local = await promoteForSave(
       c.var.supabaseAdmin,
       SECTIONS.galleries,
