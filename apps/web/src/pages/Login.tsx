@@ -222,7 +222,9 @@ export default function Login() {
               setPassword("");
               setMessage(restartMessage);
             });
-            document.getElementById("login-password")?.focus();
+            document
+              .getElementById(restartMessage ? "login-password" : "login-email")
+              ?.focus();
           }}
         />
       ) : (

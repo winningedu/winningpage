@@ -10,7 +10,7 @@ import {
 import { LOGIN_ERROR } from "@winning/shared/auth/login.js";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import type { z } from "zod";
-import { PrimaryButton, TextField } from "@/components/auth";
+import { PrimaryButton, TextField, TextLinkButton } from "@/components/auth";
 import { usePwnedPasswordCheck } from "@/hooks/usePwnedPasswordCheck";
 import { ApiError, api } from "@/lib/http/client";
 import {
@@ -52,7 +52,7 @@ interface Props {
   intro: string;
   /** 새 비밀번호로 받은 세션을 심고 이동한다. 심지 못하면 false. */
   onSignedIn: (session: Session) => Promise<boolean>;
-  /** 아이디 칸으로 돌아가 문구를 보인다. */
+  /** 아이디 칸으로 돌아가 문구를 보인다. 빈 문구면 아무것도 보이지 않는다. */
   onRestart: (message: string) => void;
 }
 
@@ -180,6 +180,15 @@ export default function FirstLoginForm({
       <PrimaryButton type="submit" disabled={sending} loading={sending}>
         {sending ? "비밀번호 저장 중..." : "새 비밀번호로 시작하기"}
       </PrimaryButton>
+      <TextLinkButton
+        tone="ink"
+        size="xs"
+        weight="medium"
+        disabled={sending}
+        onClick={() => onRestart("")}
+      >
+        아이디 다시 입력하기
+      </TextLinkButton>
     </form>
   );
 }

@@ -368,9 +368,7 @@ describe("Login 처음 로그인 - 초점과 오류 지우기", () => {
 
       submitNewPassword(password, confirm);
 
-      await waitFor(() =>
-        expect(screen.getByLabelText(label)).toHaveFocus(),
-      );
+      await waitFor(() => expect(screen.getByLabelText(label)).toHaveFocus());
     },
   );
 
@@ -383,21 +381,18 @@ describe("Login 처음 로그인 - 초점과 오류 지우기", () => {
           refused(503, "RETRY", "잠시 후 다시 시도해 주세요."),
         ),
     ],
-  ])(
-    "%s에 걸리면 새 비밀번호 칸으로 초점을 옮긴다",
-    async (_name, arrange) => {
-      await reachNewPassword();
-      arrange();
-      screen.getByLabelText("새 비밀번호 확인").focus();
+  ])("%s에 걸리면 새 비밀번호 칸으로 초점을 옮긴다", async (_name, arrange) => {
+    await reachNewPassword();
+    arrange();
+    screen.getByLabelText("새 비밀번호 확인").focus();
 
-      submitNewPassword();
+    submitNewPassword();
 
-      await screen.findByRole("alert");
-      await waitFor(() =>
-        expect(screen.getByLabelText("새 비밀번호")).toHaveFocus(),
-      );
-    },
-  );
+    await screen.findByRole("alert");
+    await waitFor(() =>
+      expect(screen.getByLabelText("새 비밀번호")).toHaveFocus(),
+    );
+  });
 });
 
 describe("Login 처음 로그인 - 고치면 오류가 사라진다", () => {
@@ -437,5 +432,45 @@ describe("Login 처음 로그인 - 고치면 오류가 사라진다", () => {
     type("새 비밀번호 확인", NEXT);
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
+
+describe("Login 처음 로그인 - 아이디 다시 입력하기", () => {
+  const BACK = "아이디 다시 입력하기";
+  const RATE_LIMITED = "요청이 너무 많아요. 10분 뒤에 다시 시도해 주세요.";
+
+  it.each([
+    [429, "LOCKED", "10분 동안 로그인할 수 없습니다."],
+    [429, "RATE_LIMITED", RATE_LIMITED],
+  ])(
+    "%s %s 문구를 본 회원이 문구 없이 아이디 칸으로 돌아간다",
+    async (status, code, detail) => {
+      await reachNewPassword();
+      mocks.post.mockRejectedValue(refused(status, code, detail));
+      submitNewPassword();
+      expect(await screen.findByRole("alert")).toHaveTextContent(detail);
+
+      fireEvent.click(screen.getByRole("button", { name: BACK }));
+
+      const id = screen.getByPlaceholderText(
+        "아이디 또는 이메일을 입력해 주세요.",
+      );
+      expect(id).toHaveValue(ID);
+      expect(id).toHaveFocus();
+      expect(
+        screen.getByPlaceholderText("비밀번호를 입력해 주세요."),
+      ).toHaveValue("");
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.queryByText(detail)).not.toBeInTheDocument();
+    },
+  );
+
+  it("보내는 동안에는 돌아갈 수 없다", async () => {
+    await reachNewPassword();
+    mocks.post.mockReturnValue(new Promise(() => {}));
+
+    submitNewPassword();
+
+    expect(screen.getByRole("button", { name: BACK })).toBeDisabled();
   });
 });
