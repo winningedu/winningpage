@@ -125,3 +125,21 @@ describe("원본 사이트가 없는 사이트", () => {
     expect(outbound.fetch).not.toHaveBeenCalled();
   });
 });
+
+describe("칼럼이 많은 사이트", () => {
+  test("1,000행을 넘어 있는 제목도 뺀다", async () => {
+    existing = [
+      ...Array.from({ length: 1000 }, (_, i) => ({
+        title: `다른 글 ${i}`,
+        is_active: true,
+      })),
+      { title: "칼럼 1", is_active: true },
+    ];
+
+    const r = await callRoute(handler);
+
+    expect(
+      columnImportList.parse(r.body).items.map((item) => item.title),
+    ).toEqual(["칼럼 3", "칼럼 2"]);
+  });
+});
