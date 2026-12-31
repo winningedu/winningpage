@@ -107,6 +107,8 @@ end $$;
 
 create function pg_temp.hash_of(p_k text) returns text
 language sql as $$ select temp_password_hash from public.issued_accounts where profile_id = pg_temp.id(p_k) $$;
+create function pg_temp.expiry_of(p_k text) returns timestamptz
+language sql as $$ select temp_expires_at from public.issued_accounts where profile_id = pg_temp.id(p_k) $$;
 create function pg_temp.logs(p_action text, p_k text default null) returns bigint
 language sql as $$
   select count(*) from public.admin_access_logs l
@@ -238,7 +240,7 @@ declare
     'delete from public.issued_accounts',
     pg_temp.issue_sql('dup', 'wp27STUV', 'student', '시험다섯', '010-0000-1005'),
     format('select public.fn_first_password_claim(%L, %L)', pg_temp.id('kid'), 'hash-kid'),
-    format('select public.fn_first_password_restore(%L, %L)', pg_temp.id('kid'), 'hash-kid'),
+    format('select public.fn_first_password_restore(%L, %L, now())', pg_temp.id('kid'), 'hash-kid'),
     format('select public.fn_issued_account_reissue(%L, %L, %L, %L, now())', pg_temp.id('admin'), '203.0.113.7', 'wp27ABCD', 'h'),
     'select public.fn_login_resolve_email(''wp27ABCD'')'
   ];
@@ -258,7 +260,7 @@ select pg_temp.expect('service_role 은 함수를 실행한다: ' || f, has_func
   from unnest(array[
     'public.fn_issue_account(uuid,text,uuid,text,text,text,text,text,text,date,text,text,timestamptz)',
     'public.fn_first_password_claim(uuid,text)',
-    'public.fn_first_password_restore(uuid,text)',
+    'public.fn_first_password_restore(uuid,text,timestamptz)',
     'public.fn_issued_account_reissue(uuid,text,text,text,timestamptz)',
     'public.fn_login_resolve_email(text)'
   ]) f;
@@ -282,13 +284,21 @@ select pg_temp.expect('claim: 두 번째는 false', public.fn_first_password_cla
 select pg_temp.expect('claim: 해시를 비운다', pg_temp.hash_of('kid'), null::text);
 select pg_temp.expect('claim: password_set 한 줄', pg_temp.logs('password_set', 'kid'), 1::bigint);
 
-select pg_temp.expect('restore: 빈 해시는 되돌린다', public.fn_first_password_restore(pg_temp.id('kid'), 'hash-kid'), true);
+select pg_temp.expect('claim: 본인이 한 일 표시',
+  (select meta from public.admin_access_logs where resource_key = 'issuedAccounts' and action = 'password_set'), '{"self": true}'::jsonb);
+
+select pg_temp.expect('restore: 기한이 다르면 false',
+  public.fn_first_password_restore(pg_temp.id('kid'), 'hash-kid', pg_temp.expiry_of('kid') + interval '1 microsecond'), false);
+select pg_temp.expect('restore: 기한이 null 이면 false', public.fn_first_password_restore(pg_temp.id('kid'), 'hash-kid', null), false);
+select pg_temp.expect('restore: 기한 거절은 해시를 비운 채 둔다', pg_temp.hash_of('kid'), null::text);
+select pg_temp.expect('restore: 빈 해시는 되돌린다',
+  public.fn_first_password_restore(pg_temp.id('kid'), 'hash-kid', pg_temp.expiry_of('kid')), true);
 select pg_temp.expect('restore: 해시가 돌아온다', pg_temp.hash_of('kid'), 'hash-kid');
 select pg_temp.expect('restore: 되돌림 표시 한 줄',
   (select count(*) from public.admin_access_logs
     where resource_key = 'issuedAccounts' and action = 'password_set' and target_id = pg_temp.id('kid')
-      and meta = '{"undone": true}'::jsonb), 1::bigint);
-select pg_temp.expect('restore: 해시가 있으면 false', public.fn_first_password_restore(pg_temp.id('kid'), 'other'), false);
+      and meta = '{"undone": true, "self": true}'::jsonb), 1::bigint);
+select pg_temp.expect('restore: 해시가 있으면 false', public.fn_first_password_restore(pg_temp.id('kid'), 'other', pg_temp.expiry_of('kid')), false);
 select pg_temp.expect('restore: 덮어쓰지 않는다', pg_temp.hash_of('kid'), 'hash-kid');
 select pg_temp.expect('restore: 거절은 기록하지 않는다', pg_temp.logs('password_set', 'kid'), 2::bigint);
 
@@ -308,7 +318,7 @@ select pg_temp.expect('reissue: 새 기한',
 select pg_temp.expect('reissue: 그 회원의 카카오 연결만 지운다',
   (select string_agg(kakao_id::text, ',') from public.kakao_links where kakao_id in (9000000001, 9000000002)), '9000000002');
 select pg_temp.expect('reissue: account_reissue 한 줄', pg_temp.logs('account_reissue', 'kid'), 1::bigint);
-select pg_temp.expect('reissue 뒤 옛 해시의 restore 는 false', public.fn_first_password_restore(pg_temp.id('kid'), 'hash-kid'), false);
+select pg_temp.expect('reissue 뒤 옛 해시의 restore 는 false', public.fn_first_password_restore(pg_temp.id('kid'), 'hash-kid', pg_temp.expiry_of('kid')), false);
 select pg_temp.expect('reissue 뒤 옛 해시의 claim 은 false', public.fn_first_password_claim(pg_temp.id('kid'), 'hash-kid'), false);
 select pg_temp.expect('reissue 한 해시는 남는다', pg_temp.hash_of('kid'), 'hash-new');
 

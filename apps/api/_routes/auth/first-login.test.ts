@@ -98,7 +98,11 @@ vi.mock("#api/_lib/supabaseAdmin.js", () => {
           return { data: live, error: null };
         }
         if (name === "fn_first_password_restore") {
-          const empty = row !== null && row.temp_password_hash === null;
+          // DB 처럼 자리를 잡을 때의 기한이 그대로인 행만 되돌린다.
+          const empty =
+            row !== null &&
+            row.temp_password_hash === null &&
+            row.temp_expires_at === args.p_temp_expires_at;
           if (empty) row.temp_password_hash = args.p_temp_hash as string;
           return { data: empty, error: null };
         }
@@ -462,6 +466,34 @@ describe("POST /api/auth/first-login 의 선점과 Auth 실패", () => {
       expect((await firstLogin()).status).toBe(200);
     },
   );
+
+  test("되돌릴 때 해시와 함께 읽은 기한을 마이크로초까지 그대로 넘긴다", async () => {
+    const expiresAt = "2099-01-01T00:00:00.123456+00:00";
+    if (state.row) state.row.temp_expires_at = expiresAt;
+    updateAnswers({ status: 422, code: "validation_failed" });
+
+    await firstLogin();
+
+    expect(state.rpc).toHaveBeenCalledWith("fn_first_password_restore", {
+      p_profile_id: "p1",
+      p_temp_hash: tempHash,
+      p_temp_expires_at: expiresAt,
+    });
+  });
+
+  test("그사이 다시 발급되고 새 해시까지 쓰였으면 옛 해시를 되살리지 않는다", async () => {
+    state.updateUser.mockImplementationOnce(async () => {
+      if (state.row) {
+        state.row.temp_password_hash = null;
+        state.row.temp_expires_at = "2099-02-02T00:00:00.000001+00:00";
+      }
+      return { data: {}, error: { status: 422, code: "validation_failed" } };
+    });
+
+    await firstLogin();
+
+    expect(state.row?.temp_password_hash).toBeNull();
+  });
 
   test("되돌리기마저 실패하면 409 REISSUE_NEEDED 다", async () => {
     updateAnswers({ status: 422, code: "validation_failed" });

@@ -11037,7 +11037,11 @@ export type Database = {
         Returns: boolean;
       };
       fn_first_password_restore: {
-        Args: { p_profile_id: string; p_temp_hash: string };
+        Args: {
+          p_profile_id: string;
+          p_temp_expires_at: string;
+          p_temp_hash: string;
+        };
         Returns: boolean;
       };
       fn_generate_teacher_login_id: {

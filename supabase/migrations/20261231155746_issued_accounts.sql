@@ -72,7 +72,7 @@ revoke all on function public.fn_issue_account(uuid, text, uuid, text, text, tex
 grant execute on function public.fn_issue_account(uuid, text, uuid, text, text, text, text, text, text, date, text, text, timestamptz) to service_role;
 
 -- 조건부 UPDATE 한 번이라 동시에 불러도 하나만 true 다.
--- 행위자는 회원 본인이다. actor_kind 가 비면 보관 기한 파기 대상에서 빠지므로 hq 로 두고 actor_login_id 에 본인 아이디를 적는다.
+-- 행위자는 회원 본인이라 meta 에 self 를 적는다. actor_kind 가 비면 보관 기한 파기 대상에서 빠지므로 hq 로 두고 actor_login_id 에 본인 아이디를 적는다.
 create function public.fn_first_password_claim(p_profile_id uuid, p_temp_hash text) returns boolean
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
@@ -82,31 +82,31 @@ begin
     return false;
   end if;
 
-  insert into public.admin_access_logs (profile_id, actor_login_id, actor_kind, action, resource_key, target_id)
-  select p.id, p.username, 'hq', 'password_set', 'issuedAccounts', p.id from public.profiles p where p.id = p_profile_id;
+  insert into public.admin_access_logs (profile_id, actor_login_id, actor_kind, action, resource_key, target_id, meta)
+  select p.id, p.username, 'hq', 'password_set', 'issuedAccounts', p.id, '{"self": true}'::jsonb from public.profiles p where p.id = p_profile_id;
   return true;
 end;
 $$;
 revoke all on function public.fn_first_password_claim(uuid, text) from public, anon, authenticated;
 grant execute on function public.fn_first_password_claim(uuid, text) to service_role;
 
--- 비어 있을 때만 되돌려 그사이 다시 발급한 해시를 덮지 않는다.
-create function public.fn_first_password_restore(p_profile_id uuid, p_temp_hash text) returns boolean
+-- 해시가 비어 있고 기한이 자리를 잡을 때와 같을 때만 되돌린다. 다시 발급하면 기한이 달라져 옛 해시가 살아나지 않는다.
+create function public.fn_first_password_restore(p_profile_id uuid, p_temp_hash text, p_temp_expires_at timestamptz) returns boolean
 language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   update public.issued_accounts i set temp_password_hash = p_temp_hash
-   where i.profile_id = p_profile_id and i.temp_password_hash is null;
+   where i.profile_id = p_profile_id and i.temp_password_hash is null and i.temp_expires_at = p_temp_expires_at;
   if not found then
     return false;
   end if;
 
   insert into public.admin_access_logs (profile_id, actor_login_id, actor_kind, action, resource_key, target_id, meta)
-  select p.id, p.username, 'hq', 'password_set', 'issuedAccounts', p.id, '{"undone": true}'::jsonb from public.profiles p where p.id = p_profile_id;
+  select p.id, p.username, 'hq', 'password_set', 'issuedAccounts', p.id, '{"undone": true, "self": true}'::jsonb from public.profiles p where p.id = p_profile_id;
   return true;
 end;
 $$;
-revoke all on function public.fn_first_password_restore(uuid, text) from public, anon, authenticated;
-grant execute on function public.fn_first_password_restore(uuid, text) to service_role;
+revoke all on function public.fn_first_password_restore(uuid, text, timestamptz) from public, anon, authenticated;
+grant execute on function public.fn_first_password_restore(uuid, text, timestamptz) to service_role;
 
 create function public.fn_issued_account_reissue(
   p_actor uuid, p_ip text, p_login_id text, p_temp_hash text, p_temp_expires_at timestamptz

@@ -12,7 +12,8 @@ const DUMMY_HASH =
   "scrypt$32768$8$1$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 
 export type TempPasswordCheck =
-  | { outcome: "match"; profileId: string; hash: string }
+  // expiresAt 은 DB 가 준 문자열 그대로다. Date 를 거치면 마이크로초가 잘려 되돌리기가 거절된다.
+  | { outcome: "match"; profileId: string; hash: string; expiresAt: string }
   | { outcome: "expired" }
   | { outcome: "none" }
   | { outcome: "failed" };
@@ -43,5 +44,10 @@ export async function checkTempPassword(
   if (Date.parse(data.temp_expires_at) <= Date.now()) {
     return { outcome: "expired" };
   }
-  return { outcome: "match", profileId: data.profile_id, hash };
+  return {
+    outcome: "match",
+    profileId: data.profile_id,
+    hash,
+    expiresAt: data.temp_expires_at,
+  };
 }

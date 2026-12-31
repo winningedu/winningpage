@@ -177,7 +177,11 @@ async function voidIfReissued(
 // 살아남는다. 자리를 잡은 뒤 서버가 멈추면 다시 발급받아야 한다.
 async function setPassword(
   admin: SupabaseClient,
-  { profileId, hash }: { profileId: string; hash: string },
+  {
+    profileId,
+    hash,
+    expiresAt,
+  }: { profileId: string; hash: string; expiresAt: string },
   email: string,
   input: FirstLoginInput,
 ): Promise<LoginResult> {
@@ -193,7 +197,10 @@ async function setPassword(
     input.password,
   );
   if (changeError && isClearRefusal(changeError)) {
-    const restore = await admin.rpc("fn_first_password_restore", claimArgs);
+    const restore = await admin.rpc("fn_first_password_restore", {
+      ...claimArgs,
+      p_temp_expires_at: expiresAt,
+    });
     if (restore.error) {
       console.error("[auth/first-login] temp password not restored", {
         profileId,
