@@ -23,6 +23,7 @@ import { loginFailureMessage } from "@/pages/login/failureMessage";
 
 const PASSWORD_ID = "first-login-password";
 const CONFIRM_ID = "first-login-confirm";
+const INTRO_ID = "first-login-intro";
 
 // 이 임시 비밀번호로는 더 할 일이 없거나, 처음부터 다시 로그인해야 하는 답.
 const RESTART_CODES: ReadonlySet<string> = new Set([
@@ -140,9 +141,12 @@ export default function FirstLoginForm({
       onSubmit={handleSubmit}
       className="flex w-full flex-col gap-3"
     >
-      <p className="break-keep text-sm font-medium text-ink">{intro}</p>
+      <p id={INTRO_ID} className="break-keep text-sm font-medium text-ink">
+        {intro}
+      </p>
       <TextField
         id={PASSWORD_ID}
+        aria-describedby={INTRO_ID}
         name="new-password"
         type="password"
         label="새 비밀번호"

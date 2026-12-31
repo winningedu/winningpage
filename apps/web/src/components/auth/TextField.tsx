@@ -127,7 +127,11 @@ export default function TextField({
         value={value}
         onChange={(e) => onChange?.(e.target.value)}
         disabled={disabled}
-        aria-describedby={helperText ? `${fieldId}-helper` : undefined}
+        aria-describedby={
+          [rest["aria-describedby"], helperText && `${fieldId}-helper`]
+            .filter(Boolean)
+            .join(" ") || undefined
+        }
         aria-invalid={status === "error"}
         className={`w-full border text-ink outline-hidden transition placeholder:text-ink-sub focus:border-primary disabled:cursor-not-allowed disabled:bg-surface-footer ${SIZE_CLASSES[size] || SIZE_CLASSES.default} ${active ? "border-primary" : ""} ${shake ? "auth-field-shake" : ""}`}
       />
@@ -149,7 +153,9 @@ export default function TextField({
       )}
 
       {helperText && (
+        // role 이 다르면 다른 요소다. 읽어 주는 방식이 한 요소 안에서 바뀌지 않는다.
         <p
+          key={helperRole}
           id={`${fieldId}-helper`}
           role={helperRole}
           className={`auth-message-enter mt-2 break-keep text-xs ${STATUS_TEXT_CLASSES[status] || STATUS_TEXT_CLASSES.default}`}

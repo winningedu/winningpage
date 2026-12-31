@@ -256,7 +256,7 @@ export default function Login() {
             // TextField가 내부에서 truthy 체크만 하므로 ""는 undefined와 동일하게 렌더된다.
             helperText={message}
             status={message ? "error" : "default"}
-            helperRole={message ? "alert" : "status"}
+            helperRole="alert"
           />
 
           {showKakaoHint && (

@@ -132,10 +132,10 @@ describe("Login 처음 로그인", () => {
       expect(input).toHaveAttribute("autocomplete", "new-password");
     }
     expect(next).toHaveFocus();
+    // 초점을 받는 칸이 왜 이 칸이 나왔는지도 읽어 준다.
     expect(next).toHaveAccessibleDescription(
-      "8자 이상, 영문과 숫자를 함께 써 주세요",
+      "새 비밀번호를 정해 주세요. 8자 이상, 영문과 숫자를 함께 써 주세요",
     );
-    expect(screen.getByText("새 비밀번호를 정해 주세요.")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "새 비밀번호로 시작하기" }),
     ).toBeInTheDocument();
@@ -218,7 +218,7 @@ describe("Login 처음 로그인 - 보내기 전 검사", () => {
     const next = screen.getByLabelText("새 비밀번호");
     expect(next).toBeInvalid();
     expect(next).toHaveAccessibleDescription(
-      "8자 이상, 영문과 숫자를 함께 써 주세요",
+      "새 비밀번호를 정해 주세요. 8자 이상, 영문과 숫자를 함께 써 주세요",
     );
     expect(mocks.post).toHaveBeenCalledTimes(1);
   });
@@ -300,7 +300,7 @@ describe("Login 처음 로그인 - 서버 거절", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain(detail);
     expect(screen.getByLabelText("새 비밀번호")).toHaveAccessibleDescription(
-      alert.textContent ?? "",
+      `새 비밀번호를 정해 주세요. ${alert.textContent}`,
     );
   });
 
@@ -472,5 +472,20 @@ describe("Login 처음 로그인 - 아이디 다시 입력하기", () => {
     submitNewPassword();
 
     expect(screen.getByRole("button", { name: BACK })).toBeDisabled();
+  });
+});
+
+describe("Login 처음 로그인 - 알림 영역", () => {
+  it("규칙 안내와 오류는 role 이 정해진 서로 다른 요소다", async () => {
+    await reachNewPassword();
+    const hint = screen.getByText("8자 이상, 영문과 숫자를 함께 써 주세요");
+    expect(hint).toHaveAttribute("role", "status");
+
+    submitNewPassword("abc");
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).not.toBe(hint);
+    expect(hint).toHaveAttribute("role", "status");
+    expect(hint).not.toBeInTheDocument();
   });
 });
