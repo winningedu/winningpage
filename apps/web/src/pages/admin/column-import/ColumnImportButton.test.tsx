@@ -242,4 +242,21 @@ describe("칼럼 가져오기 실행", () => {
 
     expect(sentIds()).toEqual([column(2).id]);
   });
+
+  it("검증에 걸리면 서버가 적은 사유를 보인다", async () => {
+    on("POST", PATH, () => {
+      throw Object.assign(
+        new FakeApiError(
+          400,
+          "VALIDATION_FAILED",
+          "요청 값이 올바르지 않아요.",
+        ),
+        { problem: { errors: [{ path: "values", message: "3MB 이하" }] } },
+      );
+    });
+    await selectAllAndSubmit();
+
+    await screen.findByRole("status");
+    expect(checkbox(/칼럼 2/)).toHaveAccessibleName(/3MB 이하/);
+  });
 });

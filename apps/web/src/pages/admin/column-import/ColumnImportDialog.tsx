@@ -8,7 +8,8 @@ import { useEffect, useRef, useState } from "react";
 import { DialogContentBox } from "@/components/DialogContentBox";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { ApiError, api } from "@/lib/http/client";
+import { api } from "@/lib/http/client";
+import { problemDetail } from "@/pages/admin/shared/problemDetail";
 
 interface ColumnImportDialogProps {
   onClose: () => void;
@@ -24,7 +25,7 @@ interface ImportResult {
 const IMPORT_TIMEOUT_MS = 60_000;
 
 const reasonOf = (error: unknown) =>
-  error instanceof ApiError ? error.detail : "요청을 처리하지 못했습니다.";
+  problemDetail(error, "요청을 처리하지 못했습니다.");
 
 /** 원본 사이트 칼럼 중 이 사이트에 없는 것을 골라 가져온다. 열려 있을 때만 그린다. */
 export default function ColumnImportDialog({
