@@ -147,18 +147,26 @@ async function signInResult(
   }
 }
 
-// 자리를 잡은 뒤에 다시 발급이 끼었으면 해시가 다시 차 있다. 그때 이 비밀번호가 살아남지 않게 아무도
-// 모르는 값으로 덮는다. 다시 읽지 못해도 확인할 수 없으므로 같은 처리를 한다.
+// 자리를 잡은 뒤에 다시 발급이 끼었으면 해시가 다시 차 있거나, 주인이 이미 새 비밀번호를 정해 해시는
+// 비고 기한만 달라져 있다. 그때 이 비밀번호가 살아남지 않게 아무도 모르는 값으로 덮는다. 다시 읽지 못해도 확인할 수 없으므로 같은 처리를 한다.
 async function voidIfReissued(
   admin: SupabaseClient,
   profileId: string,
+  expiresAt: string,
 ): Promise<LoginFailure | null> {
   const { data, error } = await admin
     .from("issued_accounts")
-    .select("temp_password_hash")
+    .select("temp_password_hash, temp_expires_at")
     .eq("profile_id", profileId)
     .maybeSingle();
-  if (!error && data && !data.temp_password_hash) return null;
+  if (
+    !error &&
+    data &&
+    !data.temp_password_hash &&
+    data.temp_expires_at === expiresAt
+  ) {
+    return null;
+  }
 
   const failed = await changeAuthPassword(
     admin,
@@ -221,11 +229,11 @@ async function setPassword(
       });
       return REISSUE_NEEDED;
     }
-    return (await voidIfReissued(admin, profileId)) ?? signed;
+    return (await voidIfReissued(admin, profileId, expiresAt)) ?? signed;
   }
 
   return (
-    (await voidIfReissued(admin, profileId)) ??
+    (await voidIfReissued(admin, profileId, expiresAt)) ??
     (await signInResult(input, email)) ??
     PASSWORD_SET_SIGN_IN
   );

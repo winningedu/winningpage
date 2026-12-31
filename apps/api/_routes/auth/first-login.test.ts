@@ -534,6 +534,26 @@ describe("POST /api/auth/first-login 의 선점과 Auth 실패", () => {
     expect((await tryLogin(TEMP)).status).toBe(401);
   });
 
+  test("다시 발급 뒤 주인이 비밀번호를 정해 해시가 비었어도 늦게 도착한 교체는 덮는다", async () => {
+    state.updateUser.mockImplementationOnce(
+      async (_id: string, { password }: { password: string }) => {
+        state.authPassword = password;
+        if (state.row) {
+          state.row.temp_password_hash = null;
+          state.row.temp_expires_at = "2099-03-03T00:00:00.000001+00:00";
+        }
+        return { data: {}, error: null };
+      },
+    );
+
+    const r = await firstLogin();
+
+    expect(r.status).toBe(409);
+    expect(r.body).toMatchObject({ code: "FIRST_LOGIN_RETRY" });
+    expect(state.authPassword).not.toBe(NEW);
+    expect(state.signIn).not.toHaveBeenCalled();
+  });
+
   test("그사이 다시 발급됐으면 Auth 비밀번호를 무작위 값으로 바꾸고 409 FIRST_LOGIN_RETRY 다", async () => {
     reissuedDuringUpdate();
 
