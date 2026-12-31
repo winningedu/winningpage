@@ -49,6 +49,7 @@ import {
   resetPasswordByPhoneBody,
   type resetPasswordResponseSchema,
 } from "@winning/shared/account/reset-password-by-phone.js";
+import { isSyntheticEmail } from "@winning/shared/auth/synthetic-email.js";
 import type { z } from "zod";
 import { toHyphenated } from "#api/_lib/account/toHyphenated.js";
 import { createLoginAuthClient } from "#api/_lib/auth/login.js";
@@ -168,6 +169,7 @@ const CANDIDATE_COLUMNS =
 /**
  * 조회한 프로필에서 휴대폰 경로로 바꿀 수 있는 계정만 남긴다. 관리자(profiles.role 이 admin 이거나 admin_members 에
  * 있는 직원, 상태 무관)는 member_type 이 있어도 뺀다. member_type 이 없는 계정은 가입이 끝나지 않아 뺀다.
+ * 선생님이 아닌 계정의 합성 이메일(발급 계정)은 빈 이메일과 같게 본다. 번호를 확인한 적이 없는 계정이라 바꾸지 않는다.
  */
 async function toCandidates(
   supabase: SupabaseClient,
@@ -190,7 +192,13 @@ async function toCandidates(
 
   return {
     candidates: rows
-      .filter((row) => !isAdmin(row) && row.member_type && row.email)
+      .filter(
+        (row) =>
+          !isAdmin(row) &&
+          row.member_type &&
+          row.email &&
+          (row.member_type === "teacher" || !isSyntheticEmail(row.email)),
+      )
       .map((row) => ({
         id: row.id,
         email: row.email as string,
