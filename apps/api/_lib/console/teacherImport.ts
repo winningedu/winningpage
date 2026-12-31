@@ -100,6 +100,8 @@ function classKeyOf(grade: string, groupId: string | null, name: string) {
 const mixedKeyOf = (groupId: string | null, name: string) =>
   `${groupId ?? ""}|${name.toLowerCase()}`;
 
+const isMixedToken = (cell: string) => cell.replace(/\s/g, "") === "다학년";
+
 function normalizePhone(raw: string): string {
   return raw.replace(/\D/g, "");
 }
@@ -265,11 +267,16 @@ function judgeRows(
 
     const hasClass = grade !== "" || className !== "";
     const normalizedClass = normalizeClassName(className);
-    // 결정 118: 학년은 중1~고3 여섯 값만, 반은 비거나 0 뿐인 값만 막는다. 학교와 학원이 같다.
+    // 결정 118: 학년은 중1~고3 여섯 값, 반은 비거나 0 뿐인 값만 막는다. 선생님 엑셀도 학교가 아닌 기관은 다학년과 빈 학년 칸을
+    // 받는다(2026-12-31).
+    const mixed =
+      context.orgType !== "학교" &&
+      hasClass &&
+      (grade === "" || isMixedToken(grade));
     const rowReasons: ImportReason[] = [];
     if (name === "") rowReasons.push("name");
     if (!MOBILE_PATTERN.test(phone)) rowReasons.push("phone");
-    if (hasClass && !GRADES.includes(grade)) rowReasons.push("grade");
+    if (hasClass && !mixed && !GRADES.includes(grade)) rowReasons.push("grade");
     if (hasClass && normalizedClass === "") rowReasons.push("class");
     if (!hasClass && group !== "") rowReasons.push("group_without_class");
     if (rowReasons.length > 0) {

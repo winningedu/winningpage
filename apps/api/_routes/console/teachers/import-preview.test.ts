@@ -298,6 +298,50 @@ describe("POST /api/console/teachers/import-preview", () => {
     });
   });
 
+  describe("학원의 다학년 칸: '다학년' 이나 빈 학년 칸에 반이 있으면 다학년 학급이다", () => {
+    beforeEach(() => {
+      kit.state.rows.tenants = () => ({
+        org_type: "사기업",
+        school_year: 2026,
+      });
+    });
+
+    const judged = async (rows: Record<string, string>[]) =>
+      importPreviewResponseSchema.parse((await post({ rows })).body).rows;
+
+    test.each(["다학년", " 다 학년 ", ""])(
+      "학년 '%s' 은 유효하다",
+      async (grade) => {
+        expect(await judged([row({ grade })])).toEqual([
+          { index: 0, verdict: "new" },
+        ]);
+      },
+    );
+
+    test("그 밖의 글은 학년 오류, 반 없는 '다학년' 은 반 오류이다", async () => {
+      expect(
+        await judged([
+          row({ grade: "고4" }),
+          row({ grade: "다학년", className: "" }),
+        ]),
+      ).toEqual([
+        { index: 0, verdict: "format_error", reasons: ["grade"] },
+        { index: 1, verdict: "format_error", reasons: ["class"] },
+      ]);
+    });
+
+    test("학교는 '다학년' 과 빈 학년 칸이 학년 오류이다", async () => {
+      kit.state.rows.tenants = () => ({ org_type: "학교", school_year: 2026 });
+
+      expect(
+        await judged([row({ grade: "다학년" }), row({ grade: "" })]),
+      ).toEqual([
+        { index: 0, verdict: "format_error", reasons: ["grade"] },
+        { index: 1, verdict: "format_error", reasons: ["grade"] },
+      ]);
+    });
+  });
+
   test("행이 없거나 200개를 넘으면 400 이다", async () => {
     for (const rows of [[], Array.from({ length: 201 }, () => row())]) {
       const r = await post({ rows });
