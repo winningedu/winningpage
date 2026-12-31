@@ -3,6 +3,7 @@
 // 이미 있는 행은 고치지 않는다. 같은 제목이 있으면(숨긴 행 포함) 같은 칼럼으로 본다.
 
 import {
+  COLUMN_IMPORT_CODE,
   type columnImportList,
   columnSource,
 } from "@winning/shared/column-import/contract.js";
@@ -11,7 +12,11 @@ import { must } from "#api/_lib/db/must.js";
 import { SUPABASE_PAGE_ROWS } from "#api/_lib/db/pageRows.js";
 import { admin } from "#api/_lib/hono/admin.js";
 import { adminFactory } from "#api/_lib/hono/factory.js";
-import { methodNotAllowed, notFound } from "#api/_lib/hono/problem.js";
+import {
+  methodNotAllowed,
+  notFound,
+  ProblemError,
+} from "#api/_lib/hono/problem.js";
 import { outboundFetch } from "#api/_lib/outbound.js";
 import { siteConfigOrClosed } from "#api/_lib/site.js";
 import type { createSupabaseAdmin } from "#api/_lib/supabaseAdmin.js";
@@ -30,11 +35,24 @@ function sourceUrlOrNotFound() {
 }
 
 async function readSource(baseUrl: string) {
-  const response = await outboundFetch(`${baseUrl}/api/board/columns`, {
-    direct: true,
-    redirect: "error",
-  });
-  return columnSource.parse(await response.json()).items;
+  try {
+    const response = await outboundFetch(`${baseUrl}/api/board/columns`, {
+      direct: true,
+      redirect: "error",
+    });
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new Error(`status ${response.status}`);
+    }
+    return columnSource.parse(await response.json()).items;
+  } catch (error) {
+    console.error("column source read failed:", error);
+    throw new ProblemError(
+      503,
+      "원본 사이트의 칼럼을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+      COLUMN_IMPORT_CODE.SOURCE_UNAVAILABLE,
+    );
+  }
 }
 
 /** 이 사이트의 칼럼 제목 전부(숨긴 행 포함). */

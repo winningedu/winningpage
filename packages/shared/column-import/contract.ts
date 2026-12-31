@@ -3,6 +3,11 @@
 
 import { z } from "zod";
 
+export const COLUMN_IMPORT_CODE = {
+  /** 503. 원본 사이트를 읽지 못했거나 응답 모양이 다르다. */
+  SOURCE_UNAVAILABLE: "COLUMN_SOURCE_UNAVAILABLE",
+} as const;
+
 /** 원본 사이트 GET /api/board/columns 응답에서 가져오기에 필요한 모양. 나머지 열은 그대로 통과시킨다. */
 export const columnSource = z.object({
   items: z.array(

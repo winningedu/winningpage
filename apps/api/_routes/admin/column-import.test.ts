@@ -143,3 +143,28 @@ describe("칼럼이 많은 사이트", () => {
     ).toEqual(["칼럼 3", "칼럼 2"]);
   });
 });
+
+describe("원본 사이트를 읽지 못할 때", () => {
+  test.each([
+    [
+      "연결 실패",
+      async () => {
+        throw new TypeError("fetch failed");
+      },
+    ],
+    ["200 아님", async () => Response.json({ items: [] }, { status: 500 })],
+    ["JSON 아님", async () => new Response("<html>")],
+    ["모양 다름", async () => Response.json({ items: [{ id: 1 }] })],
+  ])("GET 은 503 이다(%s)", async (_name, respond) => {
+    outbound.fetch.mockImplementation(respond);
+
+    const r = await callRoute(handler);
+
+    expect(r.status).toBe(503);
+    expect(r.body).toMatchObject({
+      code: "COLUMN_SOURCE_UNAVAILABLE",
+      detail:
+        "원본 사이트의 칼럼을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
+    });
+  });
+});
