@@ -149,6 +149,7 @@ const MENU_LABELS: Record<string, string> = {
   mentorApplications: "멘토 신청 내역",
   premiumConsults: "프리미엄 상담 신청 내역",
   premiumDesignations: "프리미엄 회원 지정",
+  issuedAccounts: "프리미엄 발급 계정",
   qnaPosts: "온라인문의",
   revenue: "매출 및 결제",
   adminRoles: "관리자 권한 관리",
@@ -181,6 +182,8 @@ const COLUMN_LABELS: Record<string, string> = {
   mou_status: "MOU",
   trial_start_date: "시범 시작일",
   trial_end_date: "시범 종료일",
+  school_year: "학년도",
+  product_kind: "종류",
 };
 
 function showValue(value: unknown): string {

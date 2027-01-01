@@ -29,6 +29,11 @@ import {
   kindOf,
   maskTeacherPhone,
 } from "#api/_lib/accessLog/describe.js";
+import {
+  isUwellnowEmail,
+  UWELLNOW_LOGIN_ID,
+  UWELLNOW_NAME,
+} from "#api/_lib/accessLog/uwellnow.js";
 import { hasSectionPermission } from "#api/_lib/adminPermission.js";
 import { maskName } from "#api/_lib/console/maskName.js";
 import { admin } from "#api/_lib/hono/admin.js";
@@ -77,6 +82,15 @@ async function readById<T extends { id: string }>(
   const { data, error } = await admin.from(table).select(columns).in("id", ids);
   if (error) throw new Error(`${table} read failed`);
   return new Map(((data ?? []) as unknown as T[]).map((row) => [row.id, row]));
+}
+
+// 회원 계정 없이 uwellnow 가 한 일. 로그인한 사람의 행(profile_id 있음)은 이메일이 무엇이든 아니다.
+function byUwellnow(row: LogRow): boolean {
+  return (
+    row.profile_id === null &&
+    (row.actor_login_id === UWELLNOW_LOGIN_ID ||
+      isUwellnowEmail(row.actor_email ?? ""))
+  );
 }
 
 // 관리자 권한 행의 before, after 에 든 profile_id(데이터 SQL 이 남긴 DB 행).
@@ -240,15 +254,18 @@ export const accessLogs = adminFactory
         const actor = row.profile_id ? profiles.get(row.profile_id) : null;
         const target = row.target_id ? profiles.get(row.target_id) : null;
         const kind = kindOf(row.action);
+        const uwellnow = byUwellnow(row);
         return {
           id: row.id,
           createdAt: row.created_at,
           tenantCode: row.tenants?.code ?? null,
-          actorName: actor?.name ?? null,
-          actorEmail: row.actor_email,
+          actorName: uwellnow ? UWELLNOW_NAME : (actor?.name ?? null),
+          actorEmail: uwellnow ? null : row.actor_email,
           reason: row.reason,
           teacherName: teacher?.name ?? null,
-          teacherLoginId: teacher?.login_id ?? row.actor_login_id,
+          teacherLoginId: uwellnow
+            ? null
+            : (teacher?.login_id ?? row.actor_login_id),
           teacherPhone: maskTeacherPhone(teacher?.phone ?? null),
           kind,
           kindLabel: kindLabel(kind),

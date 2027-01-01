@@ -5,9 +5,13 @@
 --     저장소가 공개라 이름을 적지 않고 그룹으로 가리킨다. 그룹마다 한 명이 아니면 멈춘다.
 --  3. 종류를 "프리미엄"으로 바꾸고 서비스 6개를 켠다.
 -- 대상 DB: Winning prod ykrpjcsubmbenfcnwlzd 만. dev 에는 이 기관이 없어 로컬 스택에서 시험한다.
+-- 접근 기록: 회원 계정이 없는 uwellnow 직원의 작업이라 행위자를 'uwellnow' 로 남긴다. 서비스 6개는 트리거가, 종류와 학년도는 이 파일이 넣는다.
 -- 멱등: 종류가 이미 "프리미엄"이면 아무것도 바꾸지 않는다.
 
 begin;
+
+-- 이 트랜잭션의 설정 변경 기록에 남는 행위자다. 'uwellnow' 는 회원 계정이 없는 uwellnow 직원의 작업이라는 뜻이다.
+set local app.actor_login_id = 'uwellnow';
 
 do $$
 declare
@@ -18,6 +22,7 @@ declare
   v_classes integer;
   v_pending integer;
   v_kept integer;
+  v_kind text;
 begin
   select t.id into strict v_tenant from public.tenants t where t.name = '프리미엄스쿨' for update;
   if exists (select 1 from public.tenants t where t.id = v_tenant and t.product_kind = '프리미엄') then
@@ -55,7 +60,13 @@ begin
   select (select count(*) from k), (select count(*) from r), (select count(*) from e)
     into v_classes, v_pending, v_kept;
 
+  select t.product_kind into v_kind from public.tenants t where t.id = v_tenant;
   update public.tenants t set school_year = 2027, product_kind = '프리미엄' where t.id = v_tenant;
+  -- 트리거는 계약 칸만 보므로 종류와 학년도는 직접 남긴다. 'uwellnow' 는 회원 계정이 없는 uwellnow 직원의 작업이다.
+  insert into public.admin_access_logs (actor_login_id, actor_kind, action, resource_key, tenant_id, target_id, meta)
+  values ('uwellnow', 'hq', 'settings_change', 'tenants', v_tenant, v_tenant, jsonb_build_object(
+    'before', jsonb_build_object('school_year', 2026, 'product_kind', v_kind),
+    'after', jsonb_build_object('school_year', 2027, 'product_kind', '프리미엄')));
 
   insert into public.tenant_service_settings (tenant_id, program_key, enabled)
   select v_tenant, k.program_key, true
