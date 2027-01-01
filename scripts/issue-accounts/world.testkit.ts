@@ -77,6 +77,7 @@ export function fakeWorld(seed = seedRows()) {
         member_type: args.p_member_type,
         phone: args.p_phone,
         guardian_phone: args.p_guardian_phone,
+        time_zone: args.p_time_zone,
       });
       rows("issued_accounts").push({
         profile_id: args.p_profile_id,
