@@ -4256,6 +4256,33 @@ export type Database = {
         };
         Relationships: [];
       };
+      issued_accounts: {
+        Row: {
+          profile_id: string;
+          temp_expires_at: string;
+          temp_password_hash: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          profile_id: string;
+          temp_expires_at: string;
+          temp_password_hash?: string | null;
+        };
+        Update: {
+          profile_id?: string;
+          temp_expires_at?: string;
+          temp_password_hash?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "issued_accounts_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: true;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       kakao_links: {
         Row: {
           created_at: string;
@@ -11005,6 +11032,18 @@ export type Database = {
         };
         Returns: Json;
       };
+      fn_first_password_claim: {
+        Args: { p_profile_id: string; p_temp_hash: string };
+        Returns: boolean;
+      };
+      fn_first_password_restore: {
+        Args: {
+          p_profile_id: string;
+          p_temp_expires_at: string;
+          p_temp_hash: string;
+        };
+        Returns: boolean;
+      };
       fn_generate_teacher_login_id: {
         Args: { p_tenant_id: string };
         Returns: string;
@@ -11305,6 +11344,34 @@ export type Database = {
       fn_is_qa_account: { Args: { p_profile_id?: string }; Returns: boolean };
       fn_is_super_admin: { Args: { p_profile_id?: string }; Returns: boolean };
       fn_is_valid_time_zone: { Args: { p_tz: string }; Returns: boolean };
+      fn_issue_account: {
+        Args: {
+          p_actor: string;
+          p_birth_date: string;
+          p_guardian_phone: string;
+          p_ip: string;
+          p_login_id: string;
+          p_member_type: string;
+          p_name: string;
+          p_phone: string;
+          p_profile_id: string;
+          p_school_name: string;
+          p_temp_expires_at: string;
+          p_temp_hash: string;
+          p_time_zone: string;
+        };
+        Returns: undefined;
+      };
+      fn_issued_account_reissue: {
+        Args: {
+          p_actor: string;
+          p_ip: string;
+          p_login_id: string;
+          p_temp_expires_at: string;
+          p_temp_hash: string;
+        };
+        Returns: string;
+      };
       fn_kakao_clear_generated_password: {
         Args: { p_user_id: string };
         Returns: boolean;
