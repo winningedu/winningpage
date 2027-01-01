@@ -7,6 +7,7 @@ import {
   issueFiles,
   OPERATOR_EMAIL,
   student,
+  watchStartRow,
   workspace,
 } from "./world.testkit.js";
 
@@ -30,11 +31,12 @@ async function run(
   world: ReturnType<typeof fakeWorld>,
   loginId: string,
   out = workspace([student(1)]).out,
+  operator = OPERATOR_EMAIL,
 ) {
   const lines: string[] = [];
   const code = await reissue(
     world.client,
-    { loginId, operator: OPERATOR_EMAIL, out },
+    { loginId, operator, out },
     {
       print: (line) => lines.push(line),
       confirmWrite: async () => {},
@@ -77,6 +79,56 @@ describe("reissue", () => {
     for (const secret of [ID, "학생1", PROFILE, file[0]?.["임시 비밀번호"]]) {
       expect(result.text).not.toContain(secret);
     }
+  });
+
+  test("파일을 쓰기 전에 누가 어떤 파일로 실행하는지 남긴다", async () => {
+    const world = issuedWorld();
+    const out = workspace([student(1)]).out;
+    const startRow = watchStartRow(world, out);
+
+    const result = await run(world, ID, out);
+
+    expect(startRow.files).toEqual([]);
+    const [name] = readdirSync(out);
+    expect(world.rows("admin_access_logs")).toEqual([
+      {
+        actor_kind: "hq",
+        actor_login_id: "uwellnow",
+        resource_key: "issuedAccounts",
+        action: "account_reissue",
+        row_count: 1,
+        reason: "임시 비밀번호 다시 만들기",
+        meta: { operator: OPERATOR_EMAIL, run: name },
+      },
+    ]);
+    expect(world.rpc.mock.calls[0]?.[1]).toMatchObject({
+      p_actor: null,
+      p_ip: null,
+    });
+    expect(result.text).not.toContain(OPERATOR_EMAIL);
+  });
+
+  test("작업자가 uwellnow 가 아니면 아무것도 쓰지 않는다", async () => {
+    const world = issuedWorld();
+    const out = workspace([student(1)]).out;
+
+    await expect(run(world, ID, out, "someone@example.com")).rejects.toThrow(
+      /^OPERATOR_NOT_UWELLNOW$/,
+    );
+    expect(world.writes).toEqual([]);
+    expect(world.rpc).not.toHaveBeenCalled();
+    expect(existsSync(out) ? readdirSync(out) : []).toEqual([]);
+  });
+
+  test("시작 기록을 넣지 못하면 코드로 멈추고 파일도 새 비밀번호도 만들지 않는다", async () => {
+    const world = issuedWorld();
+    world.errors["admin_access_logs.insert"] = { code: "23514" };
+    const out = workspace([student(1)]).out;
+
+    await expect(run(world, ID, out)).rejects.toThrow(/^DB_ERROR 23514$/);
+    expect(world.rpc).not.toHaveBeenCalled();
+    expect(world.updateUserById).not.toHaveBeenCalled();
+    expect(existsSync(out) ? readdirSync(out) : []).toEqual([]);
   });
 
   test.each(["wp27ZZZZ", "teacher1", "wp27ab%"])(

@@ -16,11 +16,16 @@ import { query } from "./db.js";
 import type { Decision } from "./decide.js";
 import { gate, LAST_LINE } from "./gate.js";
 import { failureText, NOTE } from "./notes.js";
-import { operatorActor } from "./operator.js";
+import { checkOperator, UWELLNOW_ACTOR, writeStartRow } from "./operator.js";
 import { loadPlan, type Person, type Plan } from "./plan.js";
 import { printReport, ROLE_LABEL } from "./report.js";
 import type { Print, RunInput } from "./types.js";
-import { createIssueFile, type IssueLine, outputFolder } from "./workbook.js";
+import {
+  createIssueFile,
+  type IssueLine,
+  issueFileName,
+  outputFolder,
+} from "./workbook.js";
 
 export interface IssueInput extends RunInput {
   operator: string;
@@ -217,9 +222,9 @@ export async function issue(
   input: IssueInput,
   { print, confirmWrite }: IssueIo,
 ): Promise<number> {
+  checkOperator(input.operator);
   const plan = await loadPlan(admin, input);
   printReport(plan, print);
-  const actor = await operatorActor(admin, input.operator);
   const { decisions, stopped } = await gate(admin, plan, input.confirm, print);
   if (stopped) {
     print(LAST_LINE.stopped);
@@ -229,7 +234,7 @@ export async function issue(
   const folder = outputFolder(input.out);
   await confirmWrite(plan.people.length);
 
-  const context = { admin, actor, plan, input, print };
+  const context = { admin, actor: UWELLNOW_ACTOR, plan, input, print };
   const toIssue = plan.people.filter(
     (p) => decisions.get(p.key)?.action === "issue",
   );
@@ -238,8 +243,17 @@ export async function issue(
     decisions,
     newCredentials(toIssue, input.year),
   );
+  // 지정만 남은 실행도 쓰기라 새로 낼 사람이 0명이어도 남긴다.
+  const name = issueFileName();
+  await writeStartRow(admin, {
+    action: "account_issue",
+    people: toIssue.length,
+    reason: `명단으로 계정 발급, ${toIssue.length}명`,
+    operator: input.operator,
+    run: name,
+  });
   // 발급을 시작하기 전에 아이디와 임시 비밀번호를 파일에 남긴다.
-  const file = createIssueFile(folder, [...lines.values()]);
+  const file = createIssueFile(folder, [...lines.values()], name);
   const save = () => file.write([...lines.values()]);
   print(`발급 파일: ${basename(file.path)}`);
 

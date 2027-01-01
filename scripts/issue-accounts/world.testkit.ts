@@ -1,6 +1,12 @@
 // 지어낸 기관, 반, 선생님과 DB 함수 흉내를 얹은 가짜 Supabase.
 
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -14,9 +20,8 @@ const TENANT = "00000000-0000-4000-8000-000000000001";
 const GROUP = "00000000-0000-4000-8000-000000000002";
 const CLASS = "00000000-0000-4000-8000-000000000003";
 const TEACHER = "00000000-0000-4000-8000-000000000004";
-const OPERATOR = "00000000-0000-4000-8000-000000000005";
 
-export const OPERATOR_EMAIL = "operator@example.com";
+export const OPERATOR_EMAIL = "operator@uwellnow.com";
 
 const uuid = (n: number) =>
   `10000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -47,7 +52,7 @@ const seedRows = (): Record<string, Row[]> => ({
   teachers: [
     { id: TEACHER, name: "나멘토", status: "active", deleted_at: null },
   ],
-  profiles: [{ id: OPERATOR, email: OPERATOR_EMAIL }],
+  profiles: [],
   issued_accounts: [],
   parent_child_links: [],
   premium_designations: [],
@@ -134,6 +139,22 @@ export function workspace(rows: Cells[]) {
   writeFileSync(roster, rosterFile(rows));
   const out = join(dir, "out");
   return { dir, roster, out };
+}
+
+/** 접근 기록을 넣는 순간 out 폴더에 있던 파일 이름. */
+export function watchStartRow(
+  world: ReturnType<typeof fakeWorld>,
+  out: string,
+) {
+  const seen: { files?: string[] } = {};
+  const from = world.client.from.bind(world.client);
+  world.client.from = ((table: string) => {
+    if (table === "admin_access_logs") {
+      seen.files ??= existsSync(out) ? readdirSync(out) : [];
+    }
+    return from(table);
+  }) as typeof world.client.from;
+  return seen;
 }
 
 /** out 폴더의 발급 엑셀을 만든 순서대로 읽는다. */

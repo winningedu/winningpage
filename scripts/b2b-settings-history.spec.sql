@@ -164,6 +164,48 @@ select pg_temp.expect_text('로그인 없는 변경은 system 로 남는다',
   (select (profile_id is null and actor_login_id = 'system' and actor_kind = 'hq')::text
      from public.admin_access_logs where resource_key = 'tenants' order by created_at desc, id desc limit 1), 'true');
 
+-- 로그인한 사람이 없어도 같은 트랜잭션에서 app.actor_login_id 를 'uwellnow' 로 두면 그 이름이 남는다.
+create function pg_temp.actor_of_change(p_setting text, p_sub text default '') returns text
+language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', p_sub, true);
+  if p_setting is not null then
+    perform set_config('app.actor_login_id', p_setting, true);
+  end if;
+  update public.tenants set mou_status = case mou_status when 'signed' then null else 'signed' end where id = pg_temp.fx('ta');
+  return (select concat_ws('|', coalesce(profile_id::text, '-'), coalesce(actor_email, '-'), coalesce(actor_login_id, '-'), actor_kind)
+    from public.admin_access_logs where resource_key = 'tenants' order by created_at desc, id desc limit 1);
+end $$;
+select pg_temp.expect_text('설정값 uwellnow 는 uwellnow', pg_temp.actor_of_change('uwellnow'), '-|-|uwellnow|hq');
+select pg_temp.expect_text('설정값 ' || quote_literal(x) || ' 은 system', pg_temp.actor_of_change(x), '-|-|system|hq')
+  from unnest(array['', 'UWELLNOW', ' uwellnow', 'someone']) x;
+select pg_temp.expect_text('로그인한 관리자는 설정값이 있어도 관리자',
+  pg_temp.actor_of_change('uwellnow', pg_temp.fx('hq')::text), pg_temp.fx('hq')::text || '|sh-hq@t.local|-|hq');
+select pg_temp.expect_bool('트리거 함수의 security definer 와 search_path 는 그대로',
+  (select p.prosecdef and p.proconfig = array['search_path=public, pg_temp']
+     from pg_proc p where p.oid = 'public.fn_log_settings_change()'::regprocedure), true);
+
 do $$ begin raise notice '=== b2b-settings-history.spec: 전체 통과 ==='; end $$;
 
+rollback;
+
+-- set local 은 트랜잭션과 함께 끝난다. 풀에서 다시 쓰는 연결에는 빈 글자가 남고, 그 변경은 system 이다.
+begin;
+set local app.actor_login_id = 'uwellnow';
+commit;
+begin;
+insert into public.tenants (code, name, region, org_type, tier, time_zone, school_year)
+  values ('SHBBBBBB', 'sh-b', '서울', '학교', 'B', 'Asia/Kathmandu', 2026);
+update public.tenants set mou_status = 'signed' where code = 'SHBBBBBB';
+do $$
+declare
+  v_login text;
+begin
+  select l.actor_login_id into v_login from public.admin_access_logs l
+    join public.tenants t on t.id = l.tenant_id where t.code = 'SHBBBBBB' and l.action = 'settings_change';
+  if v_login is distinct from 'system' then
+    raise exception '[FAIL] 앞 트랜잭션의 설정은 남지 않는다: got %', v_login;
+  end if;
+  raise notice '[PASS] 앞 트랜잭션의 설정은 남지 않는다';
+end $$;
 rollback;

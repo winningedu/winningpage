@@ -11,8 +11,13 @@ import { reissueAccount } from "@winning/api/_lib/issued-account/reissue.js";
 import { ymdIn } from "@winning/core/time/day.js";
 import { query } from "./db.js";
 import type { IssueIo } from "./issue.js";
-import { operatorActor } from "./operator.js";
-import { createIssueFile, type IssueLine, outputFolder } from "./workbook.js";
+import { checkOperator, UWELLNOW_ACTOR, writeStartRow } from "./operator.js";
+import {
+  createIssueFile,
+  type IssueLine,
+  issueFileName,
+  outputFolder,
+} from "./workbook.js";
 
 interface Account {
   id: string;
@@ -49,7 +54,7 @@ export async function reissue(
   input: { loginId: string; operator: string; out: string },
   { print, confirmWrite }: IssueIo,
 ): Promise<number> {
-  const actor = await operatorActor(admin, input.operator);
+  checkOperator(input.operator);
   const account = await issuedAccount(admin, input.loginId.trim());
   if (!account) {
     print("not_issued");
@@ -69,10 +74,18 @@ export async function reissue(
     expiresOn: ymdIn(expiresAt, account.time_zone),
     note: "새 임시 비밀번호",
   };
-  const file = createIssueFile(folder, [line]);
+  const name = issueFileName();
+  await writeStartRow(admin, {
+    action: "account_reissue",
+    people: 1,
+    reason: "임시 비밀번호 다시 만들기",
+    operator: input.operator,
+    run: name,
+  });
+  const file = createIssueFile(folder, [line], name);
   print(`발급 파일: ${basename(file.path)}`);
 
-  const outcome = await reissueAccount(admin, actor, {
+  const outcome = await reissueAccount(admin, UWELLNOW_ACTOR, {
     loginId: account.username,
     tempPassword,
   });
