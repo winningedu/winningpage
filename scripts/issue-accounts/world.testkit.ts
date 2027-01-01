@@ -21,12 +21,12 @@ export const OPERATOR_EMAIL = "operator@example.com";
 const uuid = (n: number) =>
   `10000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
-export const seedRows = (): Record<string, Row[]> => ({
+const seedRows = (): Record<string, Row[]> => ({
   tenants: [
     {
       id: TENANT,
       name: "시험기관",
-      time_zone: "Asia/Seoul",
+      time_zone: "Pacific/Kiritimati",
       school_year: 2026,
       product_kind: "프리미엄",
     },

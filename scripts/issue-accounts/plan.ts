@@ -23,10 +23,7 @@ export interface Person {
   judgement: Judgement;
 }
 
-export type ClassProblem =
-  | "UNKNOWN_GROUP"
-  | "GROUP_CLASS_COUNT"
-  | "CLASS_GRADE";
+type ClassProblem = "UNKNOWN_GROUP" | "GROUP_CLASS_COUNT" | "CLASS_GRADE";
 
 export interface PlanRow {
   row: RosterRow;

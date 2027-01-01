@@ -4,7 +4,7 @@ import { designationGradeSchema } from "@winning/shared/premium/designation.js";
 import * as XLSX from "xlsx";
 import { CliError } from "./errors.js";
 
-export interface Problem {
+interface Problem {
   column: string;
   code: "MISSING" | "BAD_FORMAT";
 }

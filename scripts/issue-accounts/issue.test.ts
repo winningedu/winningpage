@@ -150,7 +150,7 @@ describe("issue: 발급", () => {
         ),
       ).toBe(true);
       expect(line.만료일).toBe(
-        ymdIn(secret?.temp_expires_at as string, "Asia/Seoul"),
+        ymdIn(secret?.temp_expires_at as string, "Pacific/Kiritimati"),
       );
     }
     expect(world.rows("parent_child_links")).toHaveLength(2);

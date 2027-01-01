@@ -20,7 +20,7 @@ function issuedWorld() {
     username: ID,
     name: "학생1",
     member_type: "student",
-    time_zone: "Asia/Seoul",
+    time_zone: "Pacific/Kiritimati",
   });
   world.rows("issued_accounts").push({ profile_id: PROFILE });
   return world;
