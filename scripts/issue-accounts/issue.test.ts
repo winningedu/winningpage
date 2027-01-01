@@ -10,6 +10,7 @@ import {
   issueFiles,
   OPERATOR_EMAIL,
   student,
+  watchStartRow,
   workspace,
 } from "./world.testkit.js";
 
@@ -97,33 +98,30 @@ describe("issue: 쓰기 전에 멈춘다", () => {
   });
 
   test.each([
-    ["없는 이메일", []],
-    ["비활성 회원", [{ id: "op-1", is_active: false }]],
-    ["두 명인 이메일", [{ id: "op-1" }, { id: "op-2" }]],
-  ])("작업자가 %s 이면 거절한다", async (_name, members) => {
+    "someone@example.com",
+    "someone@uwellnow.com.example.com",
+    "uwellnow.com",
+  ])("작업자가 %s 이면 거절하고 이메일은 말하지 않는다", async (operator) => {
     const world = fakeWorld();
-    const email = "someone@example.com";
-    world.rows("profiles").push(...members.map((m) => ({ ...m, email })));
+    world.rows("profiles").push({ id: "op-1", email: operator });
     const space = workspace([student(1)]);
 
-    await expect(run(space, world, { operator: email })).rejects.toThrow(
-      "OPERATOR_NOT_FOUND",
+    await expect(run(space, world, { operator })).rejects.toThrow(
+      /^OPERATOR_NOT_UWELLNOW$/,
     );
     untouched(world, space.out);
   });
 
-  test("본사 관리자가 아니어도 활성 회원이면 작업자가 된다", async () => {
+  test("시작 기록을 넣지 못하면 코드로 멈추고 파일도 계정도 만들지 않는다", async () => {
     const world = fakeWorld();
-    world
-      .rows("profiles")
-      .push({ id: "op-1", email: "member@example.com", is_active: true });
+    world.errors["admin_access_logs.insert"] = {
+      code: "23514",
+      message: OPERATOR_EMAIL,
+    };
+    const space = workspace([student(1)]);
 
-    const result = await run(workspace([student(1)]), world, {
-      operator: "member@example.com",
-    });
-
-    expect(result.code).toBe(0);
-    expect(world.rpc.mock.calls[0]?.[1]).toMatchObject({ p_actor: "op-1" });
+    await expect(run(space, world)).rejects.toThrow(/^DB_ERROR 23514$/);
+    untouched(world, space.out);
   });
 
   test("프로젝트 확인을 거절하면 아무것도 쓰지 않는다", async () => {
@@ -138,6 +136,35 @@ describe("issue: 쓰기 전에 멈춘다", () => {
 });
 
 describe("issue: 발급", () => {
+  test("파일을 쓰기 전에 누가 어떤 파일로 실행하는지 남기고, 쓰기의 행위자는 비운다", async () => {
+    const world = fakeWorld();
+    const space = workspace(siblings);
+    const startRow = watchStartRow(world, space.out);
+
+    const result = await run(space, world);
+
+    expect(startRow.files).toEqual([]);
+    expect(world.writes[0]).toBe("admin_access_logs.insert");
+    const [name] = readdirSync(space.out);
+    expect(world.rows("admin_access_logs")).toEqual([
+      {
+        actor_kind: "hq",
+        actor_login_id: "uwellnow",
+        resource_key: "issuedAccounts",
+        action: "account_issue",
+        row_count: 3,
+        reason: "명단으로 계정 발급, 3명",
+        meta: { operator: OPERATOR_EMAIL, run: name },
+      },
+    ]);
+    expect(world.rpc.mock.calls.length).toBeGreaterThan(0);
+    for (const [, args] of world.rpc.mock.calls) {
+      expect(args).toMatchObject({ p_actor: null, p_ip: null });
+    }
+    expect(result.text).not.toContain(OPERATOR_EMAIL);
+    expect(result.text).not.toContain("uwellnow");
+  });
+
   test("첫 발급 전에 파일을 쓰고, 발급하고 연결하고 지정한 뒤 결과를 적는다", async () => {
     const world = fakeWorld();
     const space = workspace(siblings);

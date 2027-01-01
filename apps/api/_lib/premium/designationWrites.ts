@@ -20,7 +20,7 @@ import {
   restoreReason,
 } from "#api/_lib/premium/designationErrors.js";
 import { sendDesignationNotifications } from "#api/_lib/premium/notify.js";
-import type { Actor } from "#api/_lib/premium/types.js";
+import type { Actor, UwellnowActor } from "#api/_lib/premium/types.js";
 
 // "오늘"은 지정에 적은 시간대의 날짜다. 모르는 시간대는 DB 함수가 거절한다.
 function assertBirthDate({
@@ -51,7 +51,7 @@ const invalidInput = (detail: string) =>
 
 export async function designate(
   db: SupabaseClient,
-  actor: Actor,
+  actor: Actor | UwellnowActor,
   input: z.output<typeof designationCreateSchema>,
 ): Promise<DesignationCreated> {
   assertBirthDate(input);
@@ -78,7 +78,7 @@ export async function designate(
 
 export async function updateDesignation(
   db: SupabaseClient,
-  actor: Actor,
+  actor: Actor | UwellnowActor,
   id: string,
   input: z.output<typeof designationUpdateSchema>,
 ): Promise<DesignationUpdated> {

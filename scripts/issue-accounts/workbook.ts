@@ -62,9 +62,17 @@ function toBuffer(lines: IssueLine[]): Buffer {
 const writeNew = (path: string, data: Buffer) =>
   writeFileSync(path, data, { flag: "wx", mode: 0o600 });
 
-export function createIssueFile(folder: string, lines: IssueLine[]) {
+/** 파일을 만들기 전에 시작 기록이 이름을 적을 수 있게 따로 정한다. */
+export function issueFileName(): string {
   const time = new Date().toISOString().replace(/[-:.]/g, "");
-  const name = `issued-${time}-${randomBytes(3).toString("hex")}.xlsx`;
+  return `issued-${time}-${randomBytes(3).toString("hex")}.xlsx`;
+}
+
+export function createIssueFile(
+  folder: string,
+  lines: IssueLine[],
+  name = issueFileName(),
+) {
   const path = join(folder, name);
   writeNew(path, toBuffer(lines));
   return {

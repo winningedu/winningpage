@@ -53,7 +53,7 @@ import {
   setOptionStatus,
 } from "#api/_lib/premium/rounds.js";
 
-type Actor = Parameters<typeof designate>[1];
+type Actor = Parameters<typeof releaseDesignation>[1];
 
 const PERMISSION = { key: "premiumDesignations" } as const;
 
