@@ -20,7 +20,13 @@ import {
   restoreReason,
 } from "#api/_lib/premium/designationErrors.js";
 import { sendDesignationNotifications } from "#api/_lib/premium/notify.js";
-import type { Actor, UwellnowActor } from "#api/_lib/premium/types.js";
+import type { Actor } from "#api/_lib/premium/types.js";
+
+/** 회원 계정이 없는 uwellnow 직원. 스크립트만 쓰고 DB 가 'uwellnow' 로 남긴다. */
+interface UwellnowActor {
+  userId: null;
+  ip: null;
+}
 
 // "오늘"은 지정에 적은 시간대의 날짜다. 모르는 시간대는 DB 함수가 거절한다.
 function assertBirthDate({
