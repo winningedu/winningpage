@@ -6,6 +6,7 @@ import { fakeWorld, student, workspace } from "./world.testkit.js";
 async function runCheck(
   rows: Parameters<typeof workspace>[0],
   world = fakeWorld(),
+  confirm = "",
 ) {
   const lines: string[] = [];
   const input: RunInput = {
@@ -13,9 +14,10 @@ async function runCheck(
     tenant: "시험기관",
     year: "27",
     period: { start: "2027-01-04", end: "2027-12-31" },
+    confirm,
   };
-  await check(world.client, input, (line) => lines.push(line));
-  return { lines, text: lines.join("\n"), world };
+  const code = await check(world.client, input, (line) => lines.push(line));
+  return { code, lines, text: lines.join("\n"), world };
 }
 
 describe("check", () => {
@@ -39,9 +41,11 @@ describe("check", () => {
     expect(text).toContain(
       "판정: new 2, already_issued 0, already_member 1, needs_review 1",
     );
-    expect(lines).toContain("1 학생 already_member -");
+    expect(lines).toContain("already_member 학생 1건 (1)");
     expect(lines).toContain("2 학부모 needs_review SAME_NAME");
-    expect(lines.filter((l) => / (학생|학부모) /.test(l))).toHaveLength(2);
+    expect(lines.filter((l) => /^\d/.test(l))).toEqual([
+      "2 학부모 needs_review SAME_NAME",
+    ]);
     expect(world.writes).toEqual([]);
     expect(world.rpc).not.toHaveBeenCalled();
     expect(world.createUser).not.toHaveBeenCalled();
@@ -70,7 +74,7 @@ describe("check", () => {
     expect(lines).toContain(
       "빈 칸: 이름 0, 학생전화 1, 학부모전화 0, 학년 1, 그룹 0, 이용 시작일 0, 이용 종료일 0",
     );
-    expect(lines).toContain("4 값 MISSING 학년");
+    expect(lines).toContain("학년 MISSING 1건 (4)");
     expect(lines).toContain("학부모2가 있는 줄: 1건 (5)");
     expect(lines).toContain("명단의 그룹이 없는 줄: 1건 (1)");
     expect(lines).toContain("담당 선생님이 있는 반이 하나가 아닌 줄: 1건 (2)");
@@ -100,6 +104,53 @@ describe("check", () => {
     );
     expect(lines).toContain("학부모 이름을 채운 줄 2");
     expect(text).not.toContain("학생1");
+  });
+
+  test("같은 열과 판정은 No 를 모아 한 줄로 찍는다", async () => {
+    const world = fakeWorld();
+    for (const no of [1, 2]) {
+      world.rows("profiles").push({
+        id: `p-${no}`,
+        name: `학생${no}`,
+        member_type: "student",
+        phone: `010-0000-100${no}`,
+      });
+      world.rows("issued_accounts").push({ profile_id: `p-${no}` });
+    }
+
+    const { lines } = await runCheck(
+      [student(1, { 학년: "" }), student(2, { 학년: "" })],
+      world,
+    );
+
+    expect(lines).toContain("already_issued 학생 2건 (1, 2)");
+    expect(lines).toContain("학년 MISSING 2건 (1, 2)");
+    expect(lines.filter((l) => /^\d/.test(l))).toEqual([]);
+  });
+
+  test("문제가 없으면 마지막 줄에 알리고 0이다", async () => {
+    const { code, lines } = await runCheck([student(1)]);
+
+    expect(code).toBe(0);
+    expect(lines.at(-1)).toBe("문제 없음. issue를 돌려도 됩니다");
+  });
+
+  test("issue 가 멈출 명단이면 멈춤으로 끝나고 1이다. 확인을 주면 0이다", async () => {
+    const world = fakeWorld();
+    world.rows("profiles").push({
+      id: "p-1",
+      name: "학생1",
+      member_type: "student",
+      phone: "010-0000-1001",
+    });
+
+    const stopped = await runCheck([student(1)], world);
+    const confirmed = await runCheck([student(1)], world, "1=existing");
+
+    expect(stopped.code).toBe(1);
+    expect(stopped.lines).toContain("CONFIRM_REQUIRED 학생 1건 (1)");
+    expect(stopped.lines.at(-1)).toBe("멈춤: 아무것도 쓰지 않았습니다");
+    expect(confirmed.code).toBe(0);
   });
 
   test("기관이 없으면 코드만 알린다", async () => {

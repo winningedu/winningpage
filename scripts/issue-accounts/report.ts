@@ -25,6 +25,11 @@ const BLANK_COLUMNS = [
   "이용 종료일",
 ];
 
+/** 하나도 없으면 찍지 않는다. */
+export function listNos(print: Print, title: string, nos: string[]) {
+  if (nos.length > 0) print(`${title} ${nos.length}건 (${nos.join(", ")})`);
+}
+
 export function printReport(plan: Plan, print: Print) {
   print(`명단 ${plan.rows.length}줄, 사람 ${plan.people.length}명`);
   const counts = VERDICTS.map(
@@ -32,11 +37,18 @@ export function printReport(plan: Plan, print: Print) {
       `${verdict} ${plan.people.filter((p) => p.judgement.verdict === verdict).length}`,
   );
   print(`판정: ${counts.join(", ")}`);
+  // 확인 필요만 한 줄씩 찍고 나머지는 판정과 역할마다 모은다.
+  for (const verdict of ["already_issued", "already_member"] as const) {
+    for (const role of ["student", "parent"] as const) {
+      const nos = plan.people
+        .filter((p) => p.role === role && p.judgement.verdict === verdict)
+        .map((p) => p.no);
+      listNos(print, `${verdict} ${ROLE_LABEL[role]}`, nos);
+    }
+  }
   for (const { no, role, judgement } of plan.people) {
-    if (judgement.verdict === "new") continue;
-    print(
-      `${no} ${ROLE_LABEL[role]} ${judgement.verdict} ${judgement.reason ?? "-"}`,
-    );
+    if (judgement.verdict !== "needs_review") continue;
+    print(`${no} ${ROLE_LABEL[role]} needs_review ${judgement.reason ?? "-"}`);
   }
 
   const blanks = BLANK_COLUMNS.map(
@@ -44,11 +56,14 @@ export function printReport(plan: Plan, print: Print) {
       `${column} ${plan.rows.filter((r) => r.row.blanks.includes(column)).length}`,
   );
   print(`빈 칸: ${blanks.join(", ")}`);
+  const values = new Map<string, string[]>();
   for (const { row } of plan.rows) {
     for (const { code, column } of row.problems) {
-      print(`${row.no} 값 ${code} ${column}`);
+      const title = `${column} ${code}`;
+      values.set(title, [...(values.get(title) ?? []), row.no]);
     }
   }
+  for (const [title, nos] of values) listNos(print, title, nos);
 
   const listed = (title: string, test: (row: PlanRow) => boolean) => {
     const nos = plan.rows.filter(test).map((r) => r.row.no);

@@ -18,8 +18,8 @@ interface Deps {
 
 const USAGE = [
   "USAGE",
-  "check --roster <xlsx> --tenant <기관> --year 27 [--start YYYY-MM-DD --end YYYY-MM-DD]",
-  "issue (check 의 인자) --operator <email> --out <폴더> [--confirm 16=existing,9:parent=new] [--yes-project <ref>]",
+  "check --roster <xlsx> --tenant <기관> --year 27 [--start YYYY-MM-DD --end YYYY-MM-DD] [--confirm 16=existing,9:parent=new]",
+  "issue (check 의 인자) --operator <email> --out <폴더> [--yes-project <ref>]",
   "reissue <아이디> --operator <email> --out <폴더> [--yes-project <ref>]",
 ].join("\n");
 
@@ -58,6 +58,7 @@ function runInput(values: Values) {
     tenant,
     year,
     period: { start: date("start"), end: date("end") },
+    confirm: values.confirm ?? "",
   };
 }
 
@@ -104,14 +105,12 @@ async function run(argv: string[], deps: Deps): Promise<number> {
   };
 
   if (command === "check") {
-    await check(admin, runInput(values), print);
-    return 0;
+    return check(admin, runInput(values), print);
   }
   const operator = need(values, "operator");
   const out = need(values, "out");
   if (command === "issue") {
-    const input = { ...runInput(values), operator, out };
-    return issue(admin, { ...input, confirm: values.confirm ?? "" }, io);
+    return issue(admin, { ...runInput(values), operator, out }, io);
   }
   if (!loginId) throw new CliError("ARG_MISSING <아이디>");
   return reissue(admin, { loginId, operator, out }, io);

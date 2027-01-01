@@ -9,4 +9,6 @@ export interface RunInput {
   tenant: string;
   year: string;
   period: Period;
+  /** --confirm 에 준 그대로. 없으면 빈 글자. */
+  confirm: string;
 }

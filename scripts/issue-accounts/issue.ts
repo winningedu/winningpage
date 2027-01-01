@@ -13,8 +13,8 @@ import { mobileDigits } from "@winning/api/_lib/issued-account/phones.js";
 import type { Actor } from "@winning/api/_lib/issued-account/types.js";
 import { ymdIn } from "@winning/core/time/day.js";
 import { query } from "./db.js";
-import { type Decision, decide, parseConfirm } from "./decide.js";
-import { CliError } from "./errors.js";
+import type { Decision } from "./decide.js";
+import { gate, LAST_LINE } from "./gate.js";
 import { failureText, NOTE } from "./notes.js";
 import { operatorActor } from "./operator.js";
 import { loadPlan, type Person, type Plan } from "./plan.js";
@@ -25,7 +25,6 @@ import { createIssueFile, type IssueLine, outputFolder } from "./workbook.js";
 export interface IssueInput extends RunInput {
   operator: string;
   out: string;
-  confirm: string;
 }
 
 export interface IssueIo {
@@ -43,36 +42,6 @@ interface Context {
 }
 
 type Lines = Map<string, IssueLine>;
-
-async function sameNameMembers(admin: SupabaseClient, people: Person[]) {
-  const named = people.filter((p) => p.judgement.reason === "SAME_NAME");
-  const found = await Promise.all(
-    named.map((p) =>
-      query<{ id: string }[]>(
-        admin
-          .from("profiles")
-          .select("id")
-          .eq("name", p.name)
-          .eq("member_type", p.role),
-      ),
-    ),
-  );
-  return new Map(
-    named.map((p, i) => [p.key, (found[i] ?? []).map((m) => m.id)]),
-  );
-}
-
-/** 명단이나 DB 를 고치기 전에는 쓰지 않는 까닭. */
-function blockers(plan: Plan, decided: ReturnType<typeof decide>): string[] {
-  return [
-    ...decided.blocked.map((b) => `${b.no} ${ROLE_LABEL[b.role]} ${b.code}`),
-    ...plan.rows.flatMap(({ row, classProblem }) => [
-      ...row.problems.map((p) => `${row.no} 값 ${p.code} ${p.column}`),
-      ...(classProblem ? [`${row.no} ${classProblem}`] : []),
-    ]),
-    ...(plan.tenant.product_kind === "프리미엄" ? [] : ["TENANT_NOT_PREMIUM"]),
-  ];
-}
 
 /** 새로 낼 사람의 아이디와 임시 비밀번호를 모두 정한다. */
 function newCredentials(people: Person[], year: string) {
@@ -248,28 +217,19 @@ export async function issue(
   input: IssueInput,
   { print, confirmWrite }: IssueIo,
 ): Promise<number> {
-  const confirms = parseConfirm(input.confirm);
   const plan = await loadPlan(admin, input);
   printReport(plan, print);
   const actor = await operatorActor(admin, input.operator);
-  const decided = decide(
-    plan.people,
-    confirms,
-    await sameNameMembers(admin, plan.people),
-  );
-  const reasons = blockers(plan, decided);
-  if (reasons.length > 0) {
-    print("멈춤: 아무것도 쓰지 않았습니다");
-    for (const reason of reasons) print(reason);
+  const { decisions, stopped } = await gate(admin, plan, input.confirm, print);
+  if (stopped) {
+    print(LAST_LINE.stopped);
     return 1;
   }
-  if (plan.people.length === 0) throw new CliError("ROSTER_EMPTY");
 
   const folder = outputFolder(input.out);
   await confirmWrite(plan.people.length);
 
   const context = { admin, actor, plan, input, print };
-  const { decisions } = decided;
   const toIssue = plan.people.filter(
     (p) => decisions.get(p.key)?.action === "issue",
   );
@@ -311,5 +271,7 @@ export async function issue(
   print(
     `지정: 새로 ${designation.designated}, 이미 지정 ${designation.already_designated}, 학부모 채움 ${designation.parent_filled}, 지정 실패 ${designation.failed}`,
   );
-  return failed + designation.failed > 0 ? 1 : 0;
+  const ok = failed + designation.failed === 0;
+  print(ok ? LAST_LINE.done : LAST_LINE.failed);
+  return ok ? 0 : 1;
 }

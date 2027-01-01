@@ -65,9 +65,9 @@ describe("issue: 쓰기 전에 멈춘다", () => {
   };
 
   test.each([
-    ["확인하지 않은 이미 회원", {}, "1 학생 CONFIRM_REQUIRED"],
-    ["빈 필수 값", { 학년: "" }, "1 값 MISSING 학년"],
-    ["없는 그룹", { 그룹: "없는반" }, "1 UNKNOWN_GROUP"],
+    ["확인하지 않은 이미 회원", {}, "CONFIRM_REQUIRED 학생 1건 (1)"],
+    ["빈 필수 값", { 학년: "" }, "학년 MISSING 1건 (1)"],
+    ["없는 그룹", { 그룹: "없는반" }, "명단의 그룹이 없는 줄: 1건 (1)"],
   ] as const)("%s", async (_name, cells, message) => {
     const world = fakeWorld();
     if (Object.keys(cells).length === 0) world.rows("profiles").push(member);
@@ -77,6 +77,7 @@ describe("issue: 쓰기 전에 멈춘다", () => {
 
     expect(result.code).toBe(1);
     expect(result.lines).toContain(message);
+    expect(result.lines.at(-1)).toBe("멈춤: 아무것도 쓰지 않았습니다");
     expect(result.asked).toBeUndefined();
     untouched(world, space.out);
   });
@@ -89,7 +90,9 @@ describe("issue: 쓰기 전에 멈춘다", () => {
     const result = await run(space, world);
 
     expect(result.code).toBe(1);
-    expect(result.lines).toContain("TENANT_NOT_PREMIUM");
+    expect(result.lines).toContain(
+      "기관 종류가 프리미엄이 아니라 issue 는 멈춥니다",
+    );
     untouched(world, space.out);
   });
 
@@ -148,6 +151,7 @@ describe("issue: 발급", () => {
     const result = await run(space, world);
 
     expect(result.code).toBe(0);
+    expect(result.lines.at(-1)).toBe("문제 없이 끝났습니다");
     expect(result.asked).toBe(3);
     const [file = []] = issueFiles(space.out);
     expect(before).toEqual(file);
@@ -223,6 +227,9 @@ describe("issue: 발급", () => {
     const result = await run(space, world);
 
     expect(result.code).toBe(1);
+    expect(result.lines.at(-1)).toBe(
+      "끝났지만 실패가 있습니다. 위 줄을 고친 뒤 같은 명령을 다시 돌려 주세요",
+    );
     expect(result.lines).toContain("1 학생 failed AUTH_FAILED");
     expect(result.lines).toContain("1 학생 not_designated NOT_ISSUED");
     const [file = []] = issueFiles(space.out);

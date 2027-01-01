@@ -7,12 +7,9 @@ import { createInterface } from "node:readline/promises";
 import { createClient } from "@supabase/supabase-js";
 import { runCli } from "./issue-accounts/cli.js";
 
-// 서버 코드의 로그에는 프로필 id 나 오류 객체가 실려 화면에 내지 않고 건수만 센다.
-let muted = 0;
+// 서버 코드의 로그에는 프로필 id 나 오류 객체가 실려 화면에 내지 않는다.
 for (const method of ["log", "info", "warn", "error", "debug"] as const) {
-  console[method] = () => {
-    muted += 1;
-  };
+  console[method] = () => {};
 }
 
 const print = (line: string) => process.stdout.write(`${line}\n`);
@@ -39,8 +36,4 @@ process.exitCode = await runCli(process.argv.slice(2), {
     createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false },
     }),
-});
-
-process.once("beforeExit", () => {
-  if (muted > 0) print(`화면에 내지 않은 서버 로그 ${muted}건`);
 });
