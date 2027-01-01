@@ -149,6 +149,7 @@ const MENU_LABELS: Record<string, string> = {
   mentorApplications: "멘토 신청 내역",
   premiumConsults: "프리미엄 상담 신청 내역",
   premiumDesignations: "프리미엄 회원 지정",
+  issuedAccounts: "프리미엄 발급 계정",
   qnaPosts: "온라인문의",
   revenue: "매출 및 결제",
   adminRoles: "관리자 권한 관리",

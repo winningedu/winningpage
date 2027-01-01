@@ -270,6 +270,70 @@ describe("GET /api/admin/access-logs", () => {
     });
   });
 
+  const UWELLNOW = "uwellnow(운영대행사)";
+  const HQ_LOG = {
+    ...TEACHER_VIEW_LOG,
+    action: "account_issue",
+    resource_key: "issuedAccounts",
+    actor_kind: "hq",
+    actor_login_id: null,
+    teacher_id: null,
+  };
+
+  test.each([
+    ["행위자 아이디가 uwellnow 인 행", { actor_login_id: "uwellnow" }],
+    [
+      "회원이 없는 uwellnow 이메일의 옛 행",
+      { actor_email: "someone@uwellnow.com" },
+    ],
+  ])("%s 은 운영대행사로 보이고 사람을 싣지 않는다", async (_name, actor) => {
+    kit.state.rows.admin_access_logs = () => [{ ...HQ_LOG, ...actor }];
+
+    const r = await get();
+
+    expect((r.body as Body).items[0]).toMatchObject({
+      actorName: UWELLNOW,
+      actorEmail: null,
+      teacherName: null,
+      teacherLoginId: null,
+      content: "프리미엄 발급 계정",
+    });
+    expect(JSON.stringify(r.body)).not.toContain("someone");
+  });
+
+  test.each([
+    [
+      "로그인한 uwellnow 이메일 회원",
+      { profile_id: "hq-1", actor_email: "hq@uwellnow.com" },
+      {
+        actorName: "본사직원",
+        actorEmail: "hq@uwellnow.com",
+        teacherLoginId: null,
+      },
+    ],
+    [
+      "system 행",
+      { actor_login_id: "system" },
+      { actorName: null, actorEmail: null, teacherLoginId: "system" },
+    ],
+    [
+      "학교 관리자 행",
+      { actor_kind: "school_admin", actor_login_id: "ABCD1234-admin" },
+      { actorName: null, actorEmail: null, teacherLoginId: "ABCD1234-admin" },
+    ],
+    [
+      "회원이 없는 다른 이메일의 행",
+      { actor_email: "someone@uwellnow.com.example.com" },
+      { actorName: null, actorEmail: "someone@uwellnow.com.example.com" },
+    ],
+  ])("%s 은 그대로다", async (_name, actor, expected) => {
+    kit.state.rows.admin_access_logs = () => [{ ...HQ_LOG, ...actor }];
+
+    const r = await get();
+
+    expect((r.body as Body).items[0]).toMatchObject(expected);
+  });
+
   test("관리자 권한 행은 역할 이름, 메뉴 이름, 관리자 이름을 읽어 내용에 붙인다", async () => {
     kit.state.rows.admin_access_logs = () => [
       {
