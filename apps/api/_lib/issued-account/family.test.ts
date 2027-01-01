@@ -21,6 +21,7 @@ const student = (key: string, profileId: string | null) => ({
   grade: "고1" as const,
   startDate: "2027-01-04",
   endDate: "2027-12-31",
+  rosterPhone: "01000009999" as string | null,
 });
 const family = (over: Row = {}) => ({
   parent: { key: "p1", profileId: MOM as string | null },
@@ -93,6 +94,25 @@ describe("가족 연결과 지정", () => {
       }),
     ]);
   });
+
+  test.each([
+    ["회원 번호", "010-0000-1001", "010-0000-2001", "010-0000-1001"],
+    ["회원의 보호자 번호", "", "010-0000-2001", "010-0000-2001"],
+    ["명단 번호", null, null, "01000009999"],
+    ["빈 글자 두 칸이면 명단 번호", "", "", "01000009999"],
+  ])(
+    "지정 번호는 %s 이고 회원 정보는 고치지 않는다",
+    async (_name, phone, guardian, expected) => {
+      const member = { id: KID1, phone, guardian_phone: guardian };
+      admin.tables.profiles = [{ ...member }];
+
+      const out = await linkAndDesignate(admin.client, actor, family());
+
+      expect(out[0]?.status).toBe("designated");
+      expect(calls("fn_premium_designate")[0]?.p_phone).toBe(expected);
+      expect(admin.tables.profiles).toEqual([member]);
+    },
+  );
 
   test("같은 승인 연결이 있으면 다시 만들지 않는다", async () => {
     admin.tables.parent_child_links = [link(KID1, MOM)];

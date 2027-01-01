@@ -9,6 +9,7 @@ import {
 } from "@winning/api/_lib/issued-account/credentials.js";
 import { linkAndDesignate } from "@winning/api/_lib/issued-account/family.js";
 import { issueAccount } from "@winning/api/_lib/issued-account/issue.js";
+import { mobileDigits } from "@winning/api/_lib/issued-account/phones.js";
 import type { Actor } from "@winning/api/_lib/issued-account/types.js";
 import { ymdIn } from "@winning/core/time/day.js";
 import { query } from "./db.js";
@@ -211,6 +212,10 @@ async function designateFamilies(
           grade: row.grade as "고1",
           startDate: row.startDate as string,
           endDate: row.endDate as string,
+          rosterPhone:
+            mobileDigits(row.student.phone) ??
+            mobileDigits(row.parent?.phone ?? null) ??
+            null,
         })),
       });
     } catch {

@@ -281,6 +281,24 @@ describe("issue: 발급", () => {
   });
 });
 
+test("번호가 하나도 없는 기존 회원은 명단 번호로 지정하고 회원 정보는 그대로다", async () => {
+  const world = fakeWorld();
+  const id = "20000000-0000-4000-8000-000000000001";
+  world
+    .rows("profiles")
+    .push({ id, name: "학생1", member_type: "student", phone: null });
+
+  const result = await run(workspace([student(1)]), world, {
+    confirm: "1=existing",
+  });
+
+  expect(result.code).toBe(0);
+  expect(
+    world.rpc.mock.calls.find((c) => c[0] === "fn_premium_designate")?.[1],
+  ).toMatchObject({ p_student: id, p_phone: "01000001001" });
+  expect(world.rows("profiles").find((p) => p.id === id)?.phone).toBeNull();
+});
+
 test("전체 실행에서 이름, 번호, 아이디, 비밀번호, 해시, 프로필 id 를 찍지 않는다", async () => {
   const world = fakeWorld();
   const space = workspace([
