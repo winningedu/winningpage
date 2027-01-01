@@ -256,6 +256,20 @@ describe("contentSummary", () => {
   });
 });
 
+test("기관의 학년도와 종류 변경은 한글 칸 이름으로 보인다", () => {
+  expect(
+    contentSummary({
+      action: "settings_change",
+      resourceKey: "tenants",
+      rowCount: null,
+      meta: {
+        before: { school_year: 2026, product_kind: "일반" },
+        after: { school_year: 2027, product_kind: "프리미엄" },
+      },
+    }),
+  ).toBe("기관 계약 정보 (학년도 2026에서 2027로, 종류 일반에서 프리미엄으로)");
+});
+
 // 감사 설계 v9 G(AUD-G). adminRoles, adminMembers 행은 대상, 역할 이름, 권한 항목, 상태 변화를 읽을 수 있게 보인다.
 describe("contentSummary 관리자 계정과 권한 행", () => {
   const names = {

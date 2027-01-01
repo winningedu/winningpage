@@ -182,6 +182,8 @@ const COLUMN_LABELS: Record<string, string> = {
   mou_status: "MOU",
   trial_start_date: "시범 시작일",
   trial_end_date: "시범 종료일",
+  school_year: "학년도",
+  product_kind: "종류",
 };
 
 function showValue(value: unknown): string {
