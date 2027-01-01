@@ -73,8 +73,12 @@ function connectFrom({ env, connect }: Deps) {
   };
   const url = required("SUPABASE_URL");
   const key = required("SUPABASE_SECRET_KEY");
-  const { host, hostname } = new URL(url);
-  return { admin: connect(url, key), host, ref: hostname.split(".")[0] };
+  const { protocol, host, hostname } = new URL(url);
+  // 로컬 스택은 프로젝트 ref 가 없다.
+  const local =
+    protocol === "http:" && ["127.0.0.1", "localhost"].includes(hostname);
+  const ref = local ? "local" : hostname.split(".")[0];
+  return { admin: connect(url, key), host, ref };
 }
 
 async function run(argv: string[], deps: Deps): Promise<number> {

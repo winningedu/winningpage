@@ -111,6 +111,19 @@ describe("runCli", () => {
     expect(existsSync(space.out)).toBe(true);
   });
 
+  test.each(["http://127.0.0.1:54321", "http://localhost:54321"])(
+    "로컬 스택 %s 의 ref 는 local 이다",
+    async (url) => {
+      const result = await run(
+        [...issueArgs(roster()), "--yes-project", "local"],
+        { env: { ...ENV, SUPABASE_URL: url } },
+      );
+
+      expect(result.code).toBe(0);
+      expect(result.world.createUser).toHaveBeenCalledTimes(2);
+    },
+  );
+
   test("--yes-project 가 다르면 쓰지 않는다", async () => {
     const result = await run([...issueArgs(roster()), "--yes-project", "x"]);
 

@@ -124,7 +124,7 @@ describe("scripts/issue-accounts.ts", () => {
     const space = workspace([student(1)]);
 
     const result = await runScript(
-      [...issueArgs(space), "--yes-project", "127"],
+      [...issueArgs(space), "--yes-project", "local"],
       { SUPABASE_URL: url, SUPABASE_SECRET_KEY: "sb_secret_test" },
     );
 
@@ -149,7 +149,7 @@ describe("scripts/issue-accounts.ts", () => {
   }, 30_000);
 
   test.each([
-    ["맞으면 발급한다", "127\n", 0],
+    ["맞으면 발급한다", "local\n", 0],
     ["없이 입력이 끝나면 쓰지 않는다", "", 1],
   ])(
     "입력한 ref 가 %s",
