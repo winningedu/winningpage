@@ -494,6 +494,63 @@ describe("reset-password-by-phone 관리자 계정", () => {
   });
 });
 
+describe("reset-password-by-phone 발급 계정", () => {
+  const SYNTHETIC = "wp27abcd@teacher.schoolmentor.kr";
+  const issued = {
+    id: "issued",
+    email: SYNTHETIC,
+    username: "wp27abcd",
+    phone: "01012345678",
+    member_type: "parent",
+    role: "user",
+    tenant_id: null,
+  };
+
+  beforeEach(() => {
+    db.tables.issued_accounts = [{ profile_id: "issued" }];
+  });
+
+  test.each([
+    ["합성 이메일 그대로인", SYNTHETIC],
+    ["이메일을 직접 바꾼", "changed@example.com"],
+  ])(
+    "%s 발급 계정만 있으면 found false 이고 바꾸지 않는다",
+    async (_n, email) => {
+      db.tables.profiles = [{ ...issued, email }];
+
+      const res = await reset();
+      const chosen = await reset({ accountId: "issued" });
+
+      expect(res.body).toMatchObject({ found: false });
+      expect(chosen.body).toMatchObject({ code: "account_not_found" });
+      expect(db.passwordUpdates).toEqual([]);
+      expect(verification()?.consumed_at).toBeNull();
+    },
+  );
+
+  test("발급 학부모를 빼고 그 번호로 가입한 기존 학생만 고를 수 있다", async () => {
+    db.tables.profiles = [
+      { ...issued },
+      {
+        id: "kid",
+        email: "kid@example.com",
+        username: null,
+        phone: null,
+        guardian_phone: "01012345678",
+        member_type: "student",
+        role: "user",
+        tenant_id: null,
+      },
+    ];
+
+    const res = await reset({ chooseAccount: true });
+
+    expect(res.status).toBe(409);
+    expect(res.body).toMatchObject({ accounts: [{ accountId: "kid" }] });
+    expect((res.body as { accounts: unknown[] }).accounts).toHaveLength(1);
+  });
+});
+
 describe("reset-password-by-phone 응답 헤더", () => {
   test("응답에 Cache-Control: no-store 를 싣는다", async () => {
     const res = await reset();

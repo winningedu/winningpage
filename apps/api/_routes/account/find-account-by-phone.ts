@@ -13,6 +13,9 @@
 // 정보와 "이 번호를 학부모 번호로 등록한 계정이 있다"는 정보가 응답 하나에
 // 뒤섞여 오해를 준다.
 //
+// 발급 계정(issued_accounts 행이 있음)은 결과에 넣지 않는다. 이런 행을 먼저 뺀 뒤에 본인 번호와 학부모 번호를
+// 고르므로, 학부모를 발급해도 그 번호로 가입한 기존 학생이 그대로 나온다.
+//
 // 인증 필수(로그인 아님, 휴대폰 인증)
 //   프론트가 /api/send-phone-code(purpose:'find_account'), 그다음 /api/verify-phone-code로
 //   이 번호가 본인 것임을 이미 증명한 뒤에만 이 라우트를 호출한다. 여기서는 그 인증이
@@ -52,6 +55,7 @@ interface ProfileMatch {
   username: string | null;
   member_type: string | null;
   tenants: { name: string } | null;
+  issued_accounts?: unknown;
 }
 
 // verify-phone-code가 verified_at을 찍은 뒤 이 창 안에서만 조회를 허용한다.
@@ -83,6 +87,15 @@ function maskEmail(email: string): string {
 /** 앞 3글자만 남기고 나머지를 *로 가린다(결정 80). */
 function maskUsername(username: string): string {
   return username.slice(0, 3) + "*".repeat(Math.max(username.length - 3, 0));
+}
+
+/** 보여 줄 것이 없는 행을 번호를 고르기 전에 뺀다. 발급 계정과, 이메일도 선생님 아이디도 없는 계정이다. */
+function showable(rows: ProfileMatch[] | null): ProfileMatch[] {
+  return (rows ?? []).filter(
+    (row) =>
+      [row.issued_accounts ?? []].flat().length === 0 &&
+      (row.email || (row.member_type === "teacher" && row.username)),
+  );
 }
 
 const guard = publicRoute({
@@ -160,7 +173,7 @@ export const findAccountByPhone = publicFactory
       supabase
         .from("profiles")
         .select(
-          "email, username, member_type, tenants!profiles_tenant_id_fkey(name)",
+          "email, username, member_type, tenants!profiles_tenant_id_fkey(name), issued_accounts(profile_id)",
         )
         .not("member_type", "is", null)
         .or(`phone.eq.${phone},phone.eq.${hyphenated}`)
@@ -170,7 +183,7 @@ export const findAccountByPhone = publicFactory
       supabase
         .from("profiles")
         .select(
-          "email, username, member_type, tenants!profiles_tenant_id_fkey(name)",
+          "email, username, member_type, tenants!profiles_tenant_id_fkey(name), issued_accounts(profile_id)",
         )
         .not("member_type", "is", null)
         .or(`guardian_phone.eq.${phone},guardian_phone.eq.${hyphenated}`)
@@ -181,7 +194,7 @@ export const findAccountByPhone = publicFactory
 
     if (byPhoneError) throw byPhoneError;
 
-    let matches = byPhone ?? [];
+    let matches = showable(byPhone);
     let via: "phone" | "guardian_phone" = "phone";
 
     if (matches.length === 0) {
@@ -190,7 +203,7 @@ export const findAccountByPhone = publicFactory
 
       if (byGuardianPhoneError) throw byGuardianPhoneError;
 
-      matches = byGuardianPhone ?? [];
+      matches = showable(byGuardianPhone);
       via = "guardian_phone";
     }
 

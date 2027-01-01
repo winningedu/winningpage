@@ -1,0 +1,71 @@
+-- 기관 "프리미엄스쿨"을 프리미엄 기관으로 연다. 2027-01-04 오픈 때 vip.winningedu.com 을 연 다음, 계정을 발급하기 전에 한 번 실행한다.
+--  1. 학년도를 2026 에서 2027 로 맞춘다. 위닝의 명단이 "2027.3 기준" 학년이라, 2026 으로 두면 3월에 명단을 올릴 때
+--     학년이 하나씩 오르고 고3 이 졸업으로 처리된다(rosterModeOf). 기관, 반, 가입 전 명단, 남는 학적을 함께 옮긴다.
+--  2. 이미 가입해 명단에도 있는 학생은 지정할 수 있게 이 기관의 학적과 소속을 먼저 비운다. 계정과 로그인은 그대로다.
+--     저장소가 공개라 이름을 적지 않고 그룹으로 가리킨다. 그룹마다 한 명이 아니면 멈춘다.
+--  3. 종류를 "프리미엄"으로 바꾸고 서비스 6개를 켠다.
+-- 대상 DB: Winning prod ykrpjcsubmbenfcnwlzd 만. dev 에는 이 기관이 없어 로컬 스택에서 시험한다.
+-- 멱등: 종류가 이미 "프리미엄"이면 아무것도 바꾸지 않는다.
+
+begin;
+
+do $$
+declare
+  -- 가입한 학생이 이번 명단에도 있는 그룹. 위닝이 같은 학생이라고 답한 그룹만 적는다.
+  c_rejoin constant text[] := array['P27A'];
+  v_tenant uuid;
+  v_students uuid[];
+  v_classes integer;
+  v_pending integer;
+  v_kept integer;
+begin
+  select t.id into strict v_tenant from public.tenants t where t.name = '프리미엄스쿨' for update;
+  if exists (select 1 from public.tenants t where t.id = v_tenant and t.product_kind = '프리미엄') then
+    raise notice '이미 열려 있다. 바꾼 것 없음';
+    return;
+  end if;
+  if not exists (select 1 from public.tenants t where t.id = v_tenant and t.school_year = 2026) then
+    raise exception '학년도가 2026 이 아니다';
+  end if;
+  -- 명단 적용과 같은 잠금을 잡아, 도는 동안 새 명단이 들어오지 않게 한다.
+  perform public.fn_roster_pending_lock(v_tenant, 2026);
+  perform public.fn_roster_pending_lock(v_tenant, 2027);
+
+  select coalesce(array_agg(e.student_id), '{}') into v_students
+    from public.student_enrollments e
+    join public.classes k on k.id = e.class_id
+    join public.class_groups g on g.id = k.group_id
+   where e.tenant_id = v_tenant and e.school_year = 2026 and g.name = any (c_rejoin);
+  if cardinality(v_students) <> cardinality(c_rejoin) then
+    raise exception '비울 학생 수가 다르다: %', cardinality(v_students);
+  end if;
+  delete from public.student_enrollments e where e.tenant_id = v_tenant and e.student_id = any (v_students);
+  update public.profiles p set tenant_id = null where p.id = any (v_students) and p.tenant_id = v_tenant;
+
+  -- 외래키가 (반, 기관, 학년도)를 함께 보므로 한 문장에서 같이 옮긴다.
+  with k as (
+    update public.classes c set school_year = 2027 where c.tenant_id = v_tenant and c.school_year = 2026 returning 1
+  ), r as (
+    update public.roster_pending_students p set school_year = 2027
+     where p.tenant_id = v_tenant and p.school_year = 2026 returning 1
+  ), e as (
+    update public.student_enrollments s set school_year = 2027
+     where s.tenant_id = v_tenant and s.school_year = 2026 returning 1
+  )
+  select (select count(*) from k), (select count(*) from r), (select count(*) from e)
+    into v_classes, v_pending, v_kept;
+
+  update public.tenants t set school_year = 2027, product_kind = '프리미엄' where t.id = v_tenant;
+
+  insert into public.tenant_service_settings (tenant_id, program_key, enabled)
+  select v_tenant, k.program_key, true
+    from unnest(array['diagnose', 'target', 'growth', 'suhaeng', 'inquiry', 'selfeval']) as k(program_key)
+  on conflict (tenant_id, program_key) do nothing;
+
+  raise notice '비운 학생 %, 옮긴 반 %, 가입 전 명단 %, 남은 학적 %', cardinality(v_students), v_classes, v_pending, v_kept;
+end
+$$;
+
+commit;
+
+-- 실행 기록: 아직 실행하지 않았다.

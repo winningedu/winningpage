@@ -2,7 +2,7 @@
 
 import { numberTakenSchema } from "@winning/shared/console/contract.js";
 import type { ApiError } from "@/lib/http/client";
-import { SAVE_FAILED_MESSAGE } from "@/pages/console/passwordRule";
+import { SAVE_FAILED_MESSAGE } from "@/lib/passwordRule";
 import type { GradeLabeler } from "@/pages/console/types";
 
 export const CONFLICT_MESSAGE = "다른 분이 먼저 바꿨어요. 새로 고침해 주세요";

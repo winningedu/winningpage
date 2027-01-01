@@ -6,8 +6,8 @@
       "project": ["api/**/*.ts"]
     },
     "scripts": {
-      "entry": ["*.mjs", "dev/*.mts"],
-      "project": ["**/*.{mjs,mts}"]
+      "entry": ["*.mjs", "issue-accounts.ts", "dev/*.mts"],
+      "project": ["**/*.{mjs,mts,ts}"]
     },
     "tests": {
       "project": ["**/*.{ts,tsx}"],

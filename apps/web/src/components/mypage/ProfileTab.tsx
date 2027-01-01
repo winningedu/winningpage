@@ -7,6 +7,7 @@
 import type { Tables } from "@winning/core/db/database.types.js";
 import { addDaysYmd, ymdIn } from "@winning/core/time/day.js";
 import { isValidTimeZone } from "@winning/core/time/zone.js";
+import { isSyntheticEmail } from "@winning/shared/auth/synthetic-email.js";
 import { PROBLEM_CODE } from "@winning/shared/http/codes.js";
 import {
   PROFILE_CODE,
@@ -401,6 +402,9 @@ export default function ProfileTab({
     document.getElementById("birth-date")?.scrollIntoView({ block: "center" });
   }, [canEnterBirthDate, hash]);
 
+  // 발급 계정의 로그인 이메일은 합성 주소라 보이지 않고 바꾸지 못한다. 선생님은 지금처럼 둔다.
+  const issuedAccount = !isTeacher && isSyntheticEmail(form.email);
+
   const schoolSummary =
     [form.school_name, form.school_type].filter(Boolean).join(" · ") || "-";
 
@@ -699,15 +703,26 @@ export default function ProfileTab({
       )}
 
       {/* 이메일 — 변경 플로우(인증 메일 등) 백엔드 미구현. */}
-      <ProfileField
-        label="이메일"
-        value={form.email}
-        readOnly
-        {...(kakaoOnly
-          ? {}
-          : { actionLabel: "변경", onAction: () => setEmailOpen(true) })}
-        className="mb-5"
-      />
+      {issuedAccount ? (
+        profileQuery.data?.username && (
+          <ProfileField
+            label="아이디"
+            value={profileQuery.data.username}
+            readOnly
+            className="mb-5"
+          />
+        )
+      ) : (
+        <ProfileField
+          label="이메일"
+          value={form.email}
+          readOnly
+          {...(kakaoOnly
+            ? {}
+            : { actionLabel: "변경", onAction: () => setEmailOpen(true) })}
+          className="mb-5"
+        />
+      )}
 
       {/* 비밀번호. 변경 플로우 백엔드 미구현. 카카오로만 로그인하는 계정은 바꿀 비밀번호가 없다. */}
       {kakaoOnly ? (
