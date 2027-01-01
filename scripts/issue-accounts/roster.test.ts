@@ -129,6 +129,46 @@ describe("readRoster", () => {
     expect(rows[1]?.parent).toBeNull();
   });
 
+  const shared = { ...base, 학부모성함: "" };
+  const parentNames = (rows: Parameters<typeof rosterFile>[0]) =>
+    readRoster(rosterFile(rows), period).map((r) => [
+      r.parent?.name,
+      r.parentNameFilled,
+    ]);
+
+  test("번호가 같고 성함이 모두 비면 No 가 가장 앞선 자녀 이름의 한 학부모다", () => {
+    expect(
+      parentNames([
+        { ...shared, No: 10, 이름: "나학생" },
+        { ...shared, No: 9, 학부모전화: "01000002001" },
+      ]),
+    ).toEqual([
+      ["가학생 학부모", true],
+      ["가학생 학부모", true],
+    ]);
+  });
+
+  test("번호가 같은 줄 가운데 적힌 성함이 하나면 빈 줄에 그 성함을 쓴다", () => {
+    expect(parentNames([shared, { ...base, No: 2, 이름: "나학생" }])).toEqual([
+      ["가부모", true],
+      ["가부모", false],
+    ]);
+  });
+
+  test("번호 하나에 적힌 성함이 둘이면 고치지 않는다", () => {
+    expect(
+      parentNames([
+        base,
+        { ...base, No: 2, 학부모성함: "다부모" },
+        { ...shared, No: 3, 이름: "다학생" },
+      ]),
+    ).toEqual([
+      ["가부모", false],
+      ["다부모", false],
+      ["다학생 학부모", true],
+    ]);
+  });
+
   test("두 번째 학부모는 읽지 않고 있다는 것만 남긴다", () => {
     const [row] = readRoster(
       rosterFile([

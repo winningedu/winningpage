@@ -19,6 +19,8 @@ export interface RosterRow {
     birthDate: string | null;
   };
   parent: { name: string; phone: string | null } | null;
+  /** 명단의 학부모 성함이 비어 있어 채운 줄. */
+  parentNameFilled: boolean;
   grade: string | null;
   group: string;
   mentor: string;
@@ -196,8 +198,9 @@ function readRow(
     },
     parent:
       parentName || parentPhone
-        ? { name: parentName || `${name} 학부모`, phone: parentPhone }
+        ? { name: parentName, phone: parentPhone }
         : null,
+    parentNameFilled: false,
     grade,
     group,
     mentor: text("mentor"),
@@ -211,6 +214,30 @@ function readRow(
       (column) => COLUMNS[column],
     ),
   };
+}
+
+/**
+ * 빈 학부모 성함을 채운다. 번호가 같은 줄에 적힌 성함이 하나면 그 성함, 하나도 없으면 No 가 가장 앞선 자녀 이름에 학부모를 붙인다.
+ * 적힌 성함이 둘 이상이면 자녀마다 따로 채워 판정이 번호 겹침으로 남긴다.
+ */
+function fillParentNames(rows: RosterRow[]) {
+  const digits = (row: RosterRow) =>
+    row.parent?.phone?.replace(/[^0-9]/g, "") || null;
+  const ordered = [...rows].sort((a, b) => Number(a.no) - Number(b.no));
+  for (const row of rows) {
+    if (!row.parent || row.parent.name) continue;
+    const phone = digits(row);
+    const family = phone ? ordered.filter((r) => digits(r) === phone) : [row];
+    const [written, second] = new Set(
+      family.flatMap((r) =>
+        r.parent?.name && !r.parentNameFilled ? [r.parent.name] : [],
+      ),
+    );
+    const child = written || second ? row : (family[0] ?? row);
+    row.parent.name =
+      written && !second ? written : `${child.student.name} 학부모`;
+    row.parentNameFilled = true;
+  }
 }
 
 export function readRoster(file: Buffer, period: Period): RosterRow[] {
@@ -252,5 +279,6 @@ export function readRoster(file: Buffer, period: Period): RosterRow[] {
   if (duplicate.length > 0) {
     throw new CliError(`DUPLICATE_NO 행 ${duplicate.join(", ")}`);
   }
+  fillParentNames(rows);
   return rows;
 }

@@ -54,6 +54,8 @@ export function printReport(plan: Plan, print: Print) {
     const nos = plan.rows.filter(test).map((r) => r.row.no);
     if (nos.length > 0) print(`${title}: ${nos.length}건 (${nos.join(", ")})`);
   };
+  const filled = plan.rows.filter((r) => r.row.parentNameFilled).length;
+  print(`학부모 이름을 채운 줄 ${filled}`);
   listed("학부모2가 있는 줄", (r) => r.row.hasSecondParent);
   listed("명단의 그룹이 없는 줄", (r) => r.classProblem === "UNKNOWN_GROUP");
   listed(

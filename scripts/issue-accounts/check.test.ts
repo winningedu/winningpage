@@ -86,6 +86,22 @@ describe("check", () => {
     expect(text).toContain("명단 2줄, 사람 3명");
   });
 
+  test("성함이 빈 형제는 한 사람으로 세고 채운 줄 수만 찍는다", async () => {
+    const blank = { 학부모성함: "", 학부모전화: "010-0000-2001" };
+
+    const { lines, text } = await runCheck([
+      student(1, blank),
+      student(2, blank),
+    ]);
+
+    expect(lines).toContain("명단 2줄, 사람 3명");
+    expect(lines).toContain(
+      "판정: new 3, already_issued 0, already_member 0, needs_review 0",
+    );
+    expect(lines).toContain("학부모 이름을 채운 줄 2");
+    expect(text).not.toContain("학생1");
+  });
+
   test("기관이 없으면 코드만 알린다", async () => {
     const world = fakeWorld();
     world.tables.tenants = [];
