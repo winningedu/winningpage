@@ -93,14 +93,34 @@ describe("issue: 쓰기 전에 멈춘다", () => {
     untouched(world, space.out);
   });
 
-  test("활성 관리자가 아닌 작업자는 거절한다", async () => {
+  test.each([
+    ["없는 이메일", []],
+    ["비활성 회원", [{ id: "op-1", is_active: false }]],
+    ["두 명인 이메일", [{ id: "op-1" }, { id: "op-2" }]],
+  ])("작업자가 %s 이면 거절한다", async (_name, members) => {
     const world = fakeWorld();
+    const email = "someone@example.com";
+    world.rows("profiles").push(...members.map((m) => ({ ...m, email })));
     const space = workspace([student(1)]);
 
-    await expect(
-      run(space, world, { operator: "nobody@example.com" }),
-    ).rejects.toThrow("OPERATOR_NOT_ADMIN");
+    await expect(run(space, world, { operator: email })).rejects.toThrow(
+      "OPERATOR_NOT_FOUND",
+    );
     untouched(world, space.out);
+  });
+
+  test("본사 관리자가 아니어도 활성 회원이면 작업자가 된다", async () => {
+    const world = fakeWorld();
+    world
+      .rows("profiles")
+      .push({ id: "op-1", email: "member@example.com", is_active: true });
+
+    const result = await run(workspace([student(1)]), world, {
+      operator: "member@example.com",
+    });
+
+    expect(result.code).toBe(0);
+    expect(world.rpc.mock.calls[0]?.[1]).toMatchObject({ p_actor: "op-1" });
   });
 
   test("프로젝트 확인을 거절하면 아무것도 쓰지 않는다", async () => {

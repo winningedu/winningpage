@@ -48,7 +48,6 @@ const seedRows = (): Record<string, Row[]> => ({
     { id: TEACHER, name: "나멘토", status: "active", deleted_at: null },
   ],
   profiles: [{ id: OPERATOR, email: OPERATOR_EMAIL }],
-  admin_members: [{ profile_id: OPERATOR, status: "active" }],
   issued_accounts: [],
   parent_child_links: [],
   premium_designations: [],
