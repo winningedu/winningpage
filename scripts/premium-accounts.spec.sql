@@ -457,4 +457,59 @@ select pg_temp.expect_error('가족: 학부모 다시 발급은 거절',
   pg_temp.issue_sql('fmom2', 'wp27QQQQ', 'parent', '시험가족학부모', '01000008001'), 'WC199');
 select pg_temp.expect('가족: 거절 뒤 남은 행 없음', pg_temp.written('fmom2'), 0::bigint);
 
+
+-- ---------------------------------------------------------------------
+-- 행위자: 회원이 있으면 그 사람, 회원 계정이 없는 uwellnow 직원의 작업(p_actor, p_ip 둘 다 null)은 uwellnow.
+-- IP 가 있는 요청에서 사람이 비면 CHECK 가 거절한다.
+-- ---------------------------------------------------------------------
+create function pg_temp.actor_of(p_action text, p_k text) returns text
+language sql as $$
+  select concat_ws('|', coalesce(l.profile_id::text, '-'), coalesce(l.actor_email, '-'), coalesce(l.actor_login_id, '-'), l.actor_kind)
+    from public.admin_access_logs l
+   where l.action = p_action and l.target_id = pg_temp.id(p_k)
+   order by l.created_at desc, l.id desc limit 1
+$$;
+-- 행위자 자리를 바꾼 문장. p_new 는 'null, null,' 처럼 적는다.
+create function pg_temp.as_actor(p_sql text, p_new text) returns text
+language sql as $$ select replace(p_sql, format('%L, %L,', pg_temp.id('admin'), '203.0.113.7'), p_new) $$;
+create function pg_temp.reissue_sql(p_login text) returns text
+language sql as $$
+  select format('select public.fn_issued_account_reissue(%L, %L, %L, %L, now() + interval ''14 days'')',
+    pg_temp.id('admin'), '203.0.113.7', p_login, 'hash-again')
+$$;
+create function pg_temp.run(p_sql text) returns void
+language plpgsql as $$ begin execute p_sql; end $$;
+
+select pg_temp.expect('행위자 있음: 발급', pg_temp.actor_of('account_issue', 'f1'), pg_temp.id('admin')::text || '|ia-admin@test.local|-|hq');
+select pg_temp.run(pg_temp.reissue_sql('wp27NNNN'));
+select pg_temp.expect('행위자 있음: 다시 발급', pg_temp.actor_of('account_reissue', 'f1'), pg_temp.id('admin')::text || '|ia-admin@test.local|-|hq');
+select pg_temp.expect('행위자 있음: 지정', pg_temp.actor_of('premium_designate', 'f1'), pg_temp.id('admin')::text || '|ia-admin@test.local|-|hq');
+
+select pg_temp.mk_auth('anon1', 'wp27rrrr@issued.test.local'), pg_temp.mk_auth('anon2', 'wp27ssss@issued.test.local');
+select pg_temp.run(pg_temp.as_actor(pg_temp.issue_sql('anon1', 'wp27RRRR', 'student', '시험무인', null, '01000008001'), 'null, null,'));
+select pg_temp.expect('행위자 없음: 발급', pg_temp.actor_of('account_issue', 'anon1'), '-|-|uwellnow|hq');
+select pg_temp.run(pg_temp.as_actor(pg_temp.reissue_sql('wp27RRRR'), 'null, null,'));
+select pg_temp.expect('행위자 없음: 다시 발급', pg_temp.actor_of('account_reissue', 'anon1'), '-|-|uwellnow|hq');
+insert into public.parent_child_links (parent_id, student_id, status, responded_at)
+values (pg_temp.id('fmom'), pg_temp.id('anon1'), 'approved', now());
+select pg_temp.run(pg_temp.as_actor(pg_temp.designate_sql('anon1'), 'null, null,'));
+select pg_temp.expect('행위자 없음: 지정', pg_temp.actor_of('premium_designate', 'anon1'), '-|-|uwellnow|hq');
+
+select pg_temp.expect_error('IP 만 있음: 발급 거절',
+  pg_temp.as_actor(pg_temp.issue_sql('anon2', 'wp27SSSS', 'student', '시험거절', null, '01000008001'), 'null, ''203.0.113.7'','), '23514');
+select pg_temp.expect('IP 만 있음: 발급 거절 뒤 남은 행 없음', pg_temp.written('anon2'), 0::bigint);
+update public.issued_accounts set temp_password_hash = 'hash-keep' where profile_id = pg_temp.id('f2');
+select pg_temp.expect_error('IP 만 있음: 다시 발급 거절', pg_temp.as_actor(pg_temp.reissue_sql('wp27PPPP'), 'null, ''203.0.113.7'','), '23514');
+select pg_temp.expect('IP 만 있음: 다시 발급 거절은 해시를 둔다', pg_temp.hash_of('f2'), 'hash-keep');
+select pg_temp.run(pg_temp.issue_sql('anon2', 'wp27SSSS', 'student', '시험거절', null, '01000008001'));
+insert into public.parent_child_links (parent_id, student_id, status, responded_at)
+values (pg_temp.id('fmom'), pg_temp.id('anon2'), 'approved', now());
+select pg_temp.expect_error('IP 만 있음: 지정 거절', pg_temp.as_actor(pg_temp.designate_sql('anon2'), 'null, ''203.0.113.7'','), '23514');
+select pg_temp.expect('IP 만 있음: 지정 거절 뒤 지정 없음',
+  (select count(*) from public.premium_designations where student_id = pg_temp.id('anon2')), 0::bigint);
+
+select pg_temp.expect('세 함수의 security definer 와 search_path 는 그대로',
+  (select bool_and(p.prosecdef and p.proconfig = array['search_path=public, pg_temp']) from pg_proc p
+    where p.proname in ('fn_issue_account', 'fn_issued_account_reissue', 'fn_premium_audit')), true);
+
 rollback;
