@@ -51,6 +51,8 @@ export const familySchema = z.object({
       grade: designationGradeSchema,
       startDate: z.iso.date(),
       endDate: z.iso.date(),
+      /** 명단의 본인 번호, 없으면 학부모 번호. 회원 정보에 번호가 하나도 없을 때 지정에만 쓴다. */
+      rosterPhone: z.string().nullable(),
     }),
   ),
 });
@@ -177,8 +179,11 @@ async function designateStudent(
     startDate: student.startDate,
     endDate: student.endDate,
     timeZone: tenant.data?.time_zone,
-    // 본인 번호가 없는 학생은 학부모 번호다.
-    phone: profile.data?.phone ?? profile.data?.guardian_phone,
+    // 본인 번호가 없는 학생은 학부모 번호다. 둘 다 없는 기존 회원은 명단 번호다.
+    phone:
+      profile.data?.phone ||
+      profile.data?.guardian_phone ||
+      student.rosterPhone,
     birthDate: null,
     contractParentId,
     under14Consent: false,
