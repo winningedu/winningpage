@@ -30,6 +30,7 @@ async function run(
       tenant: "시험기관",
       year: "27",
       period: { start: "2027-01-04", end: "2027-12-31" },
+      secondParent: false,
       operator: extra.operator ?? OPERATOR_EMAIL,
       out: space.out,
       confirm: extra.confirm ?? "",
