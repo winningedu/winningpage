@@ -67,6 +67,21 @@ describe("runCli", () => {
     expect(result.world.writes).toEqual([]);
   });
 
+  test("--second-parent 를 주면 학부모2가 있는 줄은 학부모2를 쓴다고 알린다", async () => {
+    const space = workspace([
+      student(1, { 학부모2성함: "둘째부모", 학부모2전화: "010-0000-3001" }),
+      student(2),
+    ]);
+
+    const plain = await run(args(space, "check"));
+    const second = await run([...args(space, "check"), "--second-parent"]);
+
+    expect(plain.lines).toContain(
+      "학부모2가 있지만 첫 학부모를 쓰는 줄: 1건 (1)",
+    );
+    expect(second.lines).toContain("학부모2를 학부모로 쓰는 줄: 1건 (1)");
+  });
+
   test("지정 알림톡 템플릿 코드가 있으면 시작하지 않는다", async () => {
     const result = await run(args(roster(), "check"), {
       env: { ...ENV, ALIGO_TPL_PREMIUM_DESIGNATED: "TX_1" },

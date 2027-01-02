@@ -27,6 +27,8 @@ export interface RosterRow {
   startDate: string | null;
   endDate: string | null;
   hasSecondParent: boolean;
+  /** 학부모2가 이 학생의 학부모다. 전화가 없으면 첫 학부모를 쓴다. */
+  usesSecondParent: boolean;
   badServiceType: boolean;
   /** 확인 플래그로 넘길 수 없고 명단을 고쳐야 하는 값. */
   problems: Problem[];
@@ -142,6 +144,7 @@ function readRow(
   no: string,
   period: Period,
   date1904: boolean,
+  secondParent: boolean,
 ): RosterRow {
   const text = (column: Column) => String(cell(column) ?? "").trim();
   const problems: Problem[] = [];
@@ -179,8 +182,11 @@ function readRow(
     problem("end", "BAD_FORMAT");
   }
 
-  const parentName = text("parentName");
-  const parentPhone = phoneText(cell("parentPhone"));
+  const usesSecondParent = secondParent && compact(cell("secondPhone")) !== "";
+  const parentName = text(usesSecondParent ? "secondName" : "parentName");
+  const parentPhone = phoneText(
+    cell(usesSecondParent ? "secondPhone" : "parentPhone"),
+  );
   const filled = (column: Column) =>
     column === "start" || column === "end"
       ? has(column)
@@ -207,6 +213,7 @@ function readRow(
     startDate,
     endDate,
     hasSecondParent: Boolean(text("secondName") || text("secondPhone")),
+    usesSecondParent,
     badServiceType:
       has("serviceType") && !["S", "A"].includes(compact(cell("serviceType"))),
     problems,
@@ -240,7 +247,11 @@ function fillParentNames(rows: RosterRow[]) {
   }
 }
 
-export function readRoster(file: Buffer, period: Period): RosterRow[] {
+export function readRoster(
+  file: Buffer,
+  period: Period,
+  { secondParent = false } = {},
+): RosterRow[] {
   const book = XLSX.read(file, { type: "buffer" });
   const sheet = book.Sheets[SHEET];
   if (!sheet) throw new CliError(`SHEET_MISSING ${SHEET}`);
@@ -272,7 +283,7 @@ export function readRoster(file: Buffer, period: Period): RosterRow[] {
     else if (seen.has(no)) duplicate.push(sheetRow);
     else {
       seen.add(no);
-      rows.push(readRow(cell, has, no, period, date1904));
+      rows.push(readRow(cell, has, no, period, date1904, secondParent));
     }
   });
   if (badNo.length > 0) throw new CliError(`BAD_NO 행 ${badNo.join(", ")}`);

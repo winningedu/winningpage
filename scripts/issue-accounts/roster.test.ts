@@ -181,6 +181,33 @@ describe("readRoster", () => {
     expect(JSON.stringify(row)).not.toContain("다부모");
   });
 
+  test("학부모2를 쓰라고 하면 학부모2 전화가 있는 줄만 학부모2가 학부모다", () => {
+    const rows = readRoster(
+      rosterFile([
+        { ...base, 학부모2성함: "다부모", 학부모2전화: "010-0000-3001" },
+        { ...base, No: 2 },
+        { ...base, No: 3, 학부모2성함: "번호없음" },
+        { ...base, No: 4, 학부모2성함: "다부모", 학부모2전화: "010-0000-3001" },
+      ]),
+      period,
+      { secondParent: true },
+    );
+
+    const first = readRoster(rosterFile([base]), period)[0]?.parent;
+    expect(rows.map((r) => r.parent)).toEqual([
+      { name: "다부모", phone: "010-0000-3001" },
+      first,
+      first,
+      { name: "다부모", phone: "010-0000-3001" },
+    ]);
+    expect(rows.map((r) => r.usesSecondParent)).toEqual([
+      true,
+      false,
+      false,
+      true,
+    ]);
+  });
+
   test("No 가 비었거나 겹치면 시트의 행 번호만 알리고 멈춘다", () => {
     expect(() =>
       readRoster(rosterFile([base, { ...base, No: "가학생" }]), period),

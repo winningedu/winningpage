@@ -18,7 +18,7 @@ interface Deps {
 
 const USAGE = [
   "USAGE",
-  "check --roster <xlsx> --tenant <기관> --year 27 [--start YYYY-MM-DD --end YYYY-MM-DD] [--confirm 16=existing,9:parent=new]",
+  "check --roster <xlsx> --tenant <기관> --year 27 [--start YYYY-MM-DD --end YYYY-MM-DD] [--second-parent] [--confirm 16=existing,9:parent=new]",
   "issue (check 의 인자) --operator <email> --out <폴더> [--yes-project <ref>]",
   "reissue <아이디> --operator <email> --out <폴더> [--yes-project <ref>]",
 ].join("\n");
@@ -32,12 +32,16 @@ const OPTIONS = {
   operator: { type: "string" },
   out: { type: "string" },
   confirm: { type: "string" },
+  "second-parent": { type: "boolean" },
   "yes-project": { type: "string" },
 } as const;
 
-type Values = Partial<Record<keyof typeof OPTIONS, string>>;
+type TextOption = Exclude<keyof typeof OPTIONS, "second-parent">;
+type Values = Partial<Record<TextOption, string>> & {
+  "second-parent"?: boolean;
+};
 
-function need(values: Values, name: keyof typeof OPTIONS): string {
+function need(values: Values, name: TextOption): string {
   const value = values[name];
   if (!value) throw new CliError(`ARG_MISSING --${name}`);
   return value;
@@ -58,6 +62,7 @@ function runInput(values: Values) {
     tenant,
     year,
     period: { start: date("start"), end: date("end") },
+    secondParent: values["second-parent"] ?? false,
     confirm: values.confirm ?? "",
   };
 }

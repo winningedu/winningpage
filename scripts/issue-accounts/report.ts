@@ -71,7 +71,11 @@ export function printReport(plan: Plan, print: Print) {
   };
   const filled = plan.rows.filter((r) => r.row.parentNameFilled).length;
   print(`학부모 이름을 채운 줄 ${filled}`);
-  listed("학부모2가 있는 줄", (r) => r.row.hasSecondParent);
+  listed("학부모2를 학부모로 쓰는 줄", (r) => r.row.usesSecondParent);
+  listed(
+    "학부모2가 있지만 첫 학부모를 쓰는 줄",
+    (r) => r.row.hasSecondParent && !r.row.usesSecondParent,
+  );
   listed("명단의 그룹이 없는 줄", (r) => r.classProblem === "UNKNOWN_GROUP");
   listed(
     "담당 선생님이 있는 반이 하나가 아닌 줄",

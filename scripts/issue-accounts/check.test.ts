@@ -14,6 +14,7 @@ async function runCheck(
     tenant: "시험기관",
     year: "27",
     period: { start: "2027-01-04", end: "2027-12-31" },
+    secondParent: false,
     confirm,
   };
   const code = await check(world.client, input, (line) => lines.push(line));
@@ -75,7 +76,7 @@ describe("check", () => {
       "빈 칸: 이름 0, 학생전화 1, 학부모전화 0, 학년 1, 그룹 0, 이용 시작일 0, 이용 종료일 0",
     );
     expect(lines).toContain("학년 MISSING 1건 (4)");
-    expect(lines).toContain("학부모2가 있는 줄: 1건 (5)");
+    expect(lines).toContain("학부모2가 있지만 첫 학부모를 쓰는 줄: 1건 (5)");
     expect(lines).toContain("명단의 그룹이 없는 줄: 1건 (1)");
     expect(lines).toContain("담당 선생님이 있는 반이 하나가 아닌 줄: 1건 (2)");
     expect(lines).toContain("담당멘토가 반 선생님과 다른 줄: 1건 (3)");

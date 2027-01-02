@@ -73,7 +73,9 @@ export async function loadPlan(
   admin: SupabaseClient,
   input: RunInput,
 ): Promise<Plan> {
-  const roster = readRoster(readFileSync(input.roster), input.period);
+  const roster = readRoster(readFileSync(input.roster), input.period, {
+    secondParent: input.secondParent,
+  });
   const tenant = await loadTenant(admin, input.tenant);
   const groups = await loadGroups(admin, tenant);
 

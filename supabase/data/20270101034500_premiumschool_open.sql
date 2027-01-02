@@ -15,8 +15,8 @@ set local app.actor_login_id = 'uwellnow';
 
 do $$
 declare
-  -- 가입한 학생이 이번 명단에도 있는 그룹. 위닝이 같은 학생이라고 답한 그룹만 적는다.
-  c_rejoin constant text[] := array['P27A'];
+  -- 이미 가입했고 이번에 프리미엄 회원으로 지정할 학생의 그룹(위닝 답 2027-01-01). 그룹마다 한 명이다.
+  c_rejoin constant text[] := array['P27A', 'PHA'];
   v_tenant uuid;
   v_students uuid[];
   v_classes integer;
